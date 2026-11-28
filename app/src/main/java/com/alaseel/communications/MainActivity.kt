@@ -153,7 +153,7 @@ private fun CurrencyTicker() {
                 for (i in 0 until rates.length()) {
                     val item = rates.optJSONObject(i) ?: continue
                     val code = item.optString("currency")
-                    if (code !in labels.keys) continue
+                    if (code !in flags.keys) continue
                     val buy = item.optDouble("buy", Double.NaN)
                     val sell = item.optDouble("sell", Double.NaN)
                     if (!buy.isNaN() && !sell.isNaN()) {
