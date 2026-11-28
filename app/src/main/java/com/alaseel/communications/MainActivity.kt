@@ -116,7 +116,7 @@ private fun HomePage(onProducts: () -> Unit, onRepair: () -> Unit, onAdmin: () -
     GoldButton("تصفح المنتجات", onProducts)
     GoldButton("طلب صيانة ومتابعة الجهاز", onRepair)
     GoldButton("دخول الإدارة", onAdmin)
-    Spacer(Modifier.weight(1f))
+    Spacer(Modifier.height(28.dp))
     Text("نسخة تجريبية أولية — الأسعار والطلبات محفوظة محلياً أثناء تشغيل التطبيق", color = Color.LightGray, fontSize = 11.sp)
 }
 
@@ -197,7 +197,7 @@ private fun AdminPage(isAdmin: Boolean, onLogin: (String, String) -> Unit, produ
     })
     Text("المنتجات المسجلة: ${products.size}", color = Cream)
     Text("طلبات الصيانة", color = Gold, fontWeight = FontWeight.Bold)
-    LazyColumn(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyColumn(Modifier.fillMaxWidth().heightIn(max = 260.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(repairs) { r ->
             Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF242424))) {
                 Column(Modifier.padding(10.dp)) {
