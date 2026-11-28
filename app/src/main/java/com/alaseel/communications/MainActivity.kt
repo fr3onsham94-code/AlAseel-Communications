@@ -196,15 +196,17 @@ private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float
 
     LaunchedEffect(segmentWidthPx, ratesText, speedSeconds) {
         if (segmentWidthPx > 0f) {
+            offset.snapTo(0f)
             while (true) {
-                offset.snapTo(-segmentWidthPx)
                 offset.animateTo(
-                    targetValue = 0f,
+                    targetValue = -segmentWidthPx,
                     animationSpec = tween(
                         durationMillis = (speedSeconds * 1000).coerceAtLeast(1000),
                         easing = LinearEasing
                     )
                 )
+                // النسخة الثانية مطابقة للأولى، فيبدأ العرض من جديد بلا توقف مرئي.
+                offset.snapTo(0f)
             }
         }
     }
