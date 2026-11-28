@@ -186,7 +186,7 @@ private fun CurrencyTicker() {
     CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(
             modifier = Modifier.fillMaxWidth().height(46.dp)
-                .background(Color(0xFF1C1C1C))
+                .background(Color(0xFF075B3A))
                 .clipToBounds(),
             contentAlignment = Alignment.CenterStart
         ) {
