@@ -22,6 +22,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -160,12 +163,47 @@ private fun CurrencyTicker() {
         }
     }
 
-    Column(
-        modifier = Modifier.fillMaxWidth().background(Color(0xFF1C1C1C)).padding(horizontal = 12.dp, vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(text = ratesText, color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 2)
-        if (lastUpdate.isNotEmpty()) Text(lastUpdate, color = Color.LightGray, fontSize = 9.sp)
+    val density = LocalDensity.current
+    var segmentWidthPx by remember { mutableFloatStateOf(0f) }
+    val tickerTransition = rememberInfiniteTransition(label = "currency-ticker")
+    val tickerOffset by tickerTransition.animateFloat(
+        initialValue = -segmentWidthPx,
+        targetValue = 0f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 18000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "ticker-offset"
+    )
+
+    CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Box(
+            modifier = Modifier.fillMaxWidth().height(46.dp)
+                .background(Color(0xFF1C1C1C))
+                .clipToBounds(),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Row(
+                modifier = Modifier.wrapContentWidth().graphicsLayer { translationX = tickerOffset },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                repeat(2) {
+                    Text(
+                        text = ratesText,
+                        color = Gold,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false,
+                        onTextLayout = { layout ->
+                            val gap = with(density) { 52.dp.toPx() }
+                            segmentWidthPx = layout.size.width.toFloat() + gap
+                        }
+                    )
+                    Spacer(Modifier.width(52.dp))
+                }
+            }
+        }
     }
 }
 
