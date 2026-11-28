@@ -223,25 +223,37 @@ private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     repeat(3) {
-                        Row(
-                            modifier = Modifier.wrapContentWidth(unbounded = true)
-                                .onSizeChanged { segmentWidthPx = it.width.toFloat() + gapPx },
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            rates.forEachIndexed { index, rate ->
-                                if (index > 0) {
-                                    Text("   🦅   ", color = Gold, fontSize = fontSizeSp.sp, fontWeight = FontWeight.ExtraBold)
+                        CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr) {
+                            Row(
+                                modifier = Modifier.wrapContentWidth(unbounded = true)
+                                    .onSizeChanged { segmentWidthPx = it.width.toFloat() + gapPx },
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                rates.forEachIndexed { index, rate ->
+                                    if (index > 0) {
+                                        Text("   🦅   ", color = Gold, fontSize = fontSizeSp.sp, fontWeight = FontWeight.ExtraBold)
+                                    }
+                                    // العلم داخل حاوية مستقلة باتجاه LTR وبعرضه الطبيعي قبل الأرقام.
+                                    Box(Modifier.wrapContentWidth(unbounded = true), contentAlignment = Alignment.Center) {
+                                        Text(
+                                            text = rate.first,
+                                            fontSize = (fontSizeSp + 2f).sp,
+                                            maxLines = 1,
+                                            style = TextStyle(textDirection = TextDirection.Ltr)
+                                        )
+                                    }
+                                    Spacer(Modifier.width(7.dp))
+                                    Text("▲", color = Color(0xFF36D477), fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold)
+                                    Spacer(Modifier.width(3.dp))
+                                    Text(rate.second, color = Color.White, fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("▼", color = Color(0xFFFF5252), fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold)
+                                    Spacer(Modifier.width(3.dp))
+                                    Text(rate.third, color = Color.White, fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                                 }
-                                // العلم عنصر مستقل قبل السعر لمنع خوارزمية اتجاه النص من نقله إلى النهاية.
-                                Text(rate.first, fontSize = (fontSizeSp + 2f).sp, maxLines = 1)
-                                Spacer(Modifier.width(7.dp))
-                                Text("▲", color = Color(0xFF36D477), fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold)
-                                Spacer(Modifier.width(3.dp))
-                                Text(rate.second, color = Color.White, fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                                Spacer(Modifier.width(8.dp))
-                                Text("▼", color = Color(0xFFFF5252), fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold)
-                                Spacer(Modifier.width(3.dp))
-                                Text(rate.third, color = Color.White, fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                // عقاب ختامي ظاهر في نهاية الشريط قبل تكرار الدورة.
+                                Spacer(Modifier.width(12.dp))
+                                Text("🦅", color = Gold, fontSize = (fontSizeSp + 3f).sp, fontWeight = FontWeight.ExtraBold)
                             }
                         }
                         Spacer(Modifier.width(52.dp))
