@@ -229,22 +229,25 @@ private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float
                                     .onSizeChanged { segmentWidthPx = it.width.toFloat() + gapPx },
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                // عقاب في بداية كل دورة للشريط.
+                                Text("🦅", color = Gold, fontSize = (fontSizeSp + 3f).sp, fontWeight = FontWeight.ExtraBold)
+                                Spacer(Modifier.width(12.dp))
                                 rates.forEachIndexed { index, rate ->
                                     if (index > 0) {
                                         Text("   🦅   ", color = Gold, fontSize = fontSizeSp.sp, fontWeight = FontWeight.ExtraBold)
                                     }
-                                    // العلم في نهاية عناصر العملة ليتقدم بصرياً مع اتجاه القراءة العربي.
                                     Text("▲", color = Color(0xFF36D477), fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold)
                                     Spacer(Modifier.width(3.dp))
                                     Text(rate.second, color = Color.White, fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                                    Spacer(Modifier.width(8.dp))
+                                    Spacer(Modifier.width(7.dp))
+                                    // العلم بين سعري الشراء والبيع.
+                                    Text(rate.first, fontSize = (fontSizeSp + 2f).sp, maxLines = 1)
+                                    Spacer(Modifier.width(7.dp))
                                     Text("▼", color = Color(0xFFFF5252), fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold)
                                     Spacer(Modifier.width(3.dp))
                                     Text(rate.third, color = Color.White, fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                                    Spacer(Modifier.width(7.dp))
-                                    Text(rate.first, fontSize = (fontSizeSp + 2f).sp, maxLines = 1)
                                 }
-                                // عقاب ختامي ظاهر في نهاية الشريط قبل تكرار الدورة.
+                                // عقاب في نهاية كل دورة للشريط.
                                 Spacer(Modifier.width(12.dp))
                                 Text("🦅", color = Gold, fontSize = (fontSizeSp + 3f).sp, fontWeight = FontWeight.ExtraBold)
                             }
