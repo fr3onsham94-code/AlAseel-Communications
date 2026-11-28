@@ -321,7 +321,7 @@ private fun AdminPage(isAdmin: Boolean, onLogin: (String, String) -> Unit, produ
     var margin by rememberSaveable { mutableStateOf("20") }
     Text("لوحة الإدارة", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Bold)
     Text("التحكم بشريط العملات", color = Gold, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-    Text("سرعة الحركة: ${tickerDuration.toInt()} ثانية للدورة (الأقل أسرع)", color = Cream)
+    Text("سرعة الشريط: ${tickerDuration.toInt()} ثانية للدورة (الأقل أسرع)", color = Cream)
     Slider(value = tickerDuration, onValueChange = onTickerDuration, valueRange = 8f..40f)
     Text("ارتفاع الشريط: ${tickerHeight.toInt()} dp", color = Cream)
     Slider(value = tickerHeight, onValueChange = onTickerHeight, valueRange = 36f..70f)
