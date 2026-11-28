@@ -118,7 +118,7 @@ private fun CurrencyTicker() {
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
                 setBackgroundColor(android.graphics.Color.TRANSPARENT)
-                val html = "<!doctype html><html lang=\"ar\"><head><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>body{margin:0;background:#1c1c1c;color:#d6ad52;font-family:sans-serif;overflow:hidden}.ticker{white-space:nowrap;animation:move 24s linear infinite;padding:8px 0;width:max-content}@keyframes move{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}</style></head><body><div class=\"ticker\"><script src=\"https://sp-today.com/spwidget.php?city=damas&fields=USD,EUR,TRY\"></script></div></body></html>"
+                val html = "<!doctype html><html lang=\"ar\"><head><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>body{margin:0;background:#1c1c1c;color:#d6ad52;font-family:sans-serif;overflow:hidden}.ticker{white-space:nowrap;animation:move 24s linear infinite;padding:8px 0;width:max-content}@keyframes move{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}</style></head><body><div class=\"ticker\"><script src=\"https://www.sp-today.com/widget.js?city=damascus&fields=USD,EUR,TRY\"></script></div></body></html>"
                 loadDataWithBaseURL("https://sp-today.com/", html, "text/html", "UTF-8", null)
             }
         }
