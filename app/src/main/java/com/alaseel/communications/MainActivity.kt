@@ -171,13 +171,13 @@ private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float
                 ratesText = buildAnnotatedString {
                     parts.forEachIndexed { index, part ->
                         if (index > 0) append("     🦅     ")
-                        withStyle(SpanStyle(color = Color(0xFF36D477))) { append("▲ ") }
-                        append("%.0f".format(part.second.first))
-                        append("   ")
                         append(part.first)
                         append("   ")
+                        withStyle(SpanStyle(color = Color(0xFF36D477))) { append("▲ ") }
+                        append("%.2f".format(part.second.first))
+                        append("   ")
                         withStyle(SpanStyle(color = Color(0xFFFF5252))) { append("▼ ") }
-                        append("%.0f".format(part.second.second))
+                        append("%.2f".format(part.second.second))
                     }
                 }
             } catch (e: Exception) {
