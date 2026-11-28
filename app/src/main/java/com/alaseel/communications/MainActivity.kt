@@ -118,7 +118,7 @@ private fun CurrencyTicker() {
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
                 setBackgroundColor(android.graphics.Color.TRANSPARENT)
-                val html = "<!doctype html><html lang=\"ar\"><head><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>body{margin:0;background:#1c1c1c;color:#d6ad52;font-family:sans-serif;overflow:hidden}.ticker{white-space:nowrap;animation:move 24s linear infinite;padding:8px 0;width:max-content}@keyframes move{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}</style></head><body><div class=\"ticker\"><script src=\"https://www.sp-today.com/widget.js?city=damascus&fields=USD,EUR,TRY\"></script></div></body></html>"
+                val html = "<!doctype html><html lang=\"ar\"><head><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>html,body{margin:0;padding:0;background:#1c1c1c;color:#d6ad52;font-family:sans-serif;overflow:hidden}body{width:max-content;min-width:100%;white-space:nowrap;padding:8px 0;box-sizing:border-box;animation:move 24s linear infinite}body *{color:#d6ad52!important;font-family:sans-serif!important}a{color:#d6ad52!important}@keyframes move{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}</style></head><body><script src=\"https://www.sp-today.com/widget.js?city=damascus&fields=USD,EUR,TRY\"></script></body></html>"
                 loadDataWithBaseURL("https://sp-today.com/", html, "text/html", "UTF-8", null)
             }
         }
