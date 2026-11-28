@@ -184,7 +184,6 @@ private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float
     val density = LocalDensity.current
     var segmentWidthPx by remember { mutableFloatStateOf(0f) }
     val offset = remember { Animatable(0f) }
-    val gapPx = with(density) { 52.dp.toPx() }
 
     LaunchedEffect(segmentWidthPx, rates, speedSeconds) {
         if (segmentWidthPx > 0f && rates.isNotEmpty()) {
@@ -226,12 +225,9 @@ private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float
                         CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr) {
                             Row(
                                 modifier = Modifier.wrapContentWidth(unbounded = true)
-                                    .onSizeChanged { segmentWidthPx = it.width.toFloat() + gapPx },
+                                    .onSizeChanged { segmentWidthPx = it.width.toFloat() },
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                // عقاب في بداية كل دورة للشريط.
-                                Text("🦅", color = Gold, fontSize = (fontSizeSp + 3f).sp, fontWeight = FontWeight.ExtraBold)
-                                Spacer(Modifier.width(12.dp))
                                 rates.forEachIndexed { index, rate ->
                                     if (index > 0) {
                                         Text("   🦅   ", color = Gold, fontSize = fontSizeSp.sp, fontWeight = FontWeight.ExtraBold)
@@ -252,7 +248,6 @@ private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float
                                 Text("🦅", color = Gold, fontSize = (fontSizeSp + 3f).sp, fontWeight = FontWeight.ExtraBold)
                             }
                         }
-                        Spacer(Modifier.width(52.dp))
                     }
                 }
             }
