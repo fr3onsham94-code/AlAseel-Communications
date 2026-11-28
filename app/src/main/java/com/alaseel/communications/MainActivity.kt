@@ -1,0 +1,234 @@
+package com.alaseel.communications
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.util.UUID
+
+private val Black = Color(0xFF101010)
+private val Gold = Color(0xFFD6AD52)
+private val Cream = Color(0xFFF6F1E6)
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent { AlAseelApp() }
+    }
+}
+
+private data class Product(val id: String, val name: String, val buyUsd: Double, val sellUsd: Double, val sellSyp: Double)
+private data class Repair(val id: String, val customer: String, val phone: String, val device: String, val issue: String, val status: String)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AlAseelApp() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember { context.getSharedPreferences("alaseel_local", android.content.Context.MODE_PRIVATE) }
+    var page by rememberSaveable { mutableStateOf("home") }
+    var isAdmin by rememberSaveable { mutableStateOf(false) }
+    var products by remember { mutableStateOf(listOf<Product>()) }
+    var repairs by remember { mutableStateOf(listOf<Repair>()) }
+    var exchange by remember { mutableStateOf(prefs.getString("exchange", "15000") ?: "15000") }
+    var currency by rememberSaveable { mutableStateOf("العملتان") }
+
+    MaterialTheme(colorScheme = darkColorScheme(primary = Gold, background = Black, surface = Color(0xFF1C1C1C), onPrimary = Black, onBackground = Cream, onSurface = Cream)) {
+        CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) {
+            Scaffold(
+                containerColor = Black,
+                topBar = {
+                    TopAppBar(
+                        title = { Text("مركز الأصيل للاتصالات", color = Gold, fontWeight = FontWeight.Bold) },
+                        colors = TopAppBarDefaults.topAppBarColors(containerColor = Black)
+                    )
+                },
+                bottomBar = {
+                    NavigationBar(containerColor = Color(0xFF1C1C1C)) {
+                        listOf(Triple("home", "الرئيسية", Icons.Default.Home), Triple("products", "المنتجات", Icons.Default.Inventory2), Triple("repair", "الصيانة", Icons.Default.Build), Triple("admin", "الإدارة", Icons.Default.Settings)).forEach { item ->
+                            NavigationBarItem(selected = page == item.first, onClick = { page = item.first }, icon = { Icon(item.third, null) }, label = { Text(item.second) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = Gold, selectedTextColor = Gold, indicatorColor = Color(0xFF3A3020), unselectedIconColor = Cream, unselectedTextColor = Cream))
+                        }
+                    }
+                }
+            ) { padding ->
+                Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
+                    when (page) {
+                        "home" -> HomePage(onProducts = { page = "products" }, onRepair = { page = "repair" }, onAdmin = { page = "admin" })
+                        "products" -> ProductsPage(products, exchange.toDoubleOrNull() ?: 0.0, currency, onCurrency = { currency = it })
+                        "repair" -> RepairPage(repairs, onAdd = { c, p, d, i -> repairs = repairs + Repair(UUID.randomUUID().toString(), c, p, d, i, "تم استلام الجهاز") })
+                        "admin" -> AdminPage(
+                            isAdmin = isAdmin,
+                            onLogin = { user, pass ->
+                                val saved = prefs.getString("admin_password", null)
+                                if (user == "اسلام" && (saved == null || pass == saved)) {
+                                    if (saved == null) prefs.edit().putString("admin_password", pass).apply()
+                                    isAdmin = true
+                                }
+                            },
+                            products = products,
+                            repairs = repairs,
+                            exchange = exchange,
+                            onExchange = { exchange = it; prefs.edit().putString("exchange", it).apply() },
+                            onAddProduct = { name, buy, margin ->
+                                val usd = buy * (1.0 + margin / 100.0)
+                                val rate = exchange.toDoubleOrNull() ?: 0.0
+                                products = products + Product(UUID.randomUUID().toString(), name, buy, usd, usd * rate)
+                            },
+                            onStatus = { id, status -> repairs = repairs.map { if (it.id == id) it.copy(status = status) else it } },
+                            onLogout = { isAdmin = false }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomePage(onProducts: () -> Unit, onRepair: () -> Unit, onAdmin: () -> Unit) {
+    Spacer(Modifier.height(22.dp))
+    Text("أهلاً بكم في", color = Cream, fontSize = 20.sp)
+    Text("مركز الأصيل للاتصالات", color = Gold, fontSize = 29.sp, fontWeight = FontWeight.ExtraBold)
+    Spacer(Modifier.height(10.dp))
+    Text("بيع الموبايلات والإكسسوارات وخدمات الصيانة", color = Cream)
+    Spacer(Modifier.height(28.dp))
+    GoldButton("تصفح المنتجات", onProducts)
+    GoldButton("طلب صيانة ومتابعة الجهاز", onRepair)
+    GoldButton("دخول الإدارة", onAdmin)
+    Spacer(Modifier.weight(1f))
+    Text("نسخة تجريبية أولية — الأسعار والطلبات محفوظة محلياً أثناء تشغيل التطبيق", color = Color.LightGray, fontSize = 11.sp)
+}
+
+@Composable
+private fun ProductsPage(products: List<Product>, rate: Double, currency: String, onCurrency: (String) -> Unit) {
+    Text("المنتجات", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("عرض الأسعار:", color = Cream)
+        Spacer(Modifier.width(8.dp))
+        listOf("العملتان", "دولار", "ليرة").forEach { value ->
+            FilterChip(selected = currency == value, onClick = { onCurrency(value) }, label = { Text(value) })
+        }
+    }
+    if (products.isEmpty()) EmptyMessage("لا توجد منتجات حالياً. يمكن للمدير إضافتها من لوحة الإدارة.")
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        items(products) { p ->
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF242424)), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp)) {
+                    Text(p.name, color = Gold, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    if (currency != "ليرة") Text("$" + "%.2f".format(p.sellUsd), color = Cream)
+                    if (currency != "دولار") Text("%.0f ل.س".format(p.sellSyp), color = Cream)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RepairPage(repairs: List<Repair>, onAdd: (String, String, String, String) -> Unit) {
+    var customer by rememberSaveable { mutableStateOf("") }
+    var phone by rememberSaveable { mutableStateOf("") }
+    var device by rememberSaveable { mutableStateOf("") }
+    var issue by rememberSaveable { mutableStateOf("") }
+    Text("طلب صيانة", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+    OutlinedTextField(customer, { customer = it }, label = { Text("اسم الزبون") }, modifier = Modifier.fillMaxWidth())
+    OutlinedTextField(phone, { phone = it }, label = { Text("رقم الهاتف") }, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
+    OutlinedTextField(device, { device = it }, label = { Text("نوع الجهاز") }, modifier = Modifier.fillMaxWidth())
+    OutlinedTextField(issue, { issue = it }, label = { Text("العطل أو المشكلة") }, modifier = Modifier.fillMaxWidth())
+    GoldButton("إرسال طلب الصيانة", { if (customer.isNotBlank() && device.isNotBlank() && issue.isNotBlank()) { onAdd(customer, phone, device, issue); customer = ""; phone = ""; device = ""; issue = "" } })
+    Text("متابعة طلبات الصيانة", color = Gold, fontWeight = FontWeight.Bold)
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(repairs) { r ->
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF242424))) {
+                Column(Modifier.padding(12.dp)) {
+                    Text(r.device + " — " + r.customer, color = Cream, fontWeight = FontWeight.Bold)
+                    Text(r.issue, color = Cream)
+                    Text("الحالة: " + r.status, color = Gold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AdminPage(isAdmin: Boolean, onLogin: (String, String) -> Unit, products: List<Product>, repairs: List<Repair>, exchange: String, onExchange: (String) -> Unit, onAddProduct: (String, Double, Double) -> Unit, onStatus: (String, String) -> Unit, onLogout: () -> Unit) {
+    if (!isAdmin) {
+        var user by rememberSaveable { mutableStateOf("اسلام") }
+        var pass by rememberSaveable { mutableStateOf("") }
+        Text("دخول المدير", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        Text("اسم المستخدم: اسلام", color = Cream)
+        OutlinedTextField(pass, { pass = it }, label = { Text("كلمة المرور (أول دخول ينشئها المدير)") }, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+        GoldButton("دخول / إعداد كلمة المرور", { if (pass.isNotBlank()) onLogin(user, pass) })
+        Text("احفظ كلمة المرور ولا تشاركها. هذه الحماية محلية على هذا الجهاز فقط.", color = Color.LightGray, fontSize = 11.sp)
+        return
+    }
+    var name by rememberSaveable { mutableStateOf("") }
+    var buy by rememberSaveable { mutableStateOf("") }
+    var margin by rememberSaveable { mutableStateOf("20") }
+    Text("لوحة الإدارة", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+    OutlinedTextField(exchange, onExchange, label = { Text("سعر صرف الدولار بالليرة") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+    Text("إضافة منتج", color = Gold, fontWeight = FontWeight.Bold)
+    OutlinedTextField(name, { name = it }, label = { Text("اسم المنتج") }, modifier = Modifier.fillMaxWidth())
+    OutlinedTextField(buy, { buy = it }, label = { Text("سعر الشراء بالدولار") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+    OutlinedTextField(margin, { margin = it }, label = { Text("نسبة الربح %") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+    GoldButton("حفظ المنتج", {
+        val b = buy.toDoubleOrNull(); val m = margin.toDoubleOrNull()
+        if (name.isNotBlank() && b != null && m != null && b >= 0 && m >= 0) { onAddProduct(name, b, m); name = ""; buy = "" }
+    })
+    Text("المنتجات المسجلة: ${products.size}", color = Cream)
+    Text("طلبات الصيانة", color = Gold, fontWeight = FontWeight.Bold)
+    LazyColumn(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(repairs) { r ->
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF242424))) {
+                Column(Modifier.padding(10.dp)) {
+                    Text("${r.customer} — ${r.device}", color = Cream)
+                    Text("الحالة الحالية: ${r.status}", color = Gold)
+                    var expanded by remember { mutableStateOf(false) }
+                    Box {
+                        Text("تغيير الحالة ▼", color = Gold, modifier = Modifier.clickable { expanded = true }.padding(6.dp))
+                        DropdownMenu(expanded, { expanded = false }) {
+                            listOf("تم استلام الجهاز", "قيد الفحص", "قيد الإصلاح", "جاهز للاستلام", "تم التسليم").forEach { s ->
+                                DropdownMenuItem(text = { Text(s) }, onClick = { onStatus(r.id, s); expanded = false })
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    GoldButton("تسجيل الخروج", onLogout)
+}
+
+@Composable
+private fun GoldButton(label: String, action: () -> Unit) {
+    Button(onClick = action, modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Black), shape = RoundedCornerShape(12.dp)) {
+        Text(label, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun EmptyMessage(message: String) {
+    Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+        Text(message, color = Color.LightGray)
+    }
+}
