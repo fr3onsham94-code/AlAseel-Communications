@@ -28,6 +28,11 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.UUID
+import java.net.URL
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
 
 private val Black = Color(0xFF101010)
 private val Gold = Color(0xFFD6AD52)
@@ -111,18 +116,57 @@ private fun AlAseelApp() {
 
 @Composable
 private fun CurrencyTicker() {
-    AndroidView(
-        modifier = Modifier.fillMaxWidth().height(54.dp).background(Color(0xFF1C1C1C)),
-        factory = { context ->
-            android.webkit.WebView(context).apply {
-                settings.javaScriptEnabled = true
-                settings.domStorageEnabled = true
-                setBackgroundColor(android.graphics.Color.TRANSPARENT)
-                val html = "<!doctype html><html lang=\"ar\"><head><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>html,body{margin:0;padding:0;background:#1c1c1c;color:#d6ad52;font-family:sans-serif;overflow:hidden}body{width:max-content;min-width:100%;white-space:nowrap;padding:8px 0;box-sizing:border-box;animation:move 24s linear infinite}body *{color:#d6ad52!important;font-family:sans-serif!important}a{color:#d6ad52!important}@keyframes move{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}</style></head><body><script src=\"https://sp-today.com/widget.js?city=damascus&fields=USD,EUR,TRY\"></script></body></html>"
-                loadDataWithBaseURL("https://sp-today.com/", html, "text/html", "UTF-8", null)
+    var ratesText by remember { mutableStateOf("جاري تحميل أسعار العملات...") }
+    var lastUpdate by remember { mutableStateOf("") }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            try {
+                val response = withContext(Dispatchers.IO) {
+                    URL("https://lirascope.syria-cloud.sy/api/v1/rates/latest?currencies=USD,EUR,TRY&lang=ar")
+                        .openConnection().apply {
+                            connectTimeout = 12000
+                            readTimeout = 12000
+                            setRequestProperty("Accept", "application/json")
+                        }.getInputStream().bufferedReader().use { it.readText() }
+                }
+                val root = JSONObject(response)
+                val rates = root.optJSONArray("effectiveRates")
+                    ?: root.optJSONArray("marketRates")
+                    ?: root.optJSONArray("cbsRates")
+                if (rates == null) throw IllegalStateException("لا توجد بيانات أسعار")
+                val labels = mapOf("USD" to "الدولار", "EUR" to "اليورو", "TRY" to "التركي")
+                val parts = mutableListOf<String>()
+                for (i in 0 until rates.length()) {
+                    val item = rates.optJSONObject(i) ?: continue
+                    val code = item.optString("currency")
+                    if (code !in labels.keys) continue
+                    val buy = item.optDouble("buy", Double.NaN)
+                    val sell = item.optDouble("sell", Double.NaN)
+                    if (!buy.isNaN() && !sell.isNaN()) {
+                        parts.add("${labels[code]}: شراء ${"%.2f".format(buy)} | مبيع ${"%.2f".format(sell)} ل.س")
+                    }
+                }
+                if (parts.isEmpty()) throw IllegalStateException("لم يتم العثور على أسعار العملات المطلوبة")
+                ratesText = parts.joinToString("     •     ")
+                lastUpdate = "تحديث مباشر"
+            } catch (e: Exception) {
+                if (ratesText.startsWith("جاري") || ratesText.startsWith("تعذر")) {
+                    ratesText = "تعذر تحميل الأسعار حالياً — تحقق من اتصال الإنترنت"
+                }
+                lastUpdate = ""
             }
+            delay(60_000)
         }
-    )
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth().background(Color(0xFF1C1C1C)).padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(text = ratesText, color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+        if (lastUpdate.isNotEmpty()) Text(lastUpdate, color = Color.LightGray, fontSize = 9.sp)
+    }
 }
 
 @Composable
