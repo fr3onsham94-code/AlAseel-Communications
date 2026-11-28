@@ -187,16 +187,17 @@ private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float
 
     LaunchedEffect(segmentWidthPx, rates, speedSeconds) {
         if (segmentWidthPx > 0f && rates.isNotEmpty()) {
-            offset.snapTo(-segmentWidthPx)
+            offset.snapTo(0f)
             while (true) {
                 offset.animateTo(
-                    targetValue = 0f,
+                    targetValue = -segmentWidthPx,
                     animationSpec = tween(
                         durationMillis = (speedSeconds * 1000).coerceAtLeast(1000),
                         easing = LinearEasing
                     )
                 )
-                offset.snapTo(-segmentWidthPx)
+                // النسختان متطابقتان تماماً؛ نرجع للصفر دون حركة مرئية.
+                offset.snapTo(0f)
             }
         }
     }
@@ -221,7 +222,7 @@ private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float
                         .graphicsLayer { translationX = offset.value },
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    repeat(3) {
+                    repeat(2) {
                         CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr) {
                             Row(
                                 modifier = Modifier.wrapContentWidth(unbounded = true)
