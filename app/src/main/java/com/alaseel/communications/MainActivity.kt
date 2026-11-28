@@ -23,12 +23,11 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.LayoutDirection
@@ -72,6 +71,9 @@ private fun AlAseelApp() {
     var repairs by remember { mutableStateOf(listOf<Repair>()) }
     var exchange by remember { mutableStateOf(prefs.getString("exchange", "15000") ?: "15000") }
     var currency by rememberSaveable { mutableStateOf("العملتان") }
+    var tickerDuration by remember { mutableFloatStateOf(prefs.getFloat("ticker_duration", 24f)) }
+    var tickerHeight by remember { mutableFloatStateOf(prefs.getFloat("ticker_height", 46f)) }
+    var tickerFontSize by remember { mutableFloatStateOf(prefs.getFloat("ticker_font_size", 13f)) }
 
     MaterialTheme(colorScheme = darkColorScheme(primary = Gold, background = Black, surface = Color(0xFF1C1C1C), onPrimary = Black, onBackground = Cream, onSurface = Cream)) {
         CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) {
@@ -92,7 +94,7 @@ private fun AlAseelApp() {
                 }
             ) { padding ->
                 Column(Modifier.fillMaxSize().padding(padding)) {
-                    CurrencyTicker()
+                    CurrencyTicker(tickerDuration.toInt(), tickerHeight, tickerFontSize)
                     Column(Modifier.fillMaxSize().padding(16.dp)) {
                     when (page) {
                         "home" -> HomePage(onProducts = { page = "products" }, onRepair = { page = "repair" }, onAdmin = { page = "admin" })
@@ -100,6 +102,12 @@ private fun AlAseelApp() {
                         "repair" -> RepairPage(repairs, onAdd = { c, p, d, i -> repairs = repairs + Repair(UUID.randomUUID().toString(), c, p, d, i, "تم استلام الجهاز") })
                         "admin" -> AdminPage(
                             isAdmin = isAdmin,
+                            tickerDuration = tickerDuration,
+                            onTickerDuration = { tickerDuration = it; prefs.edit().putFloat("ticker_duration", it).apply() },
+                            tickerHeight = tickerHeight,
+                            onTickerHeight = { tickerHeight = it; prefs.edit().putFloat("ticker_height", it).apply() },
+                            tickerFontSize = tickerFontSize,
+                            onTickerFontSize = { tickerFontSize = it; prefs.edit().putFloat("ticker_font_size", it).apply() },
                             onLogin = { user, pass ->
                                 val saved = prefs.getString("admin_password", null)
                                 if (user == "اسلام" && (saved == null || pass == saved)) {
@@ -128,9 +136,8 @@ private fun AlAseelApp() {
 }
 
 @Composable
-private fun CurrencyTicker() {
+private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float) {
     var ratesText by remember { mutableStateOf(androidx.compose.ui.text.AnnotatedString("جاري تحميل أسعار العملات...")) }
-    var lastUpdate by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -157,27 +164,26 @@ private fun CurrencyTicker() {
                     val buy = item.optDouble("buy", Double.NaN)
                     val sell = item.optDouble("sell", Double.NaN)
                     if (!buy.isNaN() && !sell.isNaN()) {
-                        parts.add("${flags[code]} $code" to (buy to sell))
+                        parts.add(flags[code]!! to (buy to sell))
                     }
                 }
                 if (parts.isEmpty()) throw IllegalStateException("لم يتم العثور على أسعار العملات المطلوبة")
                 ratesText = buildAnnotatedString {
                     parts.forEachIndexed { index, part ->
                         if (index > 0) append("     🦅     ")
-                        append(part.first)
-                        append("  ")
-                        withStyle(SpanStyle(color = Color(0xFF36D477))) { append("▲ ${"%.2f".format(part.second.first)}") }
+                        withStyle(SpanStyle(color = Color(0xFF36D477))) { append("▲ ") }
+                        append("%.0f".format(part.second.first))
                         append("   ")
-                        withStyle(SpanStyle(color = Color(0xFFFF5252))) { append("▼ ${"%.2f".format(part.second.second)}") }
-                        append(" 🇸🇾 ل.س")
+                        append(part.first)
+                        append("   ")
+                        withStyle(SpanStyle(color = Color(0xFFFF5252))) { append("▼ ") }
+                        append("%.0f".format(part.second.second))
                     }
                 }
-                lastUpdate = "تحديث مباشر"
             } catch (e: Exception) {
                 if (ratesText.text.startsWith("جاري") || ratesText.text.startsWith("تعذر")) {
                     ratesText = androidx.compose.ui.text.AnnotatedString("تعذر تحميل الأسعار حالياً — تحقق من اتصال الإنترنت")
                 }
-                lastUpdate = ""
             }
             delay(60_000)
         }
@@ -185,39 +191,45 @@ private fun CurrencyTicker() {
 
     val density = LocalDensity.current
     var segmentWidthPx by remember { mutableFloatStateOf(0f) }
-    val tickerTransition = rememberInfiniteTransition(label = "currency-ticker")
-    val tickerOffset by tickerTransition.animateFloat(
-        initialValue = -segmentWidthPx,
-        targetValue = 0f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 18000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "ticker-offset"
-    )
+    val offset = remember { Animatable(0f) }
+    val gapPx = with(density) { 52.dp.toPx() }
+
+    LaunchedEffect(segmentWidthPx, ratesText, speedSeconds) {
+        if (segmentWidthPx > 0f) {
+            while (true) {
+                offset.snapTo(-segmentWidthPx)
+                offset.animateTo(
+                    targetValue = 0f,
+                    animationSpec = tween(
+                        durationMillis = (speedSeconds * 1000).coerceAtLeast(1000),
+                        easing = LinearEasing
+                    )
+                )
+            }
+        }
+    }
 
     CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(
-            modifier = Modifier.fillMaxWidth().height(46.dp)
+            modifier = Modifier.fillMaxWidth().height(heightDp.dp)
                 .background(Color(0xFF075B3A))
                 .clipToBounds(),
             contentAlignment = Alignment.CenterStart
         ) {
             Row(
-                modifier = Modifier.wrapContentWidth().graphicsLayer { translationX = tickerOffset },
+                modifier = Modifier.wrapContentWidth().graphicsLayer { translationX = offset.value },
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 repeat(2) {
                     Text(
                         text = ratesText,
-                        color = Gold,
-                        fontSize = 13.sp,
+                        color = Color.White,
+                        fontSize = fontSizeSp.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         softWrap = false,
                         onTextLayout = { layout ->
-                            val gap = with(density) { 52.dp.toPx() }
-                            segmentWidthPx = layout.size.width.toFloat() + gap
+                            segmentWidthPx = layout.size.width.toFloat() + gapPx
                         }
                     )
                     Spacer(Modifier.width(52.dp))
@@ -293,7 +305,7 @@ private fun RepairPage(repairs: List<Repair>, onAdd: (String, String, String, St
 }
 
 @Composable
-private fun AdminPage(isAdmin: Boolean, onLogin: (String, String) -> Unit, products: List<Product>, repairs: List<Repair>, exchange: String, onExchange: (String) -> Unit, onAddProduct: (String, Double, Double) -> Unit, onStatus: (String, String) -> Unit, onLogout: () -> Unit) {
+private fun AdminPage(isAdmin: Boolean, onLogin: (String, String) -> Unit, products: List<Product>, repairs: List<Repair>, exchange: String, onExchange: (String) -> Unit, onAddProduct: (String, Double, Double) -> Unit, onStatus: (String, String) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit) {
     if (!isAdmin) {
         var user by rememberSaveable { mutableStateOf("اسلام") }
         var pass by rememberSaveable { mutableStateOf("") }
@@ -308,6 +320,15 @@ private fun AdminPage(isAdmin: Boolean, onLogin: (String, String) -> Unit, produ
     var buy by rememberSaveable { mutableStateOf("") }
     var margin by rememberSaveable { mutableStateOf("20") }
     Text("لوحة الإدارة", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+    Text("التحكم بشريط العملات", color = Gold, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+    Text("سرعة الحركة: ${tickerDuration.toInt()} ثانية للدورة (الأقل أسرع)", color = Cream)
+    Slider(value = tickerDuration, onValueChange = onTickerDuration, valueRange = 8f..40f)
+    Text("ارتفاع الشريط: ${tickerHeight.toInt()} dp", color = Cream)
+    Slider(value = tickerHeight, onValueChange = onTickerHeight, valueRange = 36f..70f)
+    Text("حجم الكتابة: ${tickerFontSize.toInt()}", color = Cream)
+    Slider(value = tickerFontSize, onValueChange = onTickerFontSize, valueRange = 10f..20f)
+    Divider(color = Color.DarkGray)
+
     OutlinedTextField(exchange, onExchange, label = { Text("سعر صرف الدولار بالليرة") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
     Text("إضافة منتج", color = Gold, fontWeight = FontWeight.Bold)
     OutlinedTextField(name, { name = it }, label = { Text("اسم المنتج") }, modifier = Modifier.fillMaxWidth())
