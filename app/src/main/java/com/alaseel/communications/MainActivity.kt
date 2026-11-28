@@ -19,6 +19,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -59,7 +60,7 @@ private fun AlAseelApp() {
             Scaffold(
                 containerColor = Black,
                 topBar = {
-                    TopAppBar(
+                    CenterAlignedTopAppBar(
                         title = { Text("مركز الأصيل للاتصالات", color = Gold, fontWeight = FontWeight.Bold) },
                         colors = TopAppBarDefaults.topAppBarColors(containerColor = Black)
                     )
@@ -72,7 +73,9 @@ private fun AlAseelApp() {
                     }
                 }
             ) { padding ->
-                Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
+                Column(Modifier.fillMaxSize().padding(padding)) {
+                    CurrencyTicker()
+                    Column(Modifier.fillMaxSize().padding(16.dp)) {
                     when (page) {
                         "home" -> HomePage(onProducts = { page = "products" }, onRepair = { page = "repair" }, onAdmin = { page = "admin" })
                         "products" -> ProductsPage(products, exchange.toDoubleOrNull() ?: 0.0, currency, onCurrency = { currency = it })
@@ -99,10 +102,27 @@ private fun AlAseelApp() {
                             onLogout = { isAdmin = false }
                         )
                     }
+                    }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun CurrencyTicker() {
+    AndroidView(
+        modifier = Modifier.fillMaxWidth().height(54.dp).background(Color(0xFF1C1C1C)),
+        factory = { context ->
+            android.webkit.WebView(context).apply {
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                val html = "<!doctype html><html lang=\"ar\"><head><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>body{margin:0;background:#1c1c1c;color:#d6ad52;font-family:sans-serif;overflow:hidden}.ticker{white-space:nowrap;animation:move 24s linear infinite;padding:8px 0}@keyframes move{0%{transform:translateX(100%)}100%{transform:translateX(-100%)}}</style></head><body><div class=\"ticker\"><script src=\"https://sp-today.com/spwidget.php?city=damas&fields=USD,EUR,TRY\"></script></div></body></html>"
+                loadDataWithBaseURL("https://sp-today.com/", html, "text/html", "UTF-8", null)
+            }
+        }
+    )
 }
 
 @Composable
