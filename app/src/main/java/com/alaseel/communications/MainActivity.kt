@@ -33,6 +33,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -126,7 +129,7 @@ private fun AlAseelApp() {
 
 @Composable
 private fun CurrencyTicker() {
-    var ratesText by remember { mutableStateOf("جاري تحميل أسعار العملات...") }
+    var ratesText by remember { mutableStateOf(androidx.compose.ui.text.AnnotatedString("جاري تحميل أسعار العملات...")) }
     var lastUpdate by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
@@ -145,8 +148,8 @@ private fun CurrencyTicker() {
                     ?: root.optJSONArray("marketRates")
                     ?: root.optJSONArray("cbsRates")
                 if (rates == null) throw IllegalStateException("لا توجد بيانات أسعار")
-                val labels = mapOf("USD" to "الدولار", "EUR" to "اليورو", "TRY" to "التركي")
-                val parts = mutableListOf<String>()
+                val flags = mapOf("USD" to "🇺🇸", "EUR" to "🇪🇺", "TRY" to "🇹🇷")
+                val parts = mutableListOf<Pair<String, Pair<Double, Double>>>()
                 for (i in 0 until rates.length()) {
                     val item = rates.optJSONObject(i) ?: continue
                     val code = item.optString("currency")
@@ -154,15 +157,25 @@ private fun CurrencyTicker() {
                     val buy = item.optDouble("buy", Double.NaN)
                     val sell = item.optDouble("sell", Double.NaN)
                     if (!buy.isNaN() && !sell.isNaN()) {
-                        parts.add("${labels[code]}: شراء ${"%.2f".format(buy)} | مبيع ${"%.2f".format(sell)} ل.س")
+                        parts.add("${flags[code]} $code" to (buy to sell))
                     }
                 }
                 if (parts.isEmpty()) throw IllegalStateException("لم يتم العثور على أسعار العملات المطلوبة")
-                ratesText = parts.joinToString("     •     ")
+                ratesText = buildAnnotatedString {
+                    parts.forEachIndexed { index, part ->
+                        if (index > 0) append("     🦅     ")
+                        append(part.first)
+                        append("  ")
+                        withStyle(SpanStyle(color = Color(0xFF36D477))) { append("▲ ${"%.2f".format(part.second.first)}") }
+                        append("   ")
+                        withStyle(SpanStyle(color = Color(0xFFFF5252))) { append("▼ ${"%.2f".format(part.second.second)}") }
+                        append(" 🇸🇾 ل.س")
+                    }
+                }
                 lastUpdate = "تحديث مباشر"
             } catch (e: Exception) {
-                if (ratesText.startsWith("جاري") || ratesText.startsWith("تعذر")) {
-                    ratesText = "تعذر تحميل الأسعار حالياً — تحقق من اتصال الإنترنت"
+                if (ratesText.text.startsWith("جاري") || ratesText.text.startsWith("تعذر")) {
+                    ratesText = androidx.compose.ui.text.AnnotatedString("تعذر تحميل الأسعار حالياً — تحقق من اتصال الإنترنت")
                 }
                 lastUpdate = ""
             }
