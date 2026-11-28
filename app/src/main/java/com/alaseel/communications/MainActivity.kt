@@ -233,16 +233,7 @@ private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float
                                     if (index > 0) {
                                         Text("   🦅   ", color = Gold, fontSize = fontSizeSp.sp, fontWeight = FontWeight.ExtraBold)
                                     }
-                                    // العلم داخل حاوية مستقلة باتجاه LTR وبعرضه الطبيعي قبل الأرقام.
-                                    Box(Modifier.wrapContentWidth(unbounded = true), contentAlignment = Alignment.Center) {
-                                        Text(
-                                            text = rate.first,
-                                            fontSize = (fontSizeSp + 2f).sp,
-                                            maxLines = 1,
-                                            style = TextStyle(textDirection = TextDirection.Ltr)
-                                        )
-                                    }
-                                    Spacer(Modifier.width(7.dp))
+                                    // العلم في نهاية عناصر العملة ليتقدم بصرياً مع اتجاه القراءة العربي.
                                     Text("▲", color = Color(0xFF36D477), fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold)
                                     Spacer(Modifier.width(3.dp))
                                     Text(rate.second, color = Color.White, fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold, maxLines = 1)
@@ -250,6 +241,8 @@ private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float
                                     Text("▼", color = Color(0xFFFF5252), fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold)
                                     Spacer(Modifier.width(3.dp))
                                     Text(rate.third, color = Color.White, fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                    Spacer(Modifier.width(7.dp))
+                                    Text(rate.first, fontSize = (fontSizeSp + 2f).sp, maxLines = 1)
                                 }
                                 // عقاب ختامي ظاهر في نهاية الشريط قبل تكرار الدورة.
                                 Spacer(Modifier.width(12.dp))
