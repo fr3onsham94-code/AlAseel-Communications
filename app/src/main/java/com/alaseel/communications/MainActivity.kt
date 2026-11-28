@@ -35,6 +35,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -171,7 +173,9 @@ private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float
                 ratesText = buildAnnotatedString {
                     parts.forEachIndexed { index, part ->
                         if (index > 0) append("     🦅     ")
+                        append("\u2066")
                         append(part.first)
+                        append("\u2069")
                         append("   ")
                         withStyle(SpanStyle(color = Color(0xFF36D477))) { append("▲ ") }
                         append("%.2f".format(part.second.first))
@@ -219,12 +223,15 @@ private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float
             contentAlignment = Alignment.CenterStart
         ) {
             Row(
-                modifier = Modifier.wrapContentWidth().graphicsLayer { translationX = offset.value },
+                modifier = Modifier.wrapContentWidth(unbounded = true)
+                    .graphicsLayer { translationX = offset.value },
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 repeat(3) {
                     Text(
                         text = ratesText,
+                        modifier = Modifier.wrapContentWidth(unbounded = true),
+                        style = TextStyle(textDirection = TextDirection.Ltr),
                         color = Color.White,
                         fontSize = fontSizeSp.sp,
                         fontWeight = FontWeight.Bold,
