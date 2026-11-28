@@ -30,6 +30,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.buildAnnotatedString
@@ -139,7 +140,8 @@ private fun AlAseelApp() {
 
 @Composable
 private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float) {
-    var ratesText by remember { mutableStateOf(androidx.compose.ui.text.AnnotatedString("جاري تحميل أسعار العملات...")) }
+    var rates by remember { mutableStateOf(listOf<Triple<String, String, String>>()) }
+    var loadingError by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -153,41 +155,27 @@ private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float
                         }.getInputStream().bufferedReader().use { it.readText() }
                 }
                 val root = JSONObject(response)
-                val rates = root.optJSONArray("effectiveRates")
+                val array = root.optJSONArray("effectiveRates")
                     ?: root.optJSONArray("marketRates")
                     ?: root.optJSONArray("cbsRates")
-                if (rates == null) throw IllegalStateException("لا توجد بيانات أسعار")
+                if (array == null) throw IllegalStateException("لا توجد بيانات أسعار")
                 val flags = mapOf("USD" to "🇺🇸", "EUR" to "🇪🇺", "TRY" to "🇹🇷")
-                val parts = mutableListOf<Pair<String, Pair<Double, Double>>>()
-                for (i in 0 until rates.length()) {
-                    val item = rates.optJSONObject(i) ?: continue
+                val found = mutableListOf<Triple<String, String, String>>()
+                for (i in 0 until array.length()) {
+                    val item = array.optJSONObject(i) ?: continue
                     val code = item.optString("currency")
-                    if (code !in flags.keys) continue
+                    val flag = flags[code] ?: continue
                     val buy = item.optDouble("buy", Double.NaN)
                     val sell = item.optDouble("sell", Double.NaN)
                     if (!buy.isNaN() && !sell.isNaN()) {
-                        parts.add(flags[code]!! to (buy to sell))
+                        found.add(Triple(flag, "%.2f".format(buy), "%.2f".format(sell)))
                     }
                 }
-                if (parts.isEmpty()) throw IllegalStateException("لم يتم العثور على أسعار العملات المطلوبة")
-                ratesText = buildAnnotatedString {
-                    parts.forEachIndexed { index, part ->
-                        if (index > 0) append("     🦅     ")
-                        append("\u2066")
-                        append(part.first)
-                        append("\u2069")
-                        append("   ")
-                        withStyle(SpanStyle(color = Color(0xFF36D477))) { append("▲ ") }
-                        append("%.2f".format(part.second.first))
-                        append("   ")
-                        withStyle(SpanStyle(color = Color(0xFFFF5252))) { append("▼ ") }
-                        append("%.2f".format(part.second.second))
-                    }
-                }
+                if (found.isEmpty()) throw IllegalStateException("لا توجد أسعار")
+                rates = found
+                loadingError = false
             } catch (e: Exception) {
-                if (ratesText.text.startsWith("جاري") || ratesText.text.startsWith("تعذر")) {
-                    ratesText = androidx.compose.ui.text.AnnotatedString("تعذر تحميل الأسعار حالياً — تحقق من اتصال الإنترنت")
-                }
+                if (rates.isEmpty()) loadingError = true
             }
             delay(60_000)
         }
@@ -198,8 +186,8 @@ private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float
     val offset = remember { Animatable(0f) }
     val gapPx = with(density) { 52.dp.toPx() }
 
-    LaunchedEffect(segmentWidthPx, ratesText, speedSeconds) {
-        if (segmentWidthPx > 0f) {
+    LaunchedEffect(segmentWidthPx, rates, speedSeconds) {
+        if (segmentWidthPx > 0f && rates.isNotEmpty()) {
             offset.snapTo(-segmentWidthPx)
             while (true) {
                 offset.animateTo(
@@ -209,7 +197,6 @@ private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float
                         easing = LinearEasing
                     )
                 )
-                // ننتقل للنسخة المطابقة التالية فوراً لإكمال دورة متصلة.
                 offset.snapTo(-segmentWidthPx)
             }
         }
@@ -222,26 +209,43 @@ private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float
                 .clipToBounds(),
             contentAlignment = Alignment.CenterStart
         ) {
-            Row(
-                modifier = Modifier.wrapContentWidth(unbounded = true)
-                    .graphicsLayer { translationX = offset.value },
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                repeat(3) {
-                    Text(
-                        text = ratesText,
-                        modifier = Modifier.wrapContentWidth(unbounded = true),
-                        style = TextStyle(textDirection = TextDirection.Ltr),
-                        color = Color.White,
-                        fontSize = fontSizeSp.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        softWrap = false,
-                        onTextLayout = { layout ->
-                            segmentWidthPx = layout.size.width.toFloat() + gapPx
+            if (rates.isEmpty()) {
+                Text(
+                    if (loadingError) "تعذر تحميل الأسعار حالياً — تحقق من اتصال الإنترنت" else "جاري تحميل أسعار العملات...",
+                    color = Color.White,
+                    fontSize = fontSizeSp.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            } else {
+                Row(
+                    modifier = Modifier.wrapContentWidth(unbounded = true)
+                        .graphicsLayer { translationX = offset.value },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    repeat(3) {
+                        Row(
+                            modifier = Modifier.wrapContentWidth(unbounded = true)
+                                .onSizeChanged { segmentWidthPx = it.width.toFloat() + gapPx },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            rates.forEachIndexed { index, rate ->
+                                if (index > 0) {
+                                    Text("   🦅   ", color = Gold, fontSize = fontSizeSp.sp, fontWeight = FontWeight.ExtraBold)
+                                }
+                                // العلم عنصر مستقل قبل السعر لمنع خوارزمية اتجاه النص من نقله إلى النهاية.
+                                Text(rate.first, fontSize = (fontSizeSp + 2f).sp, maxLines = 1)
+                                Spacer(Modifier.width(7.dp))
+                                Text("▲", color = Color(0xFF36D477), fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold)
+                                Spacer(Modifier.width(3.dp))
+                                Text(rate.second, color = Color.White, fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                Spacer(Modifier.width(8.dp))
+                                Text("▼", color = Color(0xFFFF5252), fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold)
+                                Spacer(Modifier.width(3.dp))
+                                Text(rate.third, color = Color.White, fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            }
                         }
-                    )
-                    Spacer(Modifier.width(52.dp))
+                        Spacer(Modifier.width(52.dp))
+                    }
                 }
             }
         }
