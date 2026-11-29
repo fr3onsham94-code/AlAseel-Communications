@@ -31,6 +31,7 @@ private data class EpubBook(val title: String, val chapters: List<EpubChapter>)
 
 @Composable
 internal fun EbookReaderPage(url: String) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val path = remember(url) { runCatching { java.net.URI(url).path.orEmpty().lowercase() }.getOrDefault("") }
     val type = when {
         path.endsWith(".pdf") -> "pdf"
@@ -51,7 +52,7 @@ internal fun EbookReaderPage(url: String) {
             error = ""
             try {
                 val result = withContext(Dispatchers.IO) {
-                    val cache = File(androidx.compose.ui.platform.LocalContext.current.cacheDir, "ebooks")
+                    val cache = File(context.cacheDir, "ebooks")
                     cache.mkdirs()
                     val file = downloadEbook(url, cache)
                     if (type == "pdf") file to null else file to extractEpub(file, cache)
@@ -179,7 +180,7 @@ private fun extractEpub(file: File, cache: File): EpubBook {
         val chapterFile = File(baseDir, java.net.URLDecoder.decode(href, "UTF-8")).canonicalFile
         if (!chapterFile.path.startsWith(destination.canonicalPath + File.separator) || !chapterFile.isFile) continue
         val html = chapterFile.readText(Charsets.UTF_8)
-        val title = Regex("<title[^>]*>(.*?)</title>", RegexOption.IGNORE_CASE or RegexOption.DOT_MATCHES_ALL)
+        val title = Regex("<title[^>]*>(.*?)</title>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
             .find(html)?.groupValues?.getOrNull(1)?.replace(Regex("<[^>]+>"), "")?.trim()
             ?.takeIf { it.isNotBlank() } ?: "الفصل ${i + 1}"
         chapters += EpubChapter(title, html, "file://${chapterFile.parentFile?.absolutePath}/")
