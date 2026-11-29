@@ -11,19 +11,23 @@ internal object RemoteAdmin {
     private const val PUBLISHABLE_KEY = "sb_publishable_MJfXGdXyx4cM_qOUX2sCcA__mR8VFiZ"
 
     fun signIn(email: String, password: String): AdminSignInResult {
-        val response = request(
-            "$PROJECT_URL/auth/v1/token?grant_type=password",
-            "POST",
-            JSONObject().put("email", email).put("password", password).toString(),
-            null
-        )
-        val json = JSONObject(response)
-        val token = json.optString("access_token").takeIf { it.isNotBlank() }
-            ?: return AdminSignInResult(error = json.optString("msg").ifBlank { json.optString("error_description", "بيانات الدخول غير صحيحة") })
-        val user = json.optJSONObject("user")
-        val role = user?.optJSONObject("app_metadata")?.optString("role")
-        if (role != "admin") return AdminSignInResult(error = "هذا الحساب غير مخوّل كمدير. يجب تفعيل صلاحية المدير من Supabase.")
-        return AdminSignInResult(accessToken = token)
+        return try {
+            val response = request(
+                "$PROJECT_URL/auth/v1/token?grant_type=password",
+                "POST",
+                JSONObject().put("email", email).put("password", password).toString(),
+                null
+            )
+            val json = JSONObject(response)
+            val token = json.optString("access_token").takeIf { it.isNotBlank() }
+                ?: return AdminSignInResult(error = json.optString("msg").ifBlank { json.optString("error_description", "بيانات الدخول غير صحيحة") })
+            val user = json.optJSONObject("user")
+            val role = user?.optJSONObject("app_metadata")?.optString("role")
+            if (role != "admin") return AdminSignInResult(error = "هذا الحساب غير مخوّل كمدير. يجب تفعيل صلاحية المدير من Supabase.")
+            AdminSignInResult(accessToken = token)
+        } catch (e: Exception) {
+            AdminSignInResult(error = e.message ?: "تعذر الاتصال بخدمة تسجيل الدخول")
+        }
     }
 
     fun buildConfig(
