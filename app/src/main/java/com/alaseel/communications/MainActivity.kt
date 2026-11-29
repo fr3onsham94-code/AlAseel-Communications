@@ -285,8 +285,8 @@ private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float
                                         Text("   🦅   ", color = Gold, fontSize = fontSizeSp.sp, fontWeight = FontWeight.ExtraBold)
                                     }
                                     val flag = @Composable { Text(rate.first, fontSize = (fontSizeSp + 3f).sp, maxLines = 1) }
-                                    val buyPrice = @Composable { Text("↑ " + rate.second, color = Color(0xFF9EDDB8), fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
-                                    val sellPrice = @Composable { Text("↓ " + rate.third, color = Color(0xFFFFB4A9), fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+                                    val buyPrice = @Composable { Row(verticalAlignment = Alignment.CenterVertically) { Text("▲", color = Color(0xFF20C56B), fontSize = (fontSizeSp + 1f).sp, fontWeight = FontWeight.Black); Spacer(Modifier.width(3.dp)); Text(rate.second, color = Color(0xFF9EDDB8), fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold, maxLines = 1) } }
+                                    val sellPrice = @Composable { Row(verticalAlignment = Alignment.CenterVertically) { Text("▼", color = Color(0xFFE53935), fontSize = (fontSizeSp + 1f).sp, fontWeight = FontWeight.Black); Spacer(Modifier.width(3.dp)); Text(rate.third, color = Color(0xFFFFB4A9), fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold, maxLines = 1) } }
                                     when (layout) {
                                         "السعرين ثم العلم" -> {
                                             buyPrice(); Spacer(Modifier.width(5.dp)); sellPrice(); Spacer(Modifier.width(7.dp)); flag()
@@ -462,7 +462,71 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
                     "NPR" to ("🇳🇵" to "نيبال"),
                     "MUR" to ("🇲🇺" to "موريشيوس"),
                     "XOF" to ("🌍" to "غرب أفريقيا"),
-                    "XAF" to ("🌍" to "وسط أفريقيا")
+                    "XAF" to ("🇨🇲" to "الكاميرون ومجموعة وسط أفريقيا"),
+                    "USD" to ("🇺🇸" to "الولايات المتحدة"),
+                    "EUR" to ("🇪🇺" to "الاتحاد الأوروبي"),
+                    "XCD" to ("🇦🇬" to "دول شرق الكاريبي"),
+                    "XPF" to ("🇵🇫" to "فرنك المحيط الهادئ"),
+                    "BWP" to ("🇧🇼" to "بوتسوانا"),
+                    "MZN" to ("🇲🇿" to "موزمبيق"),
+                    "ZMW" to ("🇿🇲" to "زامبيا"),
+                    "UGX" to ("🇺🇬" to "أوغندا"),
+                    "TZS" to ("🇹🇿" to "تنزانيا"),
+                    "RWF" to ("🇷🇼" to "رواندا"),
+                    "BIF" to ("🇧🇮" to "بوروندي"),
+                    "CDF" to ("🇨🇩" to "الكونغو الديمقراطية"),
+                    "AOA" to ("🇦🇴" to "أنغولا"),
+                    "NAD" to ("🇳🇦" to "ناميبيا"),
+                    "MGA" to ("🇲🇬" to "مدغشقر"),
+                    "MWK" to ("🇲🇼" to "ملاوي"),
+                    "SLL" to ("🇸🇱" to "سيراليون"),
+                    "LRD" to ("🇱🇷" to "ليبيريا"),
+                    "GMD" to ("🇬🇲" to "غامبيا"),
+                    "GNF" to ("🇬🇳" to "غينيا"),
+                    "MRU" to ("🇲🇷" to "موريتانيا"),
+                    "DJF" to ("🇩🇯" to "جيبوتي"),
+                    "SOS" to ("🇸🇴" to "الصومال"),
+                    "SDG" to ("🇸🇩" to "السودان"),
+                    "SSP" to ("🇸🇸" to "جنوب السودان"),
+                    "YER" to ("🇾🇪" to "اليمن"),
+                    "KPW" to ("🇰🇵" to "كوريا الشمالية"),
+                    "MNT" to ("🇲🇳" to "منغوليا"),
+                    "LAK" to ("🇱🇦" to "لاوس"),
+                    "KHR" to ("🇰🇭" to "كمبوديا"),
+                    "MMK" to ("🇲🇲" to "ميانمار"),
+                    "BND" to ("🇧🇳" to "بروناي"),
+                    "FJD" to ("🇫🇯" to "فيجي"),
+                    "PGK" to ("🇵🇬" to "بابوا غينيا الجديدة"),
+                    "WST" to ("🇼🇸" to "ساموا"),
+                    "TOP" to ("🇹🇴" to "تونغا"),
+                    "VUV" to ("🇻🇺" to "فانواتو"),
+                    "SBD" to ("🇸🇧" to "جزر سليمان"),
+                    "KGS" to ("🇰🇬" to "قيرغيزستان"),
+                    "UZS" to ("🇺🇿" to "أوزبكستان"),
+                    "TJS" to ("🇹🇯" to "طاجيكستان"),
+                    "TMT" to ("🇹🇲" to "تركمانستان"),
+                    "MDL" to ("🇲🇩" to "مولدوفا"),
+                    "BYN" to ("🇧🇾" to "بيلاروس"),
+                    "GIP" to ("🇬🇮" to "جبل طارق"),
+                    "JEP" to ("🇯🇪" to "جيرزي"),
+                    "GGP" to ("🇬🇬" to "غيرنزي"),
+                    "IMP" to ("🇮🇲" to "جزيرة مان"),
+                    "BZD" to ("🇧🇿" to "بليز"),
+                    "BSD" to ("🇧🇸" to "جزر البهاما"),
+                    "BBD" to ("🇧🇧" to "بربادوس"),
+                    "JOD" to ("🇯🇴" to "الأردن"),
+                    "DOP" to ("🇩🇴" to "جمهورية الدومينيكان"),
+                    "HTG" to ("🇭🇹" to "هايتي"),
+                    "GTQ" to ("🇬🇹" to "غواتيمالا"),
+                    "HNL" to ("🇭🇳" to "هندوراس"),
+                    "NIO" to ("🇳🇮" to "نيكاراغوا"),
+                    "PAB" to ("🇵🇦" to "بنما"),
+                    "PYG" to ("🇵🇾" to "باراغواي"),
+                    "VES" to ("🇻🇪" to "فنزويلا"),
+                    "GYD" to ("🇬🇾" to "غيانا"),
+                    "SRD" to ("🇸🇷" to "سورينام"),
+                    "TTD" to ("🇹🇹" to "ترينيداد وتوباغو"),
+                    "XOF" to ("🇸🇳" to "السنغال ودول غرب أفريقيا")
                 )
                 val fresh = mutableListOf<CurrencyMarketRow>()
                 val rowPattern = Regex("(?is)<tr[^>]*>(.*?)</tr>")
