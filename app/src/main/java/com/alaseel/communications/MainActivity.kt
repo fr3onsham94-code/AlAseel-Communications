@@ -497,7 +497,7 @@ private suspend fun fetchSpTodayCurrencies(): List<CurrencyMarketRow> = withCont
             val code = codePattern.find(label)?.groupValues?.get(1)?.uppercase(java.util.Locale.ROOT) ?: continue
             val cells = cellPattern.findAll(htmlRow).map { cell ->
                 Html.fromHtml(cell.groupValues[1], Html.FROM_HTML_MODE_LEGACY).toString()
-                    .replace('\\u00A0', ' ').replace(Regex("\\s+"), " ").trim()
+                    .replace('\u00A0', ' ').replace(Regex("\\s+"), " ").trim()
             }.toList()
             if (cells.size < 4) continue
             fun price(value: String): Double? = numberPattern.find(value)?.groupValues?.get(1)
