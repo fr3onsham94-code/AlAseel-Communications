@@ -6,6 +6,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -87,6 +91,7 @@ private fun AlAseelApp() {
     var tickerDirection by remember { mutableStateOf(prefs.getString("ticker_direction", "من اليسار لليمين") ?: "من اليسار لليمين") }
     var tickerCurrencies by remember { mutableStateOf((prefs.getStringSet("ticker_currencies", setOf("USD", "EUR", "TRY")) ?: setOf("USD", "EUR", "TRY")).toSet()) }
     var backgroundOpacity by remember { mutableFloatStateOf(prefs.getFloat("background_opacity", 22f)) }
+    var cardBorderWidth by remember { mutableFloatStateOf(prefs.getFloat("card_border_width", 1.5f)) }
 
     MaterialTheme(colorScheme = lightColorScheme(primary = Gold, background = Black, surface = CardWhite, onPrimary = DeepGreen, onBackground = DeepGreen, onSurface = DeepGreen)) {
         CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) {
@@ -125,6 +130,8 @@ private fun AlAseelApp() {
                         "admin" -> AdminPage(
                             isAdmin = isAdmin,
                             backgroundOpacity = backgroundOpacity,
+                            cardBorderWidth = cardBorderWidth,
+                            onCardBorderWidth = { cardBorderWidth = it; prefs.edit().putFloat("card_border_width", it).apply() },
                             onBackgroundOpacity = { backgroundOpacity = it; prefs.edit().putFloat("background_opacity", it).apply() },
                             tickerDuration = tickerDuration,
                             onTickerDuration = { tickerDuration = it; prefs.edit().putFloat("ticker_duration", it).apply() },
@@ -327,7 +334,12 @@ private fun ExchangePage() {
 
 @Composable
 private fun CurrencyMarketList() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember { context.getSharedPreferences("alaseel_local", android.content.Context.MODE_PRIVATE) }
+    val listState = rememberLazyListState()
+    var draggingIndex by remember { mutableIntStateOf(-1) }
     var rows by remember { mutableStateOf(listOf<Triple<String, String, String>>()) }
+    val currentRows by rememberUpdatedState(rows)
     var failed by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -349,7 +361,8 @@ private fun CurrencyMarketList() {
                     if (code.isNotBlank() && !buy.isNaN() && !sell.isNaN()) fresh.add(Triple(names[code] ?: code, "%.2f".format(buy), "%.2f".format(sell)))
                 }
                 if (fresh.isEmpty()) throw IllegalStateException("لا توجد بيانات")
-                rows = fresh
+                val savedOrder = prefs.getString("currency_market_order", "").orEmpty().split("|").filter { it.isNotBlank() }
+                rows = fresh.sortedBy { row -> val i = savedOrder.indexOf(row.first); if (i < 0) Int.MAX_VALUE else i }
                 failed = false
             } catch (_: Exception) { if (rows.isEmpty()) failed = true }
             delay(60_000)
@@ -373,10 +386,32 @@ private fun CurrencyMarketList() {
         }
     }
     if (rows.isEmpty()) EmptyMessage(if (failed) "تعذر تحميل الأسعار حالياً" else "جاري تحميل الأسعار...")
-    else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(rows) { row ->
+    else LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(rows.size) { index ->
+            val row = rows[index]
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().pointerInput(index) {
+                    detectDragGesturesAfterLongPress(
+                        onDragStart = { draggingIndex = index },
+                        onDragEnd = { draggingIndex = -1 },
+                        onDragCancel = { draggingIndex = -1 },
+                        onDrag = { change, dragAmount ->
+                            change.consume()
+                            val from = draggingIndex
+                            if (from >= 0 && currentRows.isNotEmpty()) {
+                                val info = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == from }
+                                val center = (info?.offset ?: 0) + (info?.size ?: 0) / 2 + dragAmount.y.roundToInt()
+                                val target = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index != from && center >= it.offset && center <= it.offset + it.size }?.index
+                                if (target != null && target in currentRows.indices) {
+                                    val reordered = currentRows.toMutableList().apply { add(target, removeAt(from)) }
+                                    rows = reordered
+                                    draggingIndex = target
+                                    prefs.edit().putString("currency_market_order", reordered.joinToString("|") { it.first }).apply()
+                                }
+                            }
+                        }
+                    )
+                },
                 colors = CardDefaults.cardColors(containerColor = CardWhite),
                 shape = RoundedCornerShape(12.dp)
             ) {
@@ -501,7 +536,7 @@ private fun GoldMarketList() {
             ) {
                 items(rates) { rate ->
                     Card(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().border(cardBorderWidth.dp, Color(0xFF0B3B36), RoundedCornerShape(15.dp)),
                         shape = RoundedCornerShape(15.dp),
                         colors = CardDefaults.cardColors(containerColor = Color.White),
                         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -636,7 +671,7 @@ private fun EnergyPage() {
             items(items) { item ->
                 val live = visiblePrices.firstOrNull { it.name == item.first }
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().border(cardBorderWidth.dp, Color(0xFF0B3B36), RoundedCornerShape(14.dp)),
                     shape = RoundedCornerShape(14.dp),
                     colors = CardDefaults.cardColors(containerColor = Color.White),
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
@@ -668,7 +703,7 @@ private fun EnergyPage() {
 
 @Composable
 private fun MarketInfoCard(title: String, description: String) {
-    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = CardWhite)) {
+    Card(modifier = Modifier.fillMaxWidth().border(cardBorderWidth.dp, Color(0xFF0B3B36), RoundedCornerShape(12.dp)), colors = CardDefaults.cardColors(containerColor = CardWhite)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text(description, color = Cream)
@@ -742,7 +777,7 @@ private fun RepairPage(repairs: List<Repair>, onAdd: (String, String, String, St
 }
 
 @Composable
-private fun AdminPage(isAdmin: Boolean, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, onLogin: (String, String) -> Unit, products: List<Product>, repairs: List<Repair>, exchange: String, onExchange: (String) -> Unit, onAddProduct: (String, Double, Double) -> Unit, onStatus: (String, String) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit) {
+private fun AdminPage(isAdmin: Boolean, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, onLogin: (String, String) -> Unit, products: List<Product>, repairs: List<Repair>, exchange: String, onExchange: (String) -> Unit, onAddProduct: (String, Double, Double) -> Unit, onStatus: (String, String) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit) {
     if (!isAdmin) {
         var user by rememberSaveable { mutableStateOf("اسلام") }
         var pass by rememberSaveable { mutableStateOf("") }
@@ -757,6 +792,9 @@ private fun AdminPage(isAdmin: Boolean, backgroundOpacity: Float, onBackgroundOp
     var buy by rememberSaveable { mutableStateOf("") }
     var margin by rememberSaveable { mutableStateOf("20") }
     Text("لوحة الإدارة", color = DeepGreen, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+    Text("إطار البطاقات البيضاء", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+    Text("سماكة الإطار الأخضر: %.1f dp".format(cardBorderWidth), color = Cream)
+    Slider(value = cardBorderWidth, onValueChange = onCardBorderWidth, valueRange = 0.5f..4f)
     Text("التحكم بالخلفية", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
     Text("شفافية الخلفية: ${backgroundOpacity.toInt()}%", color = Cream)
     Slider(value = backgroundOpacity, onValueChange = onBackgroundOpacity, valueRange = 0f..100f)
