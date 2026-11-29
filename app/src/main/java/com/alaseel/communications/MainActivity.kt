@@ -1,8 +1,6 @@
 package com.alaseel.communications
 
 import android.os.Bundle
-import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -22,7 +20,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -476,20 +473,89 @@ private fun GoldMarketList() {
 
 @Composable
 private fun EnergyPage() {
-    AndroidView(
-        modifier = Modifier.fillMaxSize(),
-        factory = { context ->
-            WebView(context).apply {
-                settings.javaScriptEnabled = true
-                settings.domStorageEnabled = true
-                webViewClient = WebViewClient()
-                loadUrl("https://sp-today.com/energy")
-            }
-        },
-        update = { view ->
-            if (view.url != "https://sp-today.com/energy") view.loadUrl("https://sp-today.com/energy")
-        }
+    var category by rememberSaveable { mutableStateOf("الوقود") }
+    val fuelItems = listOf(
+        "بنزين 95" to "لتر",
+        "بنزين 90" to "لتر",
+        "المازوت" to "لتر",
+        "الغاز المنزلي" to "أسطوانة"
     )
+    val electricityItems = listOf(
+        "الكهرباء المنزلية" to "كيلوواط ساعي",
+        "الكهرباء التجارية" to "كيلوواط ساعي",
+        "الكهرباء الصناعية" to "كيلوواط ساعي"
+    )
+    val items = if (category == "الوقود") fuelItems else electricityItems
+
+    Column(
+        Modifier.fillMaxSize()
+            .background(Color(0xFFF3F0E7), RoundedCornerShape(18.dp))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Column(
+            Modifier.fillMaxWidth()
+                .background(Color(0xFF173D32), RoundedCornerShape(16.dp))
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Text("نشرة الطاقة", color = Color(0xFFD9BD79), fontSize = 12.sp)
+            Text("أسعار المشتقات النفطية والكهرباء", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+            Text("متابعة أسعار الوقود والطاقة في سوريا", color = Color(0xFFE8E1D0), fontSize = 12.sp)
+        }
+
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("الوقود", "الكهرباء").forEach { tab ->
+                Box(
+                    Modifier.weight(1f).height(44.dp)
+                        .background(
+                            if (category == tab) Color(0xFFD8BD7A) else Color(0xFFE5DFD1),
+                            RoundedCornerShape(11.dp)
+                        )
+                        .clickable { category = tab },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(tab, color = Color(0xFF173D32), fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+
+        Text(if (category == "الوقود") "المشتقات النفطية والغاز" else "تعرفة الكهرباء", color = Color(0xFF173D32), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            items(items) { item ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(item.first, color = Color(0xFF173D32), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Text("وحدة التسعير: ${item.second}", color = Color(0xFF77766F), fontSize = 11.sp)
+                        }
+                        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("—", color = Color(0xFF173D32), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("السعر غير متاح", color = Color(0xFF9A6D32), fontSize = 10.sp)
+                        }
+                    }
+                }
+            }
+        }
+        Text(
+            "سيتم عرض الأسعار عند توفر مصدر رسمي موثوق. لا يتم عرض أرقام تقديرية.",
+            color = Color(0xFF68736C),
+            fontSize = 10.sp
+        )
+    }
 }
 
 @Composable
