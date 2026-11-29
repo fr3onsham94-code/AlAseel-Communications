@@ -30,6 +30,18 @@ internal object RemoteAdmin {
         }
     }
 
+    fun addAdmin(accessToken: String, email: String, password: String): String {
+        return try {
+            val response = request("$PROJECT_URL/functions/v1/add-app-admin", "POST",
+                JSONObject().put("email", email.trim()).put("password", password).toString(), accessToken)
+            val json = JSONObject(response)
+            if (json.optBoolean("ok")) "تم إنشاء المدير الجديد بنجاح: ${json.optString("email")}"
+            else json.optString("error").ifBlank { "تعذر إنشاء المدير" }
+        } catch (e: Exception) {
+            "تعذر إنشاء المدير: ${e.message ?: "تحقق من الاتصال"}"
+        }
+    }
+
     fun requestPasswordReset(email: String): String {
         return try {
             val redirect = java.net.URLEncoder.encode("alaseel://auth/reset", "UTF-8")
