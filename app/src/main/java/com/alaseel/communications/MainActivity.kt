@@ -1208,7 +1208,7 @@ private suspend fun fetchSpTodayEnergy(): EnergyMarketData = withContext(Dispatc
         val anchors = Regex("(?is)<a\\b[^>]*>(.*?)</a>")
         val rows = anchors.findAll(body).mapNotNull { match ->
             val text = Html.fromHtml(match.groupValues[1], Html.FROM_HTML_MODE_LEGACY)
-                .toString().replace('\\u00A0', ' ').replace(Regex("\\s+"), " ").trim()
+                .toString().replace('\u00A0', ' ').replace(Regex("\\s+"), " ").trim()
             val category = when {
                 Regex("بنزين|مازوت|غاز").containsMatchIn(text) -> "fuel"
                 Regex("منازل|صناعي").containsMatchIn(text) -> "electricity"
