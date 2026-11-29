@@ -49,9 +49,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
-private val Black = Color(0xFF101010)
-private val Gold = Color(0xFFD6AD52)
-private val Cream = Color(0xFFF6F1E6)
+private val Black = Color(0xFFF3F0E7)
+private val Gold = Color(0xFFD8BD7A)
+private val Cream = Color(0xFF173D32)
+private val DeepGreen = Color(0xFF173D32)
+private val CardWhite = Color(0xFFFFFFFF)
+private val MutedText = Color(0xFF68736C)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -77,27 +80,29 @@ private fun AlAseelApp() {
     var tickerDuration by remember { mutableFloatStateOf(prefs.getFloat("ticker_duration", 24f)) }
     var tickerHeight by remember { mutableFloatStateOf(prefs.getFloat("ticker_height", 46f)) }
     var tickerFontSize by remember { mutableFloatStateOf(prefs.getFloat("ticker_font_size", 13f)) }
+    var tickerDirection by remember { mutableStateOf(prefs.getString("ticker_direction", "من اليسار لليمين") ?: "من اليسار لليمين") }
+    var tickerCurrencies by remember { mutableStateOf((prefs.getStringSet("ticker_currencies", setOf("USD", "EUR", "TRY")) ?: setOf("USD", "EUR", "TRY")).toSet()) }
 
-    MaterialTheme(colorScheme = darkColorScheme(primary = Gold, background = Black, surface = Color(0xFF1C1C1C), onPrimary = Black, onBackground = Cream, onSurface = Cream)) {
+    MaterialTheme(colorScheme = lightColorScheme(primary = Gold, background = Black, surface = CardWhite, onPrimary = DeepGreen, onBackground = DeepGreen, onSurface = DeepGreen)) {
         CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) {
             Scaffold(
                 containerColor = Black,
                 topBar = {
-                    CenterAlignedTopAppBar(
+                    if (page == "home") CenterAlignedTopAppBar(
                         title = { Text("مركز الأصيل للاتصالات", color = Gold, fontWeight = FontWeight.Bold) },
-                        colors = TopAppBarDefaults.topAppBarColors(containerColor = Black)
+                        colors = TopAppBarDefaults.topAppBarColors(containerColor = DeepGreen, titleContentColor = Color.White)
                     )
                 },
                 bottomBar = {
-                    NavigationBar(containerColor = Color(0xFF1C1C1C)) {
+                    NavigationBar(containerColor = DeepGreen) {
                         listOf(Triple("home", "الرئيسية", Icons.Default.Home), Triple("exchange", "البورصة", Icons.Default.ShowChart), Triple("products", "المنتجات", Icons.Default.Inventory2), Triple("repair", "الصيانة", Icons.Default.Build), Triple("admin", "الإدارة", Icons.Default.Settings)).forEach { item ->
-                            NavigationBarItem(selected = page == item.first, onClick = { page = item.first }, icon = { Icon(item.third, null) }, label = { Text(item.second) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = Gold, selectedTextColor = Gold, indicatorColor = Color(0xFF3A3020), unselectedIconColor = Cream, unselectedTextColor = Cream))
+                            NavigationBarItem(selected = page == item.first, onClick = { page = item.first }, icon = { Icon(item.third, null) }, label = { Text(item.second) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = DeepGreen, selectedTextColor = Color.White, indicatorColor = Gold, unselectedIconColor = Color(0xFFE8E1D0), unselectedTextColor = Color(0xFFE8E1D0)))
                         }
                     }
                 }
             ) { padding ->
                 Column(Modifier.fillMaxSize().padding(padding)) {
-                    CurrencyTicker(tickerDuration.toInt(), tickerHeight, tickerFontSize, onOpenExchange = { page = "exchange" })
+                    CurrencyTicker(tickerDuration.toInt(), tickerHeight, tickerFontSize, tickerDirection, tickerCurrencies, onOpenExchange = { page = "exchange" })
                     Column(Modifier.fillMaxSize().padding(16.dp)) {
                     when (page) {
                         "exchange" -> ExchangePage()
@@ -112,6 +117,11 @@ private fun AlAseelApp() {
                             onTickerHeight = { tickerHeight = it; prefs.edit().putFloat("ticker_height", it).apply() },
                             tickerFontSize = tickerFontSize,
                             onTickerFontSize = { tickerFontSize = it; prefs.edit().putFloat("ticker_font_size", it).apply() },
+                            tickerDirection = tickerDirection,
+                            onTickerDirection = { tickerDirection = it; prefs.edit().putString("ticker_direction", it).apply() },
+                            tickerCurrencies = tickerCurrencies,
+                            onToggleCurrency = { code -> tickerCurrencies = if (code in tickerCurrencies) tickerCurrencies - code else tickerCurrencies + code; prefs.edit().putStringSet("ticker_currencies", tickerCurrencies).apply() },
+                            onAddCurrency = { code -> tickerCurrencies = tickerCurrencies + code.uppercase(); prefs.edit().putStringSet("ticker_currencies", tickerCurrencies).apply() },
                             onLogin = { user, pass ->
                                 val saved = prefs.getString("admin_password", null)
                                 if (user == "اسلام" && (saved == null || pass == saved)) {
@@ -140,7 +150,7 @@ private fun AlAseelApp() {
 }
 
 @Composable
-private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float, onOpenExchange: () -> Unit) {
+private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float, direction: String, selectedCurrencies: Set<String>, onOpenExchange: () -> Unit) {
     var rates by remember { mutableStateOf(listOf<Triple<String, String, String>>()) }
     var loadingError by remember { mutableStateOf(false) }
 
@@ -148,7 +158,7 @@ private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float
         while (true) {
             try {
                 val response = withContext(Dispatchers.IO) {
-                    URL("https://lirascope.syria-cloud.sy/api/v1/rates/latest?currencies=USD,EUR,TRY&lang=ar")
+                    URL("https://lirascope.syria-cloud.sy/api/v1/rates/latest?currencies=" + selectedCurrencies.joinToString(",") + "&lang=ar")
                         .openConnection().apply {
                             connectTimeout = 12000
                             readTimeout = 12000
@@ -160,12 +170,13 @@ private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float
                     ?: root.optJSONArray("marketRates")
                     ?: root.optJSONArray("cbsRates")
                 if (array == null) throw IllegalStateException("لا توجد بيانات أسعار")
-                val flags = mapOf("USD" to "🇺🇸", "EUR" to "🇪🇺", "TRY" to "🇹🇷")
+                val flags = mapOf("USD" to "🇺🇸", "EUR" to "🇪🇺", "TRY" to "🇹🇷", "SAR" to "🇸🇦", "AED" to "🇦🇪", "GBP" to "🇬🇧", "JOD" to "🇯🇴", "KWD" to "🇰🇼", "EGP" to "🇪🇬", "QAR" to "🇶🇦", "CHF" to "🇨🇭", "CAD" to "🇨🇦", "AUD" to "🇦🇺")
                 val found = mutableListOf<Triple<String, String, String>>()
                 for (i in 0 until array.length()) {
                     val item = array.optJSONObject(i) ?: continue
                     val code = item.optString("currency")
-                    val flag = flags[code] ?: continue
+                    if (code !in selectedCurrencies) continue
+                    val flag = flags[code] ?: code
                     val buy = item.optDouble("buy", Double.NaN)
                     val sell = item.optDouble("sell", Double.NaN)
                     if (!buy.isNaN() && !sell.isNaN()) {
@@ -186,19 +197,19 @@ private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float
     var segmentWidthPx by remember { mutableFloatStateOf(0f) }
     val offset = remember { Animatable(0f) }
 
-    LaunchedEffect(segmentWidthPx, rates, speedSeconds) {
+    LaunchedEffect(segmentWidthPx, rates, speedSeconds, direction) {
         if (segmentWidthPx > 0f && rates.isNotEmpty()) {
-            offset.snapTo(0f)
+            offset.snapTo(if (direction == "من اليسار لليمين") -segmentWidthPx else 0f)
             while (true) {
                 offset.animateTo(
-                    targetValue = -segmentWidthPx,
+                    targetValue = if (direction == "من اليسار لليمين") 0f else -segmentWidthPx,
                     animationSpec = tween(
                         durationMillis = (speedSeconds * 1000).coerceAtLeast(1000),
                         easing = LinearEasing
                     )
                 )
                 // النسختان متطابقتان تماماً؛ نرجع للصفر دون حركة مرئية.
-                offset.snapTo(0f)
+                offset.snapTo(if (direction == "من اليسار لليمين") -segmentWidthPx else 0f)
             }
         }
     }
@@ -269,7 +280,7 @@ private fun ExchangePage() {
                 Box(
                     modifier = Modifier.weight(1f).height(48.dp)
                         .background(
-                            if (section == item) Gold else Color(0xFF292929),
+                            if (section == item) Gold else Color(0xFFE5DFD1),
                             RoundedCornerShape(12.dp)
                         )
                         .clickable { section = item },
@@ -324,16 +335,16 @@ private fun CurrencyMarketList() {
             delay(60_000)
         }
     }
-    Text("أسعار العملات مقابل الليرة السورية", color = Cream, fontWeight = FontWeight.Bold)
+    Text("أسعار العملات مقابل الليرة السورية", color = DeepGreen, fontWeight = FontWeight.Bold)
     if (rows.isEmpty()) EmptyMessage(if (failed) "تعذر تحميل الأسعار حالياً" else "جاري تحميل الأسعار...")
     else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(rows) { row ->
-            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF242424))) {
+            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = CardWhite)) {
                 Column(Modifier.padding(14.dp)) {
                     Text(row.first, color = Gold, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Column { Text("شراء", color = Color.LightGray, fontSize = 12.sp); Text(row.second, color = Cream, fontWeight = FontWeight.Bold) }
-                        Column(horizontalAlignment = Alignment.End) { Text("مبيع", color = Color.LightGray, fontSize = 12.sp); Text(row.third, color = Cream, fontWeight = FontWeight.Bold) }
+                        Column { Text("شراء", color = MutedText, fontSize = 12.sp); Text(row.second, color = DeepGreen, fontWeight = FontWeight.Bold) }
+                        Column(horizontalAlignment = Alignment.End) { Text("مبيع", color = MutedText, fontSize = 12.sp); Text(row.third, color = DeepGreen, fontWeight = FontWeight.Bold) }
                     }
                 }
             }
@@ -560,7 +571,7 @@ private fun EnergyPage() {
 
 @Composable
 private fun MarketInfoCard(title: String, description: String) {
-    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF242424))) {
+    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = CardWhite)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text(description, color = Cream)
@@ -571,8 +582,8 @@ private fun MarketInfoCard(title: String, description: String) {
 @Composable
 private fun HomePage(onProducts: () -> Unit, onRepair: () -> Unit, onAdmin: () -> Unit) {
     Spacer(Modifier.height(22.dp))
-    Text("أهلاً بكم في", color = Cream, fontSize = 20.sp)
-    Text("مركز الأصيل للاتصالات", color = Gold, fontSize = 29.sp, fontWeight = FontWeight.ExtraBold)
+    Text("أهلاً بكم في", color = DeepGreen, fontSize = 20.sp)
+    Text("مركز الأصيل للاتصالات", color = DeepGreen, fontSize = 29.sp, fontWeight = FontWeight.ExtraBold)
     Spacer(Modifier.height(10.dp))
     Text("بيع الموبايلات والإكسسوارات وخدمات الصيانة", color = Cream)
     Spacer(Modifier.height(28.dp))
@@ -580,12 +591,12 @@ private fun HomePage(onProducts: () -> Unit, onRepair: () -> Unit, onAdmin: () -
     GoldButton("طلب صيانة ومتابعة الجهاز", onRepair)
     GoldButton("دخول الإدارة", onAdmin)
     Spacer(Modifier.height(28.dp))
-    Text("نسخة تجريبية أولية — الأسعار والطلبات محفوظة محلياً أثناء تشغيل التطبيق", color = Color.LightGray, fontSize = 11.sp)
+    Text("نسخة تجريبية أولية — الأسعار والطلبات محفوظة محلياً أثناء تشغيل التطبيق", color = MutedText, fontSize = 11.sp)
 }
 
 @Composable
 private fun ProductsPage(products: List<Product>, rate: Double, currency: String, onCurrency: (String) -> Unit) {
-    Text("المنتجات", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+    Text("المنتجات", color = DeepGreen, fontSize = 23.sp, fontWeight = FontWeight.Bold)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("عرض الأسعار:", color = Cream)
         Spacer(Modifier.width(8.dp))
@@ -596,7 +607,7 @@ private fun ProductsPage(products: List<Product>, rate: Double, currency: String
     if (products.isEmpty()) EmptyMessage("لا توجد منتجات حالياً. يمكن للمدير إضافتها من لوحة الإدارة.")
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         items(products) { p ->
-            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF242424)), modifier = Modifier.fillMaxWidth()) {
+            Card(colors = CardDefaults.cardColors(containerColor = CardWhite), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp)) {
                     Text(p.name, color = Gold, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     if (currency != "ليرة") Text("$" + "%.2f".format(p.sellUsd), color = Cream)
@@ -613,7 +624,7 @@ private fun RepairPage(repairs: List<Repair>, onAdd: (String, String, String, St
     var phone by rememberSaveable { mutableStateOf("") }
     var device by rememberSaveable { mutableStateOf("") }
     var issue by rememberSaveable { mutableStateOf("") }
-    Text("طلب صيانة", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+    Text("طلب صيانة", color = DeepGreen, fontSize = 23.sp, fontWeight = FontWeight.Bold)
     OutlinedTextField(customer, { customer = it }, label = { Text("اسم الزبون") }, modifier = Modifier.fillMaxWidth())
     OutlinedTextField(phone, { phone = it }, label = { Text("رقم الهاتف") }, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
     OutlinedTextField(device, { device = it }, label = { Text("نوع الجهاز") }, modifier = Modifier.fillMaxWidth())
@@ -622,9 +633,9 @@ private fun RepairPage(repairs: List<Repair>, onAdd: (String, String, String, St
     Text("متابعة طلبات الصيانة", color = Gold, fontWeight = FontWeight.Bold)
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(repairs) { r ->
-            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF242424))) {
+            Card(colors = CardDefaults.cardColors(containerColor = CardWhite)) {
                 Column(Modifier.padding(12.dp)) {
-                    Text(r.device + " — " + r.customer, color = Cream, fontWeight = FontWeight.Bold)
+                    Text(r.device + " — " + r.customer, color = DeepGreen, fontWeight = FontWeight.Bold)
                     Text(r.issue, color = Cream)
                     Text("الحالة: " + r.status, color = Gold)
                 }
@@ -634,32 +645,52 @@ private fun RepairPage(repairs: List<Repair>, onAdd: (String, String, String, St
 }
 
 @Composable
-private fun AdminPage(isAdmin: Boolean, onLogin: (String, String) -> Unit, products: List<Product>, repairs: List<Repair>, exchange: String, onExchange: (String) -> Unit, onAddProduct: (String, Double, Double) -> Unit, onStatus: (String, String) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit) {
+private fun AdminPage(isAdmin: Boolean, onLogin: (String, String) -> Unit, products: List<Product>, repairs: List<Repair>, exchange: String, onExchange: (String) -> Unit, onAddProduct: (String, Double, Double) -> Unit, onStatus: (String, String) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit) {
     if (!isAdmin) {
         var user by rememberSaveable { mutableStateOf("اسلام") }
         var pass by rememberSaveable { mutableStateOf("") }
-        Text("دخول المدير", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        Text("دخول المدير", color = DeepGreen, fontSize = 23.sp, fontWeight = FontWeight.Bold)
         Text("اسم المستخدم: اسلام", color = Cream)
         OutlinedTextField(pass, { pass = it }, label = { Text("كلمة المرور (أول دخول ينشئها المدير)") }, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
         GoldButton("دخول / إعداد كلمة المرور", { if (pass.isNotBlank()) onLogin(user, pass) })
-        Text("احفظ كلمة المرور ولا تشاركها. هذه الحماية محلية على هذا الجهاز فقط.", color = Color.LightGray, fontSize = 11.sp)
+        Text("احفظ كلمة المرور ولا تشاركها. هذه الحماية محلية على هذا الجهاز فقط.", color = MutedText, fontSize = 11.sp)
         return
     }
     var name by rememberSaveable { mutableStateOf("") }
     var buy by rememberSaveable { mutableStateOf("") }
     var margin by rememberSaveable { mutableStateOf("20") }
-    Text("لوحة الإدارة", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+    Text("لوحة الإدارة", color = DeepGreen, fontSize = 23.sp, fontWeight = FontWeight.Bold)
     Text("التحكم بشريط العملات", color = Gold, fontWeight = FontWeight.Bold, fontSize = 18.sp)
     Text("سرعة الشريط: ${tickerDuration.toInt()} ثانية للدورة (الأقل أسرع)", color = Cream)
     Slider(value = tickerDuration, onValueChange = onTickerDuration, valueRange = 8f..40f)
     Text("ارتفاع الشريط: ${tickerHeight.toInt()} dp", color = Cream)
     Slider(value = tickerHeight, onValueChange = onTickerHeight, valueRange = 36f..70f)
-    Text("حجم الكتابة: ${tickerFontSize.toInt()}", color = Cream)
+    Text("حجم الكتابة: ${tickerFontSize.toInt()}", color = DeepGreen)
     Slider(value = tickerFontSize, onValueChange = onTickerFontSize, valueRange = 10f..20f)
-    Divider(color = Color.DarkGray)
+    Text("اتجاه حركة الشريط", color = DeepGreen, fontWeight = FontWeight.Bold)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf("من اليسار لليمين", "من اليمين لليسار").forEach { dir ->
+            FilterChip(selected = tickerDirection == dir, onClick = { onTickerDirection(dir) }, label = { Text(dir) })
+        }
+    }
+    Text("العملات الظاهرة في الشريط", color = DeepGreen, fontWeight = FontWeight.Bold)
+    val availableCurrencies = listOf("USD" to "🇺🇸 الدولار", "EUR" to "🇪🇺 اليورو", "TRY" to "🇹🇷 التركي", "SAR" to "🇸🇦 السعودي", "AED" to "🇦🇪 الإماراتي", "GBP" to "🇬🇧 الإسترليني", "JOD" to "🇯🇴 الأردني", "KWD" to "🇰🇼 الكويتي", "EGP" to "🇪🇬 المصري", "QAR" to "🇶🇦 القطري", "CHF" to "🇨🇭 السويسري", "CAD" to "🇨🇦 الكندي", "AUD" to "🇦🇺 الأسترالي")
+    availableCurrencies.forEach { item ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(checked = item.first in tickerCurrencies, onCheckedChange = { onToggleCurrency(item.first) })
+            Text(item.second, color = DeepGreen)
+        }
+    }
+    var extraCurrency by rememberSaveable { mutableStateOf("") }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        OutlinedTextField(extraCurrency, { extraCurrency = it.uppercase().take(3) }, label = { Text("رمز عملة إضافية مثل CAD") }, modifier = Modifier.weight(1f), singleLine = true)
+        Spacer(Modifier.width(8.dp))
+        Button(onClick = { if (extraCurrency.length == 3) { onAddCurrency(extraCurrency); extraCurrency = "" } }) { Text("إضافة") }
+    }
+    Divider(color = Color(0xFFD8D1C3))
 
     OutlinedTextField(exchange, onExchange, label = { Text("سعر صرف الدولار بالليرة") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
-    Text("إضافة منتج", color = Gold, fontWeight = FontWeight.Bold)
+    Text("إضافة منتج", color = DeepGreen, fontWeight = FontWeight.Bold)
     OutlinedTextField(name, { name = it }, label = { Text("اسم المنتج") }, modifier = Modifier.fillMaxWidth())
     OutlinedTextField(buy, { buy = it }, label = { Text("سعر الشراء بالدولار") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
     OutlinedTextField(margin, { margin = it }, label = { Text("نسبة الربح %") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
@@ -668,10 +699,10 @@ private fun AdminPage(isAdmin: Boolean, onLogin: (String, String) -> Unit, produ
         if (name.isNotBlank() && b != null && m != null && b >= 0 && m >= 0) { onAddProduct(name, b, m); name = ""; buy = "" }
     })
     Text("المنتجات المسجلة: ${products.size}", color = Cream)
-    Text("طلبات الصيانة", color = Gold, fontWeight = FontWeight.Bold)
+    Text("طلبات الصيانة", color = DeepGreen, fontWeight = FontWeight.Bold)
     LazyColumn(Modifier.fillMaxWidth().heightIn(max = 260.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(repairs) { r ->
-            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF242424))) {
+            Card(colors = CardDefaults.cardColors(containerColor = CardWhite)) {
                 Column(Modifier.padding(10.dp)) {
                     Text("${r.customer} — ${r.device}", color = Cream)
                     Text("الحالة الحالية: ${r.status}", color = Gold)
@@ -701,6 +732,6 @@ private fun GoldButton(label: String, action: () -> Unit) {
 @Composable
 private fun EmptyMessage(message: String) {
     Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-        Text(message, color = Color.LightGray)
+        Text(message, color = MutedText)
     }
 }
