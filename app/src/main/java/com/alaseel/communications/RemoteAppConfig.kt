@@ -1,12 +1,13 @@
 package com.alaseel.communications
 
 import android.content.Context
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * Reads public, non-sensitive presentation settings from the AlAseel Supabase project.
+ * Read-only remote presentation settings.
  * Local user preferences remain authoritative and are never overwritten here.
  */
 internal data class RemoteAppConfig(
@@ -27,24 +28,30 @@ internal data class RemoteAppConfig(
             "$PROJECT_URL/rest/v1/app_remote_config?id=eq.main&select=config,version,updated_at"
         private const val PREFS_NAME = "alaseel_remote_config"
         private const val CACHE_KEY = "last_valid_config"
-        private const val VERSION_KEY = "last_valid_version"
 
         fun load(context: Context): RemoteAppConfig {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val downloaded = runCatching { downloadConfig() }.getOrNull()
+
+            val downloaded = try {
+                downloadConfig()
+            } catch (_: Exception) {
+                null
+            }
+
             if (downloaded != null) {
-                prefs.edit()
-                    .putString(CACHE_KEY, downloaded.first.toString())
-                    .putLong(VERSION_KEY, downloaded.second)
-                    .apply()
-                return parse(downloaded.first)
+                prefs.edit().putString(CACHE_KEY, downloaded.toString()).apply()
+                return parse(downloaded)
             }
 
             val cached = prefs.getString(CACHE_KEY, null) ?: return RemoteAppConfig()
-            return runCatching { parse(JSONObject(cached)) }.getOrDefault(RemoteAppConfig())
+            return try {
+                parseCache(JSONObject(cached))
+            } catch (_: Exception) {
+                RemoteAppConfig()
+            }
         }
 
-        private fun downloadConfig(): Pair<JSONObject, Long>? {
+        private fun downloadConfig(): JSONObject? {
             val connection = (URL(CONFIG_URL).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 connectTimeout = 8_000
@@ -59,22 +66,40 @@ internal data class RemoteAppConfig(
             return try {
                 if (connection.responseCode !in 200..299) return null
                 val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                val rows = org.json.JSONArray(body)
+                val rows = JSONArray(body)
                 if (rows.length() == 0) return null
                 val row = rows.optJSONObject(0) ?: return null
                 val config = row.optJSONObject("config") ?: return null
                 val version = row.optLong("version", 0L)
                 if (version <= 0L || config.length() == 0) return null
-                Pair(config, version)
+
+                // Preserve the database metadata alongside the configuration in the local cache.
+                JSONObject()
+                    .put("config", config)
+                    .put("version", version)
+                    .put("updated_at", row.optString("updated_at", ""))
+                    .takeIf { parseConfig(config).hasUsableValues() }
             } finally {
                 connection.disconnect()
             }
         }
 
+        private fun parseCache(cache: JSONObject): RemoteAppConfig {
+            val config = cache.optJSONObject("config") ?: return RemoteAppConfig()
+            return parseConfig(config)
+        }
+
         private fun parse(root: JSONObject): RemoteAppConfig {
-            val branding = root.optJSONObject("branding") ?: JSONObject()
-            val ticker = root.optJSONObject("ticker") ?: JSONObject()
-            val market = root.optJSONObject("market") ?: JSONObject()
+            val config = root.optJSONObject("config") ?: return RemoteAppConfig()
+            return parseConfig(config)
+        }
+
+        private fun parseConfig(config: JSONObject): RemoteAppConfig {
+            val branding = config.optJSONObject("branding") ?: JSONObject()
+            val ticker = config.optJSONObject("ticker") ?: JSONObject()
+            val appearance = config.optJSONObject("appearance") ?: JSONObject()
+            // Accept the earlier market section name for compatibility with a draft config.
+            val market = config.optJSONObject("market") ?: JSONObject()
 
             fun number(source: JSONObject, key: String, min: Float, max: Float): Float? {
                 if (!source.has(key) || source.isNull(key)) return null
@@ -86,22 +111,31 @@ internal data class RemoteAppConfig(
                 it == "من اليسار لليمين" || it == "من اليمين لليسار"
             }
             val layout = ticker.optString("layout").takeIf {
-                it in setOf("العلم ثم السعرين", "السعرين ثم العلم", "السعر ثم العلم")
+                it in setOf("العلم ثم السعرين", "السعرين ثم العلم", "سعر ثم العلم ثم سعر")
             }
             val backgroundUrl = branding.optString("background_image_url")
                 .takeIf { it.startsWith("https://") && it.length <= 2048 }
 
             return RemoteAppConfig(
-                tickerDuration = number(ticker, "duration_seconds", 5f, 120f),
-                tickerHeight = number(ticker, "height_dp", 24f, 100f),
-                tickerFontSize = number(ticker, "font_size_sp", 8f, 30f),
+                tickerDuration = number(ticker, "duration_seconds", 8f, 40f),
+                tickerHeight = number(ticker, "height_dp", 36f, 70f),
+                tickerFontSize = number(ticker, "font_size_sp", 10f, 20f),
                 tickerDirection = direction,
                 tickerLayout = layout,
-                backgroundOpacity = number(branding, "background_opacity", 0f, 100f),
-                cardBorderWidth = number(market, "card_border_width_dp", 0f, 6f),
-                currencyCardHeight = number(market, "currency_card_height_dp", 30f, 90f),
+                backgroundOpacity = number(appearance, "background_opacity", 0f, 100f)
+                    ?: number(branding, "background_opacity", 0f, 100f),
+                cardBorderWidth = number(appearance, "card_border_width_dp", 0.5f, 4f)
+                    ?: number(market, "card_border_width_dp", 0.5f, 4f),
+                currencyCardHeight = number(appearance, "currency_card_height_dp", 30f, 90f)
+                    ?: number(market, "currency_card_height_dp", 30f, 90f),
                 backgroundImageUrl = backgroundUrl
             )
         }
+
+        private fun RemoteAppConfig.hasUsableValues(): Boolean =
+            tickerDuration != null || tickerHeight != null || tickerFontSize != null ||
+                tickerDirection != null || tickerLayout != null ||
+                backgroundOpacity != null || cardBorderWidth != null ||
+                currencyCardHeight != null || backgroundImageUrl != null
     }
 }
