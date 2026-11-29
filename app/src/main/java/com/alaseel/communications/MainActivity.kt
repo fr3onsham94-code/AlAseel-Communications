@@ -894,6 +894,7 @@ private fun GlobalOunceCard(title: String, price: String, symbol: String) {
                 }
                 Text("$symbol ${price.ifBlank { "غير متاح" }}", color = Color(0xFF0B3B36), fontWeight = FontWeight.ExtraBold, fontSize = 19.sp)
             }
+        }
     }
 }
 
