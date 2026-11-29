@@ -646,7 +646,7 @@ private fun GoldMarketList() {
                 val cellPattern = Regex("(?is)<td[^>]*>(.*?)</td>")
                 val numberPattern = Regex("([0-9][0-9,]*\\.[0-9]{2})")
                 listOf(24, 22, 21, 18, 14).forEach { karat ->
-                    val row = rowPattern.findAll(html).firstOrNull { it.value.contains("\${karat}K", ignoreCase = true) }
+                    val row = rowPattern.findAll(html).firstOrNull { it.value.contains("${karat}K", ignoreCase = true) }
                     if (row != null) {
                         val cells = cellPattern.findAll(row.groupValues[1]).map { cell ->
                             Html.fromHtml(cell.groupValues[1], Html.FROM_HTML_MODE_LEGACY).toString()
