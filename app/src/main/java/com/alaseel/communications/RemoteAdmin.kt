@@ -80,7 +80,8 @@ internal object RemoteAdmin {
         homeIntroTitleSize: Float, homeIntroDescriptionSize: Float,
         homePackages: List<HomePackage>, homePackageColumns: Int,
         packageTitleFontSize: Float, packageDescriptionFontSize: Float,
-        rectangleHeight: Float, rectangleImageSize: Float, rectangleTitleFontSize: Float, rectangleDescriptionFontSize: Float
+        rectangleHeight: Float, rectangleImageSize: Float, rectangleTitleFontSize: Float, rectangleDescriptionFontSize: Float,
+        rectangleShowImage: Boolean, rectangleTitleAlign: String, rectangleDescriptionAlign: String, rectangleClickable: Boolean
     ): JSONObject = JSONObject()
         .put("ticker", JSONObject()
             .put("duration_seconds", tickerDuration.toInt())
@@ -111,7 +112,11 @@ internal object RemoteAdmin {
             .put("rectangle_height_dp", rectangleHeight.toInt())
             .put("rectangle_image_size_dp", rectangleImageSize.toInt())
             .put("rectangle_title_font_size_sp", rectangleTitleFontSize.toInt())
-            .put("rectangle_description_font_size_sp", rectangleDescriptionFontSize.toInt()))
+            .put("rectangle_description_font_size_sp", rectangleDescriptionFontSize.toInt())
+            .put("rectangle_show_image", rectangleShowImage)
+            .put("rectangle_title_align", rectangleTitleAlign)
+            .put("rectangle_description_align", rectangleDescriptionAlign)
+            .put("rectangle_clickable", rectangleClickable))
 
     fun publish(accessToken: String, config: JSONObject): String {
         return try {
