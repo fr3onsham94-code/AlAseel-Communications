@@ -239,12 +239,38 @@ internal fun HomePackagesAdminSection(
         }
         Text("الباقات المسجلة — اضغط على باقة لتعديلها", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
         packages.forEach { item ->
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFFF1F0EA)).clickable { load(item) }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(item.title, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
-                    Text(if (item.parentId.isBlank()) "باقة رئيسية" else "باقة داخلية", color = Color(0xFF68736C), fontSize = 10.sp)
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xFFF1F0EA)).padding(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(item.title, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
+                        val parentTitle = packages.firstOrNull { it.id == item.parentId }?.title
+                        Text(
+                            if (parentTitle == null) "باقة رئيسية" else "داخل: $parentTitle",
+                            color = Color(0xFF68736C), fontSize = 10.sp
+                        )
+                    }
+                    TextButton(onClick = { load(item) }) { Text("تعديل") }
+                    TextButton(onClick = {
+                        selectedId = ""
+                        title = ""
+                        description = ""
+                        imageUrl = ""
+                        targetUrl = ""
+                        price = ""
+                        parentId = item.id
+                        aspect = "portrait"
+                        enabled = true
+                    }) { Text("＋ داخلية") }
+                    TextButton(onClick = {
+                        val branch = packageBranchIds(packages, item.id)
+                        onPackages(packages.filterNot { it.id in branch })
+                        if (selectedId in branch) clear()
+                    }) { Text("حذف") }
                 }
-                TextButton(onClick = { onPackages(packages.filterNot { it.id in packageBranchIds(packages, item.id) }); if (selectedId in packageBranchIds(packages, item.id)) clear() }) { Text("حذف") }
             }
         }
     }
