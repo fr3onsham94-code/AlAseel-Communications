@@ -217,20 +217,29 @@ internal fun HomePackagesAdminSection(
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             TextButton(onClick = { settingsPage = "" }) { Text("رجوع لإعدادات الباقات") }
             Text(settingsPage, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
-            if (settingsPage == "تنسيق النصوص") {
-                Text("حجم خط اسم الباقة: ${titleFontSize.toInt()} sp")
-                Slider(value = titleFontSize, onValueChange = onTitleFontSize, valueRange = 10f..28f)
-                Text("حجم خط الوصف: ${descriptionFontSize.toInt()} sp")
-                Slider(value = descriptionFontSize, onValueChange = onDescriptionFontSize, valueRange = 8f..22f)
-            } else {
-                Text("ارتفاع المستطيل: ${rectangleHeight.toInt()} dp")
-                Slider(value = rectangleHeight, onValueChange = onRectangleHeight, valueRange = 80f..220f)
-                Text("حجم الصورة: ${rectangleImageSize.toInt()} dp")
-                Slider(value = rectangleImageSize, onValueChange = onRectangleImageSize, valueRange = 55f..180f)
-                Text("حجم اسم الباقة: ${rectangleTitleFontSize.toInt()} sp")
-                Slider(value = rectangleTitleFontSize, onValueChange = onRectangleTitleFontSize, valueRange = 10f..28f)
-                Text("حجم الوصف والسعر: ${rectangleDescriptionFontSize.toInt()} sp")
-                Slider(value = rectangleDescriptionFontSize, onValueChange = onRectangleDescriptionFontSize, valueRange = 8f..22f)
+            when (settingsPage) {
+                "تنسيق النصوص" -> {
+                    Text("حجم خط اسم الباقة: ${titleFontSize.toInt()} sp")
+                    Slider(value = titleFontSize, onValueChange = onTitleFontSize, valueRange = 10f..28f)
+                    Text("حجم خط الوصف: ${descriptionFontSize.toInt()} sp")
+                    Slider(value = descriptionFontSize, onValueChange = onDescriptionFontSize, valueRange = 8f..22f)
+                }
+                "المستطيل" -> {
+                    Text("ارتفاع المستطيل: ${rectangleHeight.toInt()} dp")
+                    Slider(value = rectangleHeight, onValueChange = onRectangleHeight, valueRange = 80f..220f)
+                    Text("حجم الصورة: ${rectangleImageSize.toInt()} dp")
+                    Slider(value = rectangleImageSize, onValueChange = onRectangleImageSize, valueRange = 55f..180f)
+                    Text("حجم اسم الباقة: ${rectangleTitleFontSize.toInt()} sp")
+                    Slider(value = rectangleTitleFontSize, onValueChange = onRectangleTitleFontSize, valueRange = 10f..28f)
+                    Text("حجم الوصف والسعر: ${rectangleDescriptionFontSize.toInt()} sp")
+                    Slider(value = rectangleDescriptionFontSize, onValueChange = onRectangleDescriptionFontSize, valueRange = 8f..22f)
+                }
+                else -> {
+                    Text("عدد البطاقات في الصف: $columns", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        (2..4).forEach { count -> FilterChip(selected = columns == count, onClick = { onColumns(count) }, label = { Text("$count بطاقات") }) }
+                    }
+                }
             }
         }
         return
@@ -239,12 +248,7 @@ internal fun HomePackagesAdminSection(
         Text("إعدادات عرض الباقات", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
         OutlinedButton(onClick = { settingsPage = "تنسيق النصوص" }, modifier = Modifier.fillMaxWidth()) { Text("تنسيق النصوص وأحجام الخطوط") }
         OutlinedButton(onClick = { settingsPage = "المستطيل" }, modifier = Modifier.fillMaxWidth()) { Text("إعدادات شكل المستطيل") }
-        Text("عدد البطاقات في الصف: $columns", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            (2..4).forEach { count ->
-                FilterChip(selected = columns == count, onClick = { onColumns(count) }, label = { Text("$count بطاقات") })
-            }
-        }
+        OutlinedButton(onClick = { settingsPage = "تخطيط الشبكة" }, modifier = Modifier.fillMaxWidth()) { Text("تخطيط الشبكة وعدد البطاقات") }
 
         Text("إدارة الباقات حسب المستويات", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
         if (currentParentId.isNotBlank()) {
