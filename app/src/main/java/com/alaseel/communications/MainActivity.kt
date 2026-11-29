@@ -335,6 +335,15 @@ private fun ExchangePage(cardBorderWidth: Float) {
     }
 }
 
+private data class CurrencyMarketRow(
+    val code: String,
+    val flag: String,
+    val country: String,
+    val change: String,
+    val buy: String,
+    val sell: String
+)
+
 @Composable
 private fun CurrencyMarketList(cardBorderWidth: Float) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -342,7 +351,7 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
     val listState = rememberLazyListState()
     var draggingCurrency by remember { mutableStateOf<String?>(null) }
     var dragOffsetPx by remember { mutableFloatStateOf(0f) }
-    var rows by remember { mutableStateOf(listOf<Triple<String, String, String>>()) }
+    var rows by remember { mutableStateOf(listOf<CurrencyMarketRow>()) }
     val currentRows by rememberUpdatedState(rows)
     var failed by remember { mutableStateOf(false) }
 
@@ -356,21 +365,45 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
                 }
                 val root = JSONObject(body)
                 val array = root.optJSONArray("effectiveRates") ?: root.optJSONArray("marketRates") ?: root.optJSONArray("cbsRates")
-                val names = mapOf("USD" to "الدولار الأمريكي", "EUR" to "اليورو", "TRY" to "الليرة التركية", "SAR" to "الريال السعودي", "AED" to "الدرهم الإماراتي", "GBP" to "الجنيه الإسترليني", "JOD" to "الدينار الأردني", "KWD" to "الدينار الكويتي", "EGP" to "الجنيه المصري", "QAR" to "الريال القطري", "CHF" to "الفرنك السويسري")
-                val fresh = mutableListOf<Triple<String, String, String>>()
+                val names = mapOf(
+                    "USD" to ("🇺🇸" to "الولايات المتحدة"),
+                    "EUR" to ("🇪🇺" to "الاتحاد الأوروبي"),
+                    "TRY" to ("🇹🇷" to "تركيا"),
+                    "SAR" to ("🇸🇦" to "السعودية"),
+                    "AED" to ("🇦🇪" to "الإمارات"),
+                    "GBP" to ("🇬🇧" to "بريطانيا"),
+                    "JOD" to ("🇯🇴" to "الأردن"),
+                    "KWD" to ("🇰🇼" to "الكويت"),
+                    "EGP" to ("🇪🇬" to "مصر"),
+                    "QAR" to ("🇶🇦" to "قطر"),
+                    "CHF" to ("🇨🇭" to "سويسرا"),
+                    "CAD" to ("🇨🇦" to "كندا"),
+                    "AUD" to ("🇦🇺" to "أستراليا"),
+                    "IQD" to ("🇮🇶" to "العراق"),
+                    "SEK" to ("🇸🇪" to "السويد")
+                )
+                val fresh = mutableListOf<CurrencyMarketRow>()
                 if (array != null) for (i in 0 until array.length()) {
                     val obj = array.optJSONObject(i) ?: continue
-                    val code = obj.optString("currency")
+                    val code = obj.optString("currency").uppercase()
                     val buy = obj.optDouble("buy", Double.NaN)
                     val sell = obj.optDouble("sell", Double.NaN)
-                    if (code.isNotBlank() && !buy.isNaN() && !sell.isNaN()) {
-                        fresh.add(Triple(names[code] ?: code, "%.2f".format(buy), "%.2f".format(sell)))
+                    if (code.isBlank() || buy.isNaN() || sell.isNaN()) continue
+                    val info = names[code] ?: ("🏳️" to code)
+                    val rawChange = when {
+                        obj.has("changePercent") -> obj.optString("changePercent")
+                        obj.has("change_percent") -> obj.optString("change_percent")
+                        obj.has("change") -> obj.optString("change")
+                        else -> ""
                     }
+                    val changeNumber = rawChange.replace("%", "").replace("+", "").toDoubleOrNull()
+                    val change = changeNumber?.let { (if (it > 0) "+" else "") + "%.2f%%".format(it) } ?: "—"
+                    fresh.add(CurrencyMarketRow(code, info.first, info.second, change, "%.2f".format(buy), "%.2f".format(sell)))
                 }
                 if (fresh.isEmpty()) throw IllegalStateException("لا توجد بيانات")
                 val savedOrder = prefs.getString("currency_market_order", "").orEmpty().split("|").filter { it.isNotBlank() }
                 rows = fresh.sortedBy { row ->
-                    val position = savedOrder.indexOf(row.first)
+                    val position = savedOrder.indexOf(row.code)
                     if (position < 0) Int.MAX_VALUE else position
                 }
                 failed = false
@@ -381,100 +414,102 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
         }
     }
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF0B3B36)),
-        shape = RoundedCornerShape(12.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text("اسم العملة", color = Color(0xFFD8BD7A), fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                Text("الشراء", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.width(76.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                Text("البيع", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.width(76.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            }
-        }
-    }
-
-    if (rows.isEmpty()) {
-        EmptyMessage(if (failed) "تعذر تحميل الأسعار حالياً" else "جاري تحميل الأسعار...")
-    } else {
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(bottom = 12.dp)
-        ) {
-            items(rows, key = { it.first }) { row ->
-                val isDragging = draggingCurrency == row.first
-                Card(
-                    modifier = Modifier.fillMaxWidth()
-                        .border(cardBorderWidth.dp, Color(0xFF0B3B36), RoundedCornerShape(12.dp))
-                        .graphicsLayer {
-                            translationY = if (isDragging) dragOffsetPx else 0f
-                            shadowElevation = if (isDragging) 12.dp.toPx() else 0f
-                            alpha = if (isDragging) 0.92f else 1f
-                        }
-                        .pointerInput(row.first) {
-                            detectDragGesturesAfterLongPress(
-                                onDragStart = {
-                                    draggingCurrency = row.first
-                                    dragOffsetPx = 0f
-                                },
-                                onDragEnd = {
-                                    draggingCurrency = null
-                                    dragOffsetPx = 0f
-                                },
-                                onDragCancel = {
-                                    draggingCurrency = null
-                                    dragOffsetPx = 0f
-                                },
-                                onDrag = { change, dragAmount ->
-                                    change.consume()
-                                    val activeKey = draggingCurrency ?: return@detectDragGesturesAfterLongPress
-                                    dragOffsetPx += dragAmount.y
-                                    val visible = listState.layoutInfo.visibleItemsInfo
-                                    val activeInfo = visible.firstOrNull { it.key == activeKey } ?: return@detectDragGesturesAfterLongPress
-                                    val draggedCenter = activeInfo.offset + activeInfo.size / 2f + dragOffsetPx
-                                    val targetInfo = visible.firstOrNull { info ->
-                                        info.key != activeKey && draggedCenter >= info.offset && draggedCenter <= info.offset + info.size
-                                    }
-                                    val from = currentRows.indexOfFirst { it.first == activeKey }
-                                    val target = targetInfo?.let { info -> currentRows.indexOfFirst { it.first == info.key } } ?: -1
-                                    if (from >= 0 && target >= 0 && target != from) {
-                                        val reordered = currentRows.toMutableList().apply {
-                                            add(target, removeAt(from))
+    Column(Modifier.fillMaxSize()) {
+        Text(
+            "يمكنك الضغط مطولاً وسحب العملات وإفلاتها لترتيبها بالشكل الذي يناسبك",
+            color = Color(0xFF0B3B36),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp)
+        )
+        if (rows.isEmpty()) {
+            EmptyMessage(if (failed) "تعذر تحميل الأسعار حالياً" else "جاري تحميل الأسعار...")
+        } else {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(9.dp),
+                contentPadding = PaddingValues(bottom = 12.dp)
+            ) {
+                items(rows, key = { it.code }) { row ->
+                    val isDragging = draggingCurrency == row.code
+                    Card(
+                        modifier = Modifier.fillMaxWidth()
+                            .graphicsLayer {
+                                translationY = if (isDragging) dragOffsetPx else 0f
+                                shadowElevation = if (isDragging) 12.dp.toPx() else 0f
+                                alpha = if (isDragging) 0.94f else 1f
+                            }
+                            .border(cardBorderWidth.dp, Color(0xFF0B3B36), RoundedCornerShape(12.dp))
+                            .pointerInput(row.code) {
+                                detectDragGesturesAfterLongPress(
+                                    onDragStart = {
+                                        draggingCurrency = row.code
+                                        dragOffsetPx = 0f
+                                    },
+                                    onDragEnd = {
+                                        draggingCurrency = null
+                                        dragOffsetPx = 0f
+                                    },
+                                    onDragCancel = {
+                                        draggingCurrency = null
+                                        dragOffsetPx = 0f
+                                    },
+                                    onDrag = { change, dragAmount ->
+                                        change.consume()
+                                        val activeKey = draggingCurrency ?: return@detectDragGesturesAfterLongPress
+                                        dragOffsetPx += dragAmount.y
+                                        val visible = listState.layoutInfo.visibleItemsInfo
+                                        val activeInfo = visible.firstOrNull { it.key == activeKey } ?: return@detectDragGesturesAfterLongPress
+                                        val draggedCenter = activeInfo.offset + activeInfo.size / 2f + dragOffsetPx
+                                        val targetInfo = visible.firstOrNull { info ->
+                                            info.key != activeKey && draggedCenter >= info.offset && draggedCenter <= info.offset + info.size
                                         }
-                                        rows = reordered
-                                        prefs.edit().putString("currency_market_order", reordered.joinToString("|") { it.first }).apply()
-                                        dragOffsetPx = targetInfo?.let { draggedCenter - (it.offset + it.size / 2f) } ?: 0f
+                                        val from = currentRows.indexOfFirst { it.code == activeKey }
+                                        val target = targetInfo?.let { info -> currentRows.indexOfFirst { it.code == info.key } } ?: -1
+                                        if (from >= 0 && target >= 0 && target != from) {
+                                            val reordered = currentRows.toMutableList().apply { add(target, removeAt(from)) }
+                                            rows = reordered
+                                            prefs.edit().putString("currency_market_order", reordered.joinToString("|") { it.code }).apply()
+                                            dragOffsetPx = targetInfo?.let { draggedCenter - (it.offset + it.size / 2f) } ?: 0f
+                                        }
                                     }
-                                }
-                            )
-                        },
-                    colors = CardDefaults.cardColors(containerColor = CardWhite),
-                    shape = RoundedCornerShape(12.dp),
-                    elevation = CardDefaults.cardElevation(defaultElevation = if (isDragging) 8.dp else 1.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 15.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                                )
+                            },
+                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        shape = RoundedCornerShape(12.dp),
+                        elevation = CardDefaults.cardElevation(defaultElevation = if (isDragging) 8.dp else 1.dp)
                     ) {
                         Row(
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 13.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Icon(Icons.Default.Menu, contentDescription = "اسحب لترتيب العملة", tint = Color(0xFF9A8A62), modifier = Modifier.size(15.dp))
-                            Text(row.first, color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                            Text(row.second, color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.width(76.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                            Text(row.third, color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.width(76.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(row.flag, fontSize = 27.sp, maxLines = 1)
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(row.country, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Text(row.code, color = Color(0xFF68736C), fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                                        val changeValue = row.change.replace("%", "").replace("+", "").toDoubleOrNull()
+                                        Text(
+                                            row.change,
+                                            color = when { changeValue == null -> Color(0xFF68736C); changeValue >= 0 -> Color(0xFF23834E); else -> Color(0xFFB33B35) },
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 12.sp
+                                        )
+                                        if (changeValue != null) Text(if (changeValue >= 0) "▲" else "▼", color = if (changeValue >= 0) Color(0xFF23834E) else Color(0xFFB33B35), fontSize = 10.sp)
+                                    }
+                                }
+                            }
+                            Column(horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("شراء  " + row.buy, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                Text("مبيع  " + row.sell, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            }
                         }
                     }
                 }
@@ -561,24 +596,16 @@ private fun GoldMarketList() {
     }
 
     Column(
-        Modifier.fillMaxSize().background(Color(0xFFF4F1E8), RoundedCornerShape(18.dp)).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        Modifier.fillMaxSize().background(Color(0xFFF4F1E8), RoundedCornerShape(18.dp)).padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Column(
             Modifier.fillMaxWidth().background(Color(0xFF0B3B36), RoundedCornerShape(16.dp)).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            Text("الجمهورية العربية السورية", color = Color(0xFFD9BD79), fontSize = 12.sp)
-            Text("أسعار الذهب في سوريا", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
-            Text("النشرة اليومية لأسعار المعادن الثمينة", color = Color(0xFFE8E1D0), fontSize = 13.sp)
+            Text("أسعار الذهب في سوريا", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+            Text("أسعار عيارات الذهب — عرض مستقل داخل التطبيق", color = Color(0xFFE8E1D0), fontSize = 12.sp)
             if (updatedAt.isNotBlank()) Text(updatedAt, color = Color(0xFFD9BD79), fontSize = 11.sp)
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("الأونصة العالمية", "الذهب", "الفضة والبلاتين").forEachIndexed { index, label ->
-                Box(Modifier.weight(1f).background(if (index == 0) Color(0xFFD8BD7A) else Color(0xFFE7E0D0), RoundedCornerShape(10.dp)).padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
-                    Text(label, color = Color(0xFF0B3B36), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                }
-            }
         }
         when {
             rates.isNotEmpty() -> Column(
@@ -691,9 +718,8 @@ private fun EnergyPage() {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            Text("نشرة الطاقة", color = Color(0xFFD9BD79), fontSize = 12.sp)
-            Text("أسعار المشتقات النفطية والكهرباء", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
-            Text("متابعة أسعار الوقود والطاقة في سوريا", color = Color(0xFFE8E1D0), fontSize = 12.sp)
+            Text("أسعار الطاقة في سوريا", color = Color(0xFFD9BD79), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+            Text("الوقود والغاز والكهرباء — كل سعر ببطاقة مستقلة", color = Color(0xFFE8E1D0), fontSize = 12.sp)
             if (sourceUpdated.isNotBlank()) Text("آخر تحديث: $sourceUpdated", color = Color(0xFFD9BD79), fontSize = 11.sp)
         }
 
