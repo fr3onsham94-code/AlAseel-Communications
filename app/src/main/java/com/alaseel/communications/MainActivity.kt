@@ -551,7 +551,7 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
                     val rawChange = changePattern.find(changeCell)?.groupValues?.get(1).orEmpty()
                     val changeNumber = rawChange.replace("▲", "").replace("▼", "").replace("+", "").replace(" ", "").toDoubleOrNull()
                     val change = changeNumber?.let { (if (it > 0) "+" else "") + "%.2f%%".format(java.util.Locale.US, it) } ?: "0.00%"
-                    val info = names[code] ?: continue
+                    val info = names[code] ?: ("un" to "دولة غير محددة")
                     fresh.add(CurrencyMarketRow(code, info.first, info.second, change,
                         "%.2f".format(java.util.Locale.US, buy), "%.2f".format(java.util.Locale.US, sell), "", ""))
                 }
