@@ -356,6 +356,7 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
     var rows by remember { mutableStateOf(listOf<CurrencyMarketRow>()) }
     val currentRows by rememberUpdatedState(rows)
     var failed by remember { mutableStateOf(false) }
+    var lastUpdated by remember { mutableStateOf("لم يتم التحديث بعد") }
     var currencyAge by rememberSaveable { mutableStateOf(prefs.getString("currency_age", "جديدة") ?: "جديدة") }
 
     LaunchedEffect(Unit) {
@@ -438,6 +439,7 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
                     val position = savedOrder.indexOf(row.code)
                     if (position < 0) Int.MAX_VALUE else position
                 }
+                lastUpdated = java.text.SimpleDateFormat("yyyy/MM/dd  HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date())
                 failed = false
             } catch (_: Exception) {
                 if (rows.isEmpty()) failed = true
@@ -447,6 +449,13 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
     }
 
     Column(Modifier.fillMaxSize()) {
+        Text(
+            "آخر تحديث للأسعار: $lastUpdated",
+            color = Color(0xFF0B3B36),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 5.dp)
+        )
         Text(
             "يمكنك الضغط مطولاً وسحب العملات وإفلاتها لترتيبها بالشكل الذي يناسبك",
             color = Color(0xFF0B3B36),
