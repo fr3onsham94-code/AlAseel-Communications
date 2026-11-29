@@ -1,8 +1,7 @@
 name: Build Android APK
 
 on:
-  push:
-    branches: [ "main" ]
+  # APK builds are manual so routine source/config changes do not create new APKs.
   workflow_dispatch:
 
 permissions:
