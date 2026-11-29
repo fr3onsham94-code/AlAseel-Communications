@@ -567,7 +567,7 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
                     }
                     val arabicCountry = sequenceOf(imageAttribute("alt"), imageAttribute("title"))
                         .filterNotNull()
-                        .firstOrNull { value -> value.any { it in '\\u0600'..'\\u06FF' } }
+                        .firstOrNull { value -> value.any { it.code in 0x0600..0x06FF } }
                     val fallbackInfo = names[code] ?: ("un" to "دولة غير محددة")
                     val flagValue = sourceFlag ?: fallbackInfo.first
                     val countryValue = arabicCountry ?: fallbackInfo.second
