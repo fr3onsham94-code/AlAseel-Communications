@@ -32,13 +32,14 @@ internal data class HomePackage(
     val imageUrl: String = "",
     val targetUrl: String = "",
     val aspect: String = "portrait",
-    val enabled: Boolean = true
+    val enabled: Boolean = true,
+    val price: String = ""
 ) {
     fun toJson() = JSONObject()
         .put("id", id).put("parent_id", parentId)
         .put("title", title).put("description", description)
         .put("image_url", imageUrl).put("target_url", targetUrl)
-        .put("aspect", aspect).put("enabled", enabled)
+        .put("aspect", aspect).put("enabled", enabled).put("price", price)
 
     companion object {
         fun fromJson(json: JSONObject) = HomePackage(
@@ -49,7 +50,8 @@ internal data class HomePackage(
             imageUrl = json.optString("image_url"),
             targetUrl = json.optString("target_url"),
             aspect = json.optString("aspect", "portrait").takeIf { it in setOf("portrait", "square", "landscape") } ?: "portrait",
-            enabled = json.optBoolean("enabled", true)
+            enabled = json.optBoolean("enabled", true),
+            price = json.optString("price")
         )
     }
 }
@@ -138,6 +140,9 @@ private fun HomePackageCard(item: HomePackage, onClick: () -> Unit) {
             }
             Column(Modifier.fillMaxWidth().padding(8.dp)) {
                 Text(item.title, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 2)
+                if (item.price.isNotBlank()) {
+                    Text(item.price, color = Color(0xFF9A742B), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
                 if (item.description.isNotBlank()) {
                     Text(item.description, color = Color(0xFF68736C), fontSize = 10.sp, maxLines = 2)
                 }
@@ -158,6 +163,7 @@ internal fun HomePackagesAdminSection(
     var description by remember { mutableStateOf("") }
     var imageUrl by remember { mutableStateOf("") }
     var targetUrl by remember { mutableStateOf("") }
+    var price by remember { mutableStateOf("") }
     var parentId by remember { mutableStateOf("") }
     var aspect by remember { mutableStateOf("portrait") }
     var enabled by remember { mutableStateOf(true) }
@@ -168,6 +174,7 @@ internal fun HomePackagesAdminSection(
         description = item.description
         imageUrl = item.imageUrl
         targetUrl = item.targetUrl
+        price = item.price
         parentId = item.parentId
         aspect = item.aspect
         enabled = item.enabled
@@ -178,6 +185,7 @@ internal fun HomePackagesAdminSection(
         description = ""
         imageUrl = ""
         targetUrl = ""
+        price = ""
         parentId = ""
         aspect = "portrait"
         enabled = true
@@ -196,6 +204,7 @@ internal fun HomePackagesAdminSection(
         OutlinedTextField(description, { description = it }, label = { Text("وصف مختصر") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         OutlinedTextField(imageUrl, { imageUrl = it }, label = { Text("رابط صورة البوستر (HTTPS)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         OutlinedTextField(targetUrl, { targetUrl = it }, label = { Text("رابط صفحة الويب") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        OutlinedTextField(price, { price = it }, label = { Text("السعر (اختياري) — مثال: 150$ أو 250,000 ل.س") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         Text("شكل البطاقة", color = Color(0xFF0B3B36))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("portrait" to "بوستر", "square" to "مربع", "landscape" to "عريض").forEach { (key, label) ->
@@ -219,7 +228,8 @@ internal fun HomePackagesAdminSection(
                     val item = HomePackage(
                         id = selectedId.ifBlank { UUID.randomUUID().toString() },
                         parentId = parentId, title = title.trim(), description = description.trim(),
-                        imageUrl = imageUrl.trim(), targetUrl = targetUrl.trim(), aspect = aspect, enabled = enabled
+                        imageUrl = imageUrl.trim(), targetUrl = targetUrl.trim(), aspect = aspect, enabled = enabled,
+                        price = price.trim()
                     )
                     onPackages(if (selectedId.isBlank()) packages + item else packages.map { if (it.id == selectedId) item else it })
                     clear()
