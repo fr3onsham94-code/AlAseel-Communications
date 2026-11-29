@@ -407,33 +407,33 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
                 )
                 val fresh = mutableListOf<CurrencyMarketRow>()
                 val rowPattern = Regex("(?is)<tr[^>]*>(.*?)</tr>")
-                val codePattern = Regex("(?i)\\b([A-Z]{3})\\b")
-                val pricePattern = Regex("(?<![\\w])([0-9][0-9,]*\\.[0-9]+)")
-                val oldPricePattern = Regex("([0-9][0-9,]*)\\s*قديمة")
-                val changePattern = Regex("([▲▼]\\s*[+-]?\\s*[0-9]+(?:\\.[0-9]+)?|[+-]\\s*[0-9]+(?:\\.[0-9]+)?)\\s*%")
+                val cellPattern = Regex("(?is)<td[^>]*>(.*?)</td>")
+                val decimalPattern = Regex("([0-9][0-9,]*\\.[0-9]+)")
+                val oldPricePattern = Regex("([0-9][0-9,]*)\\s*قديمة", RegexOption.IGNORE_CASE)
+                val changePattern = Regex("([▲▼]?\\s*[+-]?\\s*[0-9]+(?:\\.[0-9]+)?)\\s*%", RegexOption.IGNORE_CASE)
                 for (match in rowPattern.findAll(body)) {
                     val htmlRow = match.groupValues[1]
-                    if (!htmlRow.contains("/currency/")) continue
-                    val plain = Html.fromHtml(htmlRow, Html.FROM_HTML_MODE_LEGACY).toString()
-                        .replace('\u00A0', ' ').replace(Regex("\\s+"), " ").trim()
-                    val code = codePattern.find(plain)?.groupValues?.get(1)?.uppercase() ?: continue
-                    val prices = pricePattern.findAll(plain).mapNotNull { it.groupValues[1].replace(",", "").toDoubleOrNull() }.toList()
-                    val oldPrices = oldPricePattern.findAll(plain).mapNotNull { it.groupValues[1].replace(",", "").toLongOrNull() }.toList()
-                    if (prices.size < 2 || oldPrices.size < 2) continue
-                    val changeMatch = changePattern.find(plain)
-                    val rawChange = changeMatch?.groupValues?.get(1).orEmpty()
+                    val code = Regex("(?i)/currency/([a-z]{3})").find(htmlRow)?.groupValues?.get(1)?.uppercase() ?: continue
+                    val cells = cellPattern.findAll(htmlRow).map { cell ->
+                        Html.fromHtml(cell.groupValues[1], Html.FROM_HTML_MODE_LEGACY).toString()
+                            .replace('\u00A0', ' ').replace(Regex("\\s+"), " ").trim()
+                    }.toList()
+                    if (cells.size < 4) continue
+                    val buyCell = cells[1]
+                    val sellCell = cells[2]
+                    val buy = decimalPattern.find(buyCell)?.groupValues?.get(1)?.replace(",", "")?.toDoubleOrNull()
+                    val sell = decimalPattern.find(sellCell)?.groupValues?.get(1)?.replace(",", "")?.toDoubleOrNull()
+                    val oldBuy = oldPricePattern.find(buyCell)?.groupValues?.get(1)?.replace(",", "")?.toLongOrNull()
+                    val oldSell = oldPricePattern.find(sellCell)?.groupValues?.get(1)?.replace(",", "")?.toLongOrNull()
+                    if (buy == null || sell == null || oldBuy == null || oldSell == null) continue
+                    val changeCell = cells.firstOrNull { it.contains("%") }.orEmpty()
+                    val rawChange = changePattern.find(changeCell)?.groupValues?.get(1).orEmpty()
                     val changeNumber = rawChange.replace("▲", "").replace("▼", "").replace("+", "").replace(" ", "").toDoubleOrNull()
                     val change = changeNumber?.let { (if (it > 0) "+" else "") + "%.2f%%".format(java.util.Locale.US, it) } ?: "0.00%"
                     val info = names[code] ?: ("🏳️" to code)
-                    fresh.add(
-                        CurrencyMarketRow(
-                            code, info.first, info.second, change,
-                            "%.2f".format(java.util.Locale.US, prices[0]),
-                            "%.2f".format(java.util.Locale.US, prices[1]),
-                            "%,d".format(java.util.Locale.US, oldPrices[0]),
-                            "%,d".format(java.util.Locale.US, oldPrices[1])
-                        )
-                    )
+                    fresh.add(CurrencyMarketRow(code, info.first, info.second, change,
+                        "%.2f".format(java.util.Locale.US, buy), "%.2f".format(java.util.Locale.US, sell),
+                        "%,d".format(java.util.Locale.US, oldBuy), "%,d".format(java.util.Locale.US, oldSell)))
                 }
                 if (fresh.isEmpty()) throw IllegalStateException("لم نتمكن من قراءة جدول العملات من المصدر")
                 val savedOrder = prefs.getString("currency_market_order", "").orEmpty().split("|").filter { it.isNotBlank() }
@@ -642,11 +642,22 @@ private fun GoldMarketList() {
                         .replace(160.toChar(), ' ').replace(Regex("\\s+"), " ")
                 }
                 val found = mutableListOf<PreciousMetalRate>()
+                val rowPattern = Regex("(?is)<tr[^>]*>(.*?)</tr>")
+                val cellPattern = Regex("(?is)<td[^>]*>(.*?)</td>")
+                val numberPattern = Regex("([0-9][0-9,]*\\.[0-9]{2})")
                 listOf(24, 22, 21, 18, 14).forEach { karat ->
-                    val match = Regex("(?is)${karat}K.*?\\$[0-9,.]+.*?([0-9,]+\\.[0-9]{2}).*?([0-9,]+\\.[0-9]{2})").find(pageText)
-                    if (match != null) found.add(PreciousMetalRate("ذهب عيار $karat", match.groupValues[1], match.groupValues[2], "", "", ""))
+                    val row = rowPattern.findAll(html).firstOrNull { it.value.contains("\${karat}K", ignoreCase = true) }
+                    if (row != null) {
+                        val cells = cellPattern.findAll(row.groupValues[1]).map { cell ->
+                            Html.fromHtml(cell.groupValues[1], Html.FROM_HTML_MODE_LEGACY).toString()
+                                .replace('\u00A0', ' ').replace(Regex("\\s+"), " ").trim()
+                        }.toList()
+                        val priceCells = cells.filter { it.contains("قديمة") }
+                        val buy = priceCells.getOrNull(0)?.let { numberPattern.find(it)?.groupValues?.get(1) }.orEmpty()
+                        val sell = priceCells.getOrNull(1)?.let { numberPattern.find(it)?.groupValues?.get(1) }.orEmpty()
+                        if (buy.isNotBlank() && sell.isNotBlank()) found.add(PreciousMetalRate("ذهب عيار $karat", buy, sell, "", "", ""))
+                    }
                 }
-                if (found.isEmpty()) throw IllegalStateException("لم يتم العثور على أسعار الذهب في الصفحة")
                 rates = found
                 updatedAt = Regex("آخر تحديث:\\s*([^|]+)").find(pageText)?.groupValues?.getOrNull(1)?.trim().orEmpty()
                 failed = false
@@ -733,16 +744,25 @@ private fun EnergyPage() {
                     Html.fromHtml(html, Html.FROM_HTML_MODE_LEGACY).toString()
                         .replace(160.toChar(), ' ').replace(Regex("\\s+"), " ")
                 }
-                fun readPrice(pattern: String): String = Regex(pattern, RegexOption.IGNORE_CASE).find(text)?.groupValues?.getOrNull(1).orEmpty()
-                val fresh = listOf(
-                    EnergyPrice("بنزين 95", "لتر", readPrice("بنزين\\s*95.*?([0-9,]+(?:\\.[0-9]+)?)\\s*ل\\.س")),
-                    EnergyPrice("بنزين 90", "لتر", readPrice("بنزين\\s*90.*?([0-9,]+(?:\\.[0-9]+)?)\\s*ل\\.س")),
-                    EnergyPrice("المازوت", "لتر", readPrice("مازوت.*?([0-9,]+(?:\\.[0-9]+)?)\\s*ل\\.س")),
-                    EnergyPrice("الغاز المنزلي", "أسطوانة 10 كيلو", readPrice("غاز.*?([0-9,]+(?:\\.[0-9]+)?)\\s*ل\\.س")),
-                    EnergyPrice("الكهرباء المنزلية حتى 300", "كيلوواط ساعي", readPrice("منازل.*?300.*?([0-9,]+(?:\\.[0-9]+)?)\\s*ل\\.س")),
-                    EnergyPrice("الكهرباء المنزلية فوق 300", "كيلوواط ساعي", readPrice("منازل.*?أكثر من 300.*?([0-9,]+(?:\\.[0-9]+)?)\\s*ل\\.س")),
-                    EnergyPrice("الكهرباء الصناعية", "كيلوواط ساعي", readPrice("صناعي.*?([0-9,]+(?:\\.[0-9]+)?)\\s*ل\\.س"))
-                ).filter { it.price.isNotBlank() }
+                val fresh = mutableListOf<EnergyPrice>()
+                val linkPattern = Regex("(?is)<a\\b[^>]*>(.*?)</a>")
+                val pricePattern = Regex("([0-9][0-9,]*(?:\\.[0-9]+)?)\\s*ل\\.س")
+                for (link in linkPattern.findAll(html)) {
+                    val label = Html.fromHtml(link.groupValues[1], Html.FROM_HTML_MODE_LEGACY).toString()
+                        .replace(160.toChar(), ' ').replace(Regex("\\s+"), " ").trim()
+                    val price = pricePattern.find(label)?.groupValues?.get(1) ?: continue
+                    val item = when {
+                        label.contains("بنزين 95") -> EnergyPrice("بنزين 95", "لتر", price)
+                        label.contains("بنزين 90") -> EnergyPrice("بنزين 90", "لتر", price)
+                        label.contains("مازوت", ignoreCase = true) -> EnergyPrice("المازوت", "لتر", price)
+                        label.contains("غاز") && label.contains("أسطوانة") -> EnergyPrice("الغاز المنزلي", "أسطوانة 10 كيلو", price)
+                        label.contains("منازل") && label.contains("أقل من 300") -> EnergyPrice("الكهرباء المنزلية حتى 300", "كيلوواط ساعي", price)
+                        label.contains("منازل") && label.contains("أكثر من 300") -> EnergyPrice("الكهرباء المنزلية فوق 300", "كيلوواط ساعي", price)
+                        label.contains("صناعي") -> EnergyPrice("الكهرباء الصناعية", "كيلوواط ساعي", price)
+                        else -> null
+                    }
+                    if (item != null && fresh.none { it.name == item.name }) fresh.add(item)
+                }
                 if (fresh.isEmpty()) throw IllegalStateException("لم يتم العثور على أسعار الطاقة")
                 prices = fresh
                 sourceUpdated = Regex("آخر تحديث:\\s*([^|]+)").find(text)?.groupValues?.getOrNull(1)?.trim().orEmpty()
