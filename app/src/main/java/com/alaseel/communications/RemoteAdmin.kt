@@ -62,7 +62,7 @@ internal object RemoteAdmin {
     fun buildConfig(
         tickerDuration: Float, tickerHeight: Float, tickerFontSize: Float,
         tickerDirection: String, tickerLayout: String, backgroundOpacity: Float,
-        cardBorderWidth: Float, currencyCardHeight: Float
+        cardBorderWidth: Float, currencyCardHeight: Float, appTitleFontSize: Float
     ): JSONObject = JSONObject()
         .put("ticker", JSONObject()
             .put("duration_seconds", tickerDuration.toInt())
@@ -73,7 +73,8 @@ internal object RemoteAdmin {
         .put("appearance", JSONObject()
             .put("background_opacity", backgroundOpacity.toInt())
             .put("card_border_width_dp", cardBorderWidth.toDouble())
-            .put("currency_card_height_dp", currencyCardHeight.toInt()))
+            .put("currency_card_height_dp", currencyCardHeight.toInt())
+            .put("app_title_font_size_sp", appTitleFontSize.toInt()))
 
     fun publish(accessToken: String, config: JSONObject): String {
         return try {
