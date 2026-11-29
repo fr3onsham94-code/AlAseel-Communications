@@ -24,6 +24,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
@@ -84,11 +86,20 @@ private fun AlAseelApp() {
     var tickerFontSize by remember { mutableFloatStateOf(prefs.getFloat("ticker_font_size", 13f)) }
     var tickerDirection by remember { mutableStateOf(prefs.getString("ticker_direction", "من اليسار لليمين") ?: "من اليسار لليمين") }
     var tickerCurrencies by remember { mutableStateOf((prefs.getStringSet("ticker_currencies", setOf("USD", "EUR", "TRY")) ?: setOf("USD", "EUR", "TRY")).toSet()) }
+    var backgroundOpacity by remember { mutableFloatStateOf(prefs.getFloat("background_opacity", 22f)) }
 
     MaterialTheme(colorScheme = lightColorScheme(primary = Gold, background = Black, surface = CardWhite, onPrimary = DeepGreen, onBackground = DeepGreen, onSurface = DeepGreen)) {
         CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) {
+            Box(Modifier.fillMaxSize()) {
+                AsyncImage(
+                    model = "https://pma.sy/assets/bg-BChKB1it.png",
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().graphicsLayer { alpha = backgroundOpacity / 100f }
+                )
             Scaffold(
-                containerColor = Black,
+                modifier = Modifier.fillMaxSize(),
+                containerColor = Color.Transparent,
                 topBar = {
                     if (page == "home") CenterAlignedTopAppBar(
                         title = { Text("مركز الأصيل للاتصالات", color = Gold, fontWeight = FontWeight.Bold) },
@@ -113,6 +124,8 @@ private fun AlAseelApp() {
                         "repair" -> RepairPage(repairs, onAdd = { c, p, d, i -> repairs = repairs + Repair(UUID.randomUUID().toString(), c, p, d, i, "تم استلام الجهاز") })
                         "admin" -> AdminPage(
                             isAdmin = isAdmin,
+                            backgroundOpacity = backgroundOpacity,
+                            onBackgroundOpacity = { backgroundOpacity = it; prefs.edit().putFloat("background_opacity", it).apply() },
                             tickerDuration = tickerDuration,
                             onTickerDuration = { tickerDuration = it; prefs.edit().putFloat("ticker_duration", it).apply() },
                             tickerHeight = tickerHeight,
@@ -146,6 +159,7 @@ private fun AlAseelApp() {
                     }
                     }
                 }
+            }
             }
         }
     }
@@ -720,7 +734,7 @@ private fun RepairPage(repairs: List<Repair>, onAdd: (String, String, String, St
 }
 
 @Composable
-private fun AdminPage(isAdmin: Boolean, onLogin: (String, String) -> Unit, products: List<Product>, repairs: List<Repair>, exchange: String, onExchange: (String) -> Unit, onAddProduct: (String, Double, Double) -> Unit, onStatus: (String, String) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit) {
+private fun AdminPage(isAdmin: Boolean, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, onLogin: (String, String) -> Unit, products: List<Product>, repairs: List<Repair>, exchange: String, onExchange: (String) -> Unit, onAddProduct: (String, Double, Double) -> Unit, onStatus: (String, String) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit) {
     if (!isAdmin) {
         var user by rememberSaveable { mutableStateOf("اسلام") }
         var pass by rememberSaveable { mutableStateOf("") }
@@ -735,6 +749,9 @@ private fun AdminPage(isAdmin: Boolean, onLogin: (String, String) -> Unit, produ
     var buy by rememberSaveable { mutableStateOf("") }
     var margin by rememberSaveable { mutableStateOf("20") }
     Text("لوحة الإدارة", color = DeepGreen, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+    Text("التحكم بالخلفية", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+    Text("شفافية الخلفية: ${backgroundOpacity.toInt()}%", color = Cream)
+    Slider(value = backgroundOpacity, onValueChange = onBackgroundOpacity, valueRange = 0f..100f)
     Text("التحكم بشريط العملات", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
     Text("سرعة الشريط: ${tickerDuration.toInt()} ثانية للدورة (الأقل أسرع)", color = Cream)
     Slider(value = tickerDuration, onValueChange = onTickerDuration, valueRange = 8f..40f)
