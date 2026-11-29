@@ -158,7 +158,13 @@ private fun extractEpub(file: File, cache: File): EpubBook {
         }
         File(destination, ".ready").writeText("ok")
     }
-    val factory = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
+    val factory = DocumentBuilderFactory.newInstance().apply {
+        isNamespaceAware = true
+        setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+        setFeature("http://xml.org/sax/features/external-general-entities", false)
+        setFeature("http://xml.org/sax/features/external-parameter-entities", false)
+        setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false)
+    }
     val container = factory.newDocumentBuilder().parse(File(destination, "META-INF/container.xml"))
     val opfPath = container.getElementsByTagNameNS("*", "rootfile").item(0).attributes.getNamedItem("full-path").nodeValue
     val opfFile = File(destination, opfPath)
@@ -195,10 +201,13 @@ private class PdfPageView(context: Context, file: File) : View(context) {
     private val renderer = PdfRenderer(descriptor)
     private var bitmap: Bitmap? = null
     private var currentPage = -1
+    private var requestedPage = 0
     val pageCount: Int get() = renderer.pageCount
 
     fun showPage(index: Int) {
-        if (index !in 0 until renderer.pageCount || index == currentPage || width <= 0 || height <= 0) return
+        if (index !in 0 until renderer.pageCount) return
+        requestedPage = index
+        if (index == currentPage || width <= 0 || height <= 0) return
         val page = renderer.openPage(index)
         val scale = minOf(width.toFloat() / page.width, height.toFloat() / page.height)
         val w = (page.width * scale).toInt().coerceAtLeast(1)
@@ -225,7 +234,7 @@ private class PdfPageView(context: Context, file: File) : View(context) {
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         currentPage = -1
-        showPage(0)
+        showPage(requestedPage)
     }
 
     override fun onDetachedFromWindow() {
