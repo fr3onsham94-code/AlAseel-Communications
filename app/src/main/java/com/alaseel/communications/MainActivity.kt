@@ -285,8 +285,8 @@ private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float
                                         Text("   🦅   ", color = Gold, fontSize = fontSizeSp.sp, fontWeight = FontWeight.ExtraBold)
                                     }
                                     val flag = @Composable { Text(rate.first, fontSize = (fontSizeSp + 3f).sp, maxLines = 1) }
-                                    val buyPrice = @Composable { Text(rate.second, color = Color(0xFF9EDDB8), fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
-                                    val sellPrice = @Composable { Text(rate.third, color = Color(0xFFFFB4A9), fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+                                    val buyPrice = @Composable { Text("↑ " + rate.second, color = Color(0xFF9EDDB8), fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+                                    val sellPrice = @Composable { Text("↓ " + rate.third, color = Color(0xFFFFB4A9), fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
                                     when (layout) {
                                         "السعرين ثم العلم" -> {
                                             buyPrice(); Spacer(Modifier.width(5.dp)); sellPrice(); Spacer(Modifier.width(7.dp)); flag()
