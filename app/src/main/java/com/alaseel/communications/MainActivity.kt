@@ -302,7 +302,7 @@ private fun ExchangePage(cardBorderWidth: Float) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("البورصة", color = Gold, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("العملات", "الذهب", "طاقة").forEach { item ->
+            listOf("العملات", "الذهب", "الطاقة").forEach { item ->
                 Box(
                     modifier = Modifier.weight(1f).height(48.dp)
                         .background(
@@ -323,13 +323,15 @@ private fun ExchangePage(cardBorderWidth: Float) {
                 }
             }
         }
-        Box(
-            modifier = Modifier.weight(1f).fillMaxWidth()
-        ) {
-            when (section) {
-                "العملات" -> CurrencyMarketList(cardBorderWidth)
-                "الذهب" -> GoldMarketList()
-                else -> EnergyPage()
+        key(section) {
+            Box(
+                modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds()
+            ) {
+                when (section) {
+                    "العملات" -> CurrencyMarketList(cardBorderWidth)
+                    "الذهب" -> GoldMarketList()
+                    else -> EnergyPage()
+                }
             }
         }
     }
