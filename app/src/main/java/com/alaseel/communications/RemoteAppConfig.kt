@@ -35,7 +35,8 @@ internal data class RemoteAppConfig(
     val homePackageColumns: Int? = null,
     val packageTitleFontSize: Float? = null, val packageDescriptionFontSize: Float? = null,
     val rectangleHeight: Float? = null, val rectangleImageSize: Float? = null,
-    val rectangleTitleFontSize: Float? = null, val rectangleDescriptionFontSize: Float? = null
+    val rectangleTitleFontSize: Float? = null, val rectangleDescriptionFontSize: Float? = null,
+    val rectangleShowImage: Boolean? = null, val rectangleTitleAlign: String? = null, val rectangleDescriptionAlign: String? = null, val rectangleClickable: Boolean? = null
 ) {
     companion object {
         private const val PROJECT_URL = "https://dthlgsygegtuisnnfhpa.supabase.co"
@@ -165,7 +166,11 @@ internal data class RemoteAppConfig(
                 rectangleHeight = number(packagesSection, "rectangle_height_dp", 80f, 220f),
                 rectangleImageSize = number(packagesSection, "rectangle_image_size_dp", 55f, 180f),
                 rectangleTitleFontSize = number(packagesSection, "rectangle_title_font_size_sp", 10f, 28f),
-                rectangleDescriptionFontSize = number(packagesSection, "rectangle_description_font_size_sp", 8f, 22f)
+                rectangleDescriptionFontSize = number(packagesSection, "rectangle_description_font_size_sp", 8f, 22f),
+                rectangleShowImage = packagesSection.optBoolean("rectangle_show_image").takeIf { packagesSection.has("rectangle_show_image") },
+                rectangleTitleAlign = packagesSection.optString("rectangle_title_align").takeIf { it in setOf("يمين", "وسط", "يسار") },
+                rectangleDescriptionAlign = packagesSection.optString("rectangle_description_align").takeIf { it in setOf("يمين", "وسط", "يسار") },
+                rectangleClickable = packagesSection.optBoolean("rectangle_clickable").takeIf { packagesSection.has("rectangle_clickable") }
             )
         }
 
@@ -173,6 +178,6 @@ internal data class RemoteAppConfig(
             tickerDuration != null || tickerHeight != null || tickerFontSize != null ||
                 tickerDirection != null || tickerLayout != null ||
                 backgroundOpacity != null || cardBorderWidth != null ||
-                currencyCardHeight != null || appTitleFontSize != null || appTitleBarHeight != null || appTitle != null || showTopHeader != null || showTicker != null || showHomeIntro != null || homeGreeting != null || homeIntroTitle != null || homeIntroDescription != null || homeIntroTitleSize != null || homeIntroDescriptionSize != null || backgroundImageUrl != null || homePackages != null || homePackageColumns != null || packageTitleFontSize != null || packageDescriptionFontSize != null || rectangleHeight != null || rectangleImageSize != null || rectangleTitleFontSize != null || rectangleDescriptionFontSize != null
+                currencyCardHeight != null || appTitleFontSize != null || appTitleBarHeight != null || appTitle != null || showTopHeader != null || showTicker != null || showHomeIntro != null || homeGreeting != null || homeIntroTitle != null || homeIntroDescription != null || homeIntroTitleSize != null || homeIntroDescriptionSize != null || backgroundImageUrl != null || homePackages != null || homePackageColumns != null || packageTitleFontSize != null || packageDescriptionFontSize != null || rectangleHeight != null || rectangleImageSize != null || rectangleTitleFontSize != null || rectangleDescriptionFontSize != null || rectangleShowImage != null || rectangleTitleAlign != null || rectangleDescriptionAlign != null || rectangleClickable != null
     }
 }
