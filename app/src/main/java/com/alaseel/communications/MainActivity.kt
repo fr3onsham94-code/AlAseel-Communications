@@ -104,14 +104,16 @@ private fun AlAseelApp() {
     LaunchedEffect(Unit) {
         val loaded = withContext(Dispatchers.IO) { RemoteAppConfig.load(context) }
         remoteConfig = loaded
-        if (!prefs.contains("ticker_duration")) loaded.tickerDuration?.let { tickerDuration = it }
-        if (!prefs.contains("ticker_height")) loaded.tickerHeight?.let { tickerHeight = it }
-        if (!prefs.contains("ticker_font_size")) loaded.tickerFontSize?.let { tickerFontSize = it }
-        if (!prefs.contains("ticker_direction")) loaded.tickerDirection?.let { tickerDirection = it }
-        if (!prefs.contains("ticker_layout")) loaded.tickerLayout?.let { tickerLayout = it }
-        if (!prefs.contains("background_opacity")) loaded.backgroundOpacity?.let { backgroundOpacity = it }
-        if (!prefs.contains("card_border_width")) loaded.cardBorderWidth?.let { cardBorderWidth = it }
-        if (!prefs.contains("currency_card_height")) loaded.currencyCardHeight?.let { currencyCardHeight = it }
+        // A published remote value takes precedence at startup without overwriting
+        // the user's saved local preferences. Missing remote fields keep local values.
+        loaded.tickerDuration?.let { tickerDuration = it }
+        loaded.tickerHeight?.let { tickerHeight = it }
+        loaded.tickerFontSize?.let { tickerFontSize = it }
+        loaded.tickerDirection?.let { tickerDirection = it }
+        loaded.tickerLayout?.let { tickerLayout = it }
+        loaded.backgroundOpacity?.let { backgroundOpacity = it }
+        loaded.cardBorderWidth?.let { cardBorderWidth = it }
+        loaded.currencyCardHeight?.let { currencyCardHeight = it }
     }
 
     MaterialTheme(colorScheme = lightColorScheme(primary = Gold, background = Black, surface = CardWhite, onPrimary = DeepGreen, onBackground = DeepGreen, onSurface = DeepGreen)) {
