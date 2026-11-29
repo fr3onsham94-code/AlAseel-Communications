@@ -472,11 +472,14 @@ private val tickerFlagEmoji = mapOf(
 
 private suspend fun fetchSpTodayCurrencies(): List<CurrencyMarketRow> = withContext(Dispatchers.IO) {
     val connection = (URL("https://sp-today.com/currencies").openConnection() as java.net.HttpURLConnection).apply {
-        connectTimeout = 15000
-        readTimeout = 15000
+        connectTimeout = 20000
+        readTimeout = 20000
+        instanceFollowRedirects = true
         requestMethod = "GET"
         setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
         setRequestProperty("Accept", "text/html,application/xhtml+xml")
+        setRequestProperty("Accept-Language", "ar,en;q=0.8")
+        setRequestProperty("Cache-Control", "no-cache")
     }
     try {
         val status = connection.responseCode
