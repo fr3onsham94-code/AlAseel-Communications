@@ -143,6 +143,14 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
     var appTitleFontSize by remember { mutableFloatStateOf(22f) }
     var appTitleBarHeight by remember { mutableFloatStateOf(64f) }
     var appTitle by remember { mutableStateOf("مركز الأصيل للاتصالات") }
+    var showTopHeader by remember { mutableStateOf(true) }
+    var showTicker by remember { mutableStateOf(true) }
+    var showHomeIntro by remember { mutableStateOf(true) }
+    var homeGreeting by remember { mutableStateOf("أهلاً بكم في") }
+    var homeIntroTitle by remember { mutableStateOf("مركز الأصيل للاتصالات") }
+    var homeIntroDescription by remember { mutableStateOf("بيع الموبايلات والإكسسوارات وخدمات الصيانة") }
+    var homeIntroTitleSize by remember { mutableFloatStateOf(29f) }
+    var homeIntroDescriptionSize by remember { mutableFloatStateOf(14f) }
     var marketRefreshSignal by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(Unit) {
@@ -161,6 +169,14 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
         loaded.appTitleFontSize?.let { appTitleFontSize = it }
         loaded.appTitleBarHeight?.let { appTitleBarHeight = it }
         loaded.appTitle?.let { appTitle = it }
+        loaded.showTopHeader?.let { showTopHeader = it }
+        loaded.showTicker?.let { showTicker = it }
+        loaded.showHomeIntro?.let { showHomeIntro = it }
+        loaded.homeGreeting?.let { homeGreeting = it }
+        loaded.homeIntroTitle?.let { homeIntroTitle = it }
+        loaded.homeIntroDescription?.let { homeIntroDescription = it }
+        loaded.homeIntroTitleSize?.let { homeIntroTitleSize = it }
+        loaded.homeIntroDescriptionSize?.let { homeIntroDescriptionSize = it }
 
         // Recheck published settings periodically while the app remains open.
         while (true) {
@@ -178,6 +194,14 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
             refreshed.appTitleFontSize?.let { appTitleFontSize = it }
             refreshed.appTitleBarHeight?.let { appTitleBarHeight = it }
             refreshed.appTitle?.let { appTitle = it }
+            refreshed.showTopHeader?.let { showTopHeader = it }
+            refreshed.showTicker?.let { showTicker = it }
+            refreshed.showHomeIntro?.let { showHomeIntro = it }
+            refreshed.homeGreeting?.let { homeGreeting = it }
+            refreshed.homeIntroTitle?.let { homeIntroTitle = it }
+            refreshed.homeIntroDescription?.let { homeIntroDescription = it }
+            refreshed.homeIntroTitleSize?.let { homeIntroTitleSize = it }
+            refreshed.homeIntroDescriptionSize?.let { homeIntroDescriptionSize = it }
         }
     }
 
@@ -194,7 +218,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                 modifier = Modifier.fillMaxSize(),
                 containerColor = Color.Transparent,
                 topBar = {
-                    if (page == "home") CenterAlignedTopAppBar(
+                    if (page == "home" && showTopHeader) CenterAlignedTopAppBar(
                         modifier = Modifier.height(appTitleBarHeight.dp),
                         title = { Text(appTitle, color = Gold, fontWeight = FontWeight.Bold, fontSize = appTitleFontSize.sp) },
                         colors = TopAppBarDefaults.topAppBarColors(containerColor = DeepGreen, titleContentColor = Color.White)
@@ -209,11 +233,11 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                 }
             ) { padding ->
                 Column(Modifier.fillMaxSize().padding(padding)) {
-                    CurrencyTicker(tickerDuration.toInt(), tickerHeight, tickerFontSize, tickerDirection, tickerCurrencies, tickerLayout, marketRefreshSignal, onOpenExchange = { page = "exchange" })
+                    if (showTicker) CurrencyTicker(tickerDuration.toInt(), tickerHeight, tickerFontSize, tickerDirection, tickerCurrencies, tickerLayout, marketRefreshSignal, onOpenExchange = { page = "exchange" })
                     Column(Modifier.fillMaxSize().padding(16.dp)) {
                     when (page) {
                         "exchange" -> ExchangePage(cardBorderWidth, currencyCardHeight, marketRefreshSignal, onRefreshAll = { marketRefreshSignal++ })
-                        "home" -> HomePage(onProducts = { page = "products" }, onRepair = { page = "repair" }, onAdmin = { page = "admin" })
+                        "home" -> HomePage(showIntro = showHomeIntro, greeting = homeGreeting, introTitle = homeIntroTitle, description = homeIntroDescription, titleSize = homeIntroTitleSize, descriptionSize = homeIntroDescriptionSize, onProducts = { page = "products" }, onRepair = { page = "repair" }, onAdmin = { page = "admin" })
                         "products" -> ProductsPage(products, exchange.toDoubleOrNull() ?: 0.0, currency, onCurrency = { currency = it })
                         "repair" -> RepairPage(repairs, onAdd = { c, p, d, i -> repairs = repairs + Repair(UUID.randomUUID().toString(), c, p, d, i, "تم استلام الجهاز") })
                         "admin" -> AdminPage(
@@ -229,6 +253,22 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                             onAppTitleBarHeight = { appTitleBarHeight = it.coerceIn(56f, 100f) },
                             appTitle = appTitle,
                             onAppTitle = { appTitle = it.take(50) },
+                            showTopHeader = showTopHeader,
+                            onShowTopHeader = { showTopHeader = it },
+                            showTicker = showTicker,
+                            onShowTicker = { showTicker = it },
+                            showHomeIntro = showHomeIntro,
+                            onShowHomeIntro = { showHomeIntro = it },
+                            homeGreeting = homeGreeting,
+                            onHomeGreeting = { homeGreeting = it.take(80) },
+                            homeIntroTitle = homeIntroTitle,
+                            onHomeIntroTitle = { homeIntroTitle = it.take(80) },
+                            homeIntroDescription = homeIntroDescription,
+                            onHomeIntroDescription = { homeIntroDescription = it.take(180) },
+                            homeIntroTitleSize = homeIntroTitleSize,
+                            onHomeIntroTitleSize = { homeIntroTitleSize = it.coerceIn(18f, 40f) },
+                            homeIntroDescriptionSize = homeIntroDescriptionSize,
+                            onHomeIntroDescriptionSize = { homeIntroDescriptionSize = it.coerceIn(12f, 24f) },
                             onBackgroundOpacity = { backgroundOpacity = it; prefs.edit().putFloat("background_opacity", it).apply() },
                             tickerDuration = tickerDuration,
                             onTickerDuration = { tickerDuration = it; prefs.edit().putFloat("ticker_duration", it).apply() },
@@ -274,7 +314,8 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                                         val config = RemoteAdmin.buildConfig(
                                             tickerDuration, tickerHeight, tickerFontSize, tickerDirection,
                                             tickerLayout, backgroundOpacity, cardBorderWidth, currencyCardHeight, appTitleFontSize,
-                                            appTitleBarHeight, appTitle
+                                            appTitleBarHeight, appTitle, showTopHeader, showTicker, showHomeIntro,
+                                            homeGreeting, homeIntroTitle, homeIntroDescription, homeIntroTitleSize, homeIntroDescriptionSize
                                         )
                                         val result = withContext(Dispatchers.IO) { RemoteAdmin.publish(token, config) }
                                         adminMessage = result
@@ -1187,12 +1228,14 @@ private fun MarketInfoCard(title: String, description: String) {
 }
 
 @Composable
-private fun HomePage(onProducts: () -> Unit, onRepair: () -> Unit, onAdmin: () -> Unit) {
-    Spacer(Modifier.height(22.dp))
-    Text("أهلاً بكم في", color = DeepGreen, fontSize = 20.sp)
-    Text("مركز الأصيل للاتصالات", color = DeepGreen, fontSize = 29.sp, fontWeight = FontWeight.ExtraBold)
-    Spacer(Modifier.height(10.dp))
-    Text("بيع الموبايلات والإكسسوارات وخدمات الصيانة", color = Cream)
+private fun HomePage(showIntro: Boolean, greeting: String, introTitle: String, description: String, titleSize: Float, descriptionSize: Float, onProducts: () -> Unit, onRepair: () -> Unit, onAdmin: () -> Unit) {
+    if (showIntro) {
+        Spacer(Modifier.height(22.dp))
+        Text(greeting, color = DeepGreen, fontSize = 20.sp)
+        Text(introTitle, color = DeepGreen, fontSize = titleSize.sp, fontWeight = FontWeight.ExtraBold)
+        Spacer(Modifier.height(10.dp))
+        Text(description, color = Cream, fontSize = descriptionSize.sp)
+    }
     Spacer(Modifier.height(28.dp))
     GoldButton("تصفح المنتجات", onProducts)
     GoldButton("طلب صيانة ومتابعة الجهاز", onRepair)
@@ -1252,7 +1295,7 @@ private fun RepairPage(repairs: List<Repair>, onAdd: (String, String, String, St
 }
 
 @Composable
-private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontSize: (Float) -> Unit, appTitleBarHeight: Float, onAppTitleBarHeight: (Float) -> Unit, appTitle: String, onAppTitle: (String) -> Unit, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, currencyCardHeight: Float, onCurrencyCardHeight: (Float) -> Unit, onLogin: (String, String) -> Unit, onForgotPassword: (String) -> Unit, products: List<Product>, repairs: List<Repair>, exchange: String, onExchange: (String) -> Unit, onAddProduct: (String, Double, Double) -> Unit, onStatus: (String, String) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit, onPublish: () -> Unit, publishMessage: String) {
+private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontSize: (Float) -> Unit, appTitleBarHeight: Float, onAppTitleBarHeight: (Float) -> Unit, appTitle: String, onAppTitle: (String) -> Unit, showTopHeader: Boolean, onShowTopHeader: (Boolean) -> Unit, showTicker: Boolean, onShowTicker: (Boolean) -> Unit, showHomeIntro: Boolean, onShowHomeIntro: (Boolean) -> Unit, homeGreeting: String, onHomeGreeting: (String) -> Unit, homeIntroTitle: String, onHomeIntroTitle: (String) -> Unit, homeIntroDescription: String, onHomeIntroDescription: (String) -> Unit, homeIntroTitleSize: Float, onHomeIntroTitleSize: (Float) -> Unit, homeIntroDescriptionSize: Float, onHomeIntroDescriptionSize: (Float) -> Unit, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, currencyCardHeight: Float, onCurrencyCardHeight: (Float) -> Unit, onLogin: (String, String) -> Unit, onForgotPassword: (String) -> Unit, products: List<Product>, repairs: List<Repair>, exchange: String, onExchange: (String) -> Unit, onAddProduct: (String, Double, Double) -> Unit, onStatus: (String, String) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit, onPublish: () -> Unit, publishMessage: String) {
     if (!isAdmin) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         var user by rememberSaveable { mutableStateOf("") }
@@ -1282,8 +1325,30 @@ private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontS
     Text("ارتفاع بطاقة العملة: " + currencyCardHeight.toInt() + " dp", color = Cream)
     Slider(value = currencyCardHeight, onValueChange = onCurrencyCardHeight, valueRange = 30f..90f, steps = 59)
     Text("حجم اسم المركز أعلى التطبيق", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+    Text("مظهر أعلى التطبيق", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("إظهار البطاقة الخضراء واسم المركز", modifier = Modifier.weight(1f), color = Cream)
+        Switch(checked = showTopHeader, onCheckedChange = onShowTopHeader)
+    }
     Text("اسم المركز الظاهر أعلى التطبيق", color = DeepGreen, fontWeight = FontWeight.Bold)
     OutlinedTextField(value = appTitle, onValueChange = onAppTitle, label = { Text("اسم المركز") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+    Text("مقدمة الصفحة الرئيسية", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("إظهار المقدمة ومعلومات المركز", modifier = Modifier.weight(1f), color = Cream)
+        Switch(checked = showHomeIntro, onCheckedChange = onShowHomeIntro)
+    }
+    OutlinedTextField(value = homeGreeting, onValueChange = onHomeGreeting, label = { Text("عبارة الترحيب") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+    OutlinedTextField(value = homeIntroTitle, onValueChange = onHomeIntroTitle, label = { Text("عنوان المقدمة") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+    Text("حجم عنوان المقدمة: ${homeIntroTitleSize.toInt()} sp", color = Cream)
+    Slider(value = homeIntroTitleSize, onValueChange = onHomeIntroTitleSize, valueRange = 18f..40f)
+    OutlinedTextField(value = homeIntroDescription, onValueChange = onHomeIntroDescription, label = { Text("معلومات المركز") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+    Text("حجم معلومات المركز: ${homeIntroDescriptionSize.toInt()} sp", color = Cream)
+    Slider(value = homeIntroDescriptionSize, onValueChange = onHomeIntroDescriptionSize, valueRange = 12f..24f)
+    Text("الشريط المتحرك", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("إظهار شريط أسعار العملات", modifier = Modifier.weight(1f), color = Cream)
+        Switch(checked = showTicker, onCheckedChange = onShowTicker)
+    }
     Text("ارتفاع الشريط: ${appTitleBarHeight.toInt()} dp", color = Cream)
     Slider(value = appTitleBarHeight, onValueChange = onAppTitleBarHeight, valueRange = 56f..100f, steps = 43)
     Text("حجم الخط: ${appTitleFontSize.toInt()} sp", color = Cream)
