@@ -910,7 +910,6 @@ private fun GlobalOunceCard(title: String, price: String, symbol: String) {
             }
         }
     }
-}
 
 @Composable
 private fun GoldMarketList(refreshSignal: Int) {
