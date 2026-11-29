@@ -419,13 +419,15 @@ private fun ExchangePage(cardBorderWidth: Float, currencyCardHeight: Float, refr
         Box(
             modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds()
         ) {
-            Box(Modifier.fillMaxSize().then(if (section == "العملات") Modifier else Modifier.size(0.dp))) {
-                CurrencyMarketList(cardBorderWidth, currencyCardHeight, refreshSignal)
+            // Compose only the selected market page. Keeping inactive pages in
+            // zero-sized Boxes can still measure/draw their fillMaxSize children,
+            // causing the gold screen to cover the currencies screen.
+            when (section) {
+                "العملات" -> CurrencyMarketList(cardBorderWidth, currencyCardHeight, refreshSignal)
+                "الذهب" -> GoldMarketList(refreshSignal)
+                "الطاقة" -> EnergyPage()
+                else -> CurrencyMarketList(cardBorderWidth, currencyCardHeight, refreshSignal)
             }
-            Box(Modifier.fillMaxSize().then(if (section == "الذهب") Modifier else Modifier.size(0.dp))) {
-                GoldMarketList(refreshSignal)
-            }
-            if (section == "الطاقة") EnergyPage()
         }
     }
 }
