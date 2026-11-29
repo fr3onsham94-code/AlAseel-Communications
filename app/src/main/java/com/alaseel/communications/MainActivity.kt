@@ -180,49 +180,15 @@ private fun AlAseelApp() {
 
 @Composable
 private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float, direction: String, selectedCurrencies: Set<String>, layout: String, onOpenExchange: () -> Unit) {
-    var rates by remember { mutableStateOf(listOf<Triple<String, String, String>>()) }
+    var rates by remember { mutableStateOf(listOf<CurrencyMarketRow>()) }
     var loadingError by remember { mutableStateOf(false) }
 
     LaunchedEffect(selectedCurrencies) {
         while (true) {
             try {
-                val response = withContext(Dispatchers.IO) {
-                    URL("https://lirascope.syria-cloud.sy/api/v1/rates/latest?currencies=" + selectedCurrencies.joinToString(",") + "&lang=ar")
-                        .openConnection().apply {
-                            connectTimeout = 12000
-                            readTimeout = 12000
-                            setRequestProperty("Accept", "application/json")
-                        }.getInputStream().bufferedReader().use { it.readText() }
-                }
-                val root = JSONObject(response)
-                val array = root.optJSONArray("effectiveRates")
-                    ?: root.optJSONArray("marketRates")
-                    ?: root.optJSONArray("cbsRates")
-                if (array == null) throw IllegalStateException("لا توجد بيانات أسعار")
-                val flags = mapOf(
-                    "USD" to "🇺🇸", "EUR" to "🇪🇺", "TRY" to "🇹🇷", "SAR" to "🇸🇦", "AED" to "🇦🇪",
-                    "GBP" to "🇬🇧", "JOD" to "🇯🇴", "KWD" to "🇰🇼", "EGP" to "🇪🇬", "QAR" to "🇶🇦",
-                    "CHF" to "🇨🇭", "CAD" to "🇨🇦", "AUD" to "🇦🇺", "BHD" to "🇧🇭", "OMR" to "🇴🇲",
-                    "IQD" to "🇮🇶", "LYD" to "🇱🇾", "DZD" to "🇩🇿", "MAD" to "🇲🇦", "TND" to "🇹🇳",
-                    "RUB" to "🇷🇺", "SEK" to "🇸🇪", "NOK" to "🇳🇴", "DKK" to "🇩🇰", "NZD" to "🇳🇿",
-                    "ZAR" to "🇿🇦", "BRL" to "🇧🇷", "MYR" to "🇲🇾", "SGD" to "🇸🇬", "IRR" to "🇮🇷",
-                    "INR" to "🇮🇳", "CNY" to "🇨🇳", "JPY" to "🇯🇵", "KRW" to "🇰🇷", "HKD" to "🇭🇰",
-                    "PKR" to "🇵🇰", "AFN" to "🇦🇫", "PLN" to "🇵🇱", "CZK" to "🇨🇿", "HUF" to "🇭🇺"
-                )
-                val found = mutableListOf<Triple<String, String, String>>()
-                for (i in 0 until array.length()) {
-                    val item = array.optJSONObject(i) ?: continue
-                    val code = item.optString("currency")
-                    if (code !in selectedCurrencies) continue
-                    val flag = flags[code] ?: "💱"
-                    val buy = item.optDouble("buy", Double.NaN)
-                    val sell = item.optDouble("sell", Double.NaN)
-                    if (!buy.isNaN() && !sell.isNaN()) {
-                        found.add(Triple(flag, "%.2f".format(buy), "%.2f".format(sell)))
-                    }
-                }
-                if (found.isEmpty()) throw IllegalStateException("لا توجد أسعار")
-                rates = found
+                val fresh = fetchSpTodayCurrencies().filter { it.code in selectedCurrencies }
+                if (fresh.isEmpty()) throw IllegalStateException("لا توجد أسعار للعملات المحددة")
+                rates = fresh
                 loadingError = false
             } catch (e: Exception) {
                 if (rates.isEmpty()) loadingError = true
@@ -284,9 +250,9 @@ private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float
                                     if (index > 0) {
                                         Text("   🦅   ", color = Gold, fontSize = fontSizeSp.sp, fontWeight = FontWeight.ExtraBold)
                                     }
-                                    val flag = @Composable { Text(rate.first, fontSize = (fontSizeSp + 3f).sp, maxLines = 1) }
-                                    val buyPrice = @Composable { Row(verticalAlignment = Alignment.CenterVertically) { Text("▲", color = Color(0xFF20C56B), fontSize = (fontSizeSp + 1f).sp, fontWeight = FontWeight.Black); Spacer(Modifier.width(3.dp)); Text(rate.second, color = Color.White, fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold, maxLines = 1) } }
-                                    val sellPrice = @Composable { Row(verticalAlignment = Alignment.CenterVertically) { Text("▼", color = Color(0xFFE53935), fontSize = (fontSizeSp + 1f).sp, fontWeight = FontWeight.Black); Spacer(Modifier.width(3.dp)); Text(rate.third, color = Color.White, fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold, maxLines = 1) } }
+                                    val flag = @Composable { Text(tickerFlagEmoji[rate.code] ?: "💱", fontSize = (fontSizeSp + 3f).sp, maxLines = 1) }
+                                    val buyPrice = @Composable { Row(verticalAlignment = Alignment.CenterVertically) { Text("▲", color = Color(0xFF20C56B), fontSize = (fontSizeSp + 1f).sp, fontWeight = FontWeight.Black); Spacer(Modifier.width(3.dp)); Text(rate.buy, color = Color.White, fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold, maxLines = 1) } }
+                                    val sellPrice = @Composable { Row(verticalAlignment = Alignment.CenterVertically) { Text("▼", color = Color(0xFFE53935), fontSize = (fontSizeSp + 1f).sp, fontWeight = FontWeight.Black); Spacer(Modifier.width(3.dp)); Text(rate.sell, color = Color.White, fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold, maxLines = 1) } }
                                     when (layout) {
                                         "السعرين ثم العلم" -> {
                                             buyPrice(); Spacer(Modifier.width(5.dp)); sellPrice(); Spacer(Modifier.width(7.dp)); flag()
@@ -353,6 +319,207 @@ private fun ExchangePage(cardBorderWidth: Float) {
     }
 }
 
+
+private val currencyNames = mapOf(
+        "USD" to ("us" to "الولايات المتحدة"),
+        "EUR" to ("eu" to "الاتحاد الأوروبي"),
+        "TRY" to ("tr" to "تركيا"),
+        "SAR" to ("sa" to "السعودية"),
+        "AED" to ("ae" to "الإمارات"),
+        "EGP" to ("eg" to "مصر"),
+        "LYD" to ("ly" to "ليبيا"),
+        "JOD" to ("jo" to "الأردن"),
+        "KWD" to ("kw" to "الكويت"),
+        "GBP" to ("gb" to "بريطانيا"),
+        "QAR" to ("qa" to "قطر"),
+        "BHD" to ("bh" to "البحرين"),
+        "SEK" to ("se" to "السويد"),
+        "CAD" to ("ca" to "كندا"),
+        "OMR" to ("om" to "عُمان"),
+        "NOK" to ("no" to "النرويج"),
+        "DKK" to ("dk" to "الدنمارك"),
+        "DZD" to ("dz" to "الجزائر"),
+        "MAD" to ("ma" to "المغرب"),
+        "TND" to ("tn" to "تونس"),
+        "RUB" to ("ru" to "روسيا"),
+        "MYR" to ("my" to "ماليزيا"),
+        "BRL" to ("br" to "البرازيل"),
+        "NZD" to ("nz" to "نيوزيلندا"),
+        "CHF" to ("ch" to "سويسرا"),
+        "AUD" to ("au" to "أستراليا"),
+        "ZAR" to ("za" to "جنوب أفريقيا"),
+        "IQD" to ("iq" to "العراق"),
+        "IRR" to ("ir" to "إيران"),
+        "SGD" to ("sg" to "سنغافورة"),
+        "INR" to ("in" to "الهند"),
+        "CNY" to ("cn" to "الصين"),
+        "JPY" to ("jp" to "اليابان"),
+        "KRW" to ("kr" to "كوريا الجنوبية"),
+        "HKD" to ("hk" to "هونغ كونغ"),
+        "PKR" to ("pk" to "باكستان"),
+        "AFN" to ("af" to "أفغانستان"),
+        "PLN" to ("pl" to "بولندا"),
+        "CZK" to ("cz" to "التشيك"),
+        "HUF" to ("hu" to "المجر"),
+        "UAH" to ("ua" to "أوكرانيا"),
+        "RON" to ("ro" to "رومانيا"),
+        "BGN" to ("bg" to "بلغاريا"),
+        "ISK" to ("is" to "آيسلندا"),
+        "ARS" to ("ar" to "الأرجنتين"),
+        "MXN" to ("mx" to "المكسيك"),
+        "CLP" to ("cl" to "تشيلي"),
+        "PEN" to ("pe" to "بيرو"),
+        "THB" to ("th" to "تايلاند"),
+        "IDR" to ("id" to "إندونيسيا"),
+        "PHP" to ("ph" to "الفلبين"),
+        "VND" to ("vn" to "فيتنام"),
+        "KZT" to ("kz" to "كازاخستان"),
+        "GEL" to ("ge" to "جورجيا"),
+        "AZN" to ("az" to "أذربيجان"),
+        "AMD" to ("am" to "أرمينيا"),
+        "ALL" to ("al" to "ألبانيا"),
+        "RSD" to ("rs" to "صربيا"),
+        "BAM" to ("ba" to "البوسنة والهرسك"),
+        "ETB" to ("et" to "إثيوبيا"),
+        "KES" to ("ke" to "كينيا"),
+        "NGN" to ("ng" to "نيجيريا"),
+        "GHS" to ("gh" to "غانا"),
+        "TWD" to ("tw" to "تايوان"),
+        "UYU" to ("uy" to "أوروغواي"),
+        "BOB" to ("bo" to "بوليفيا"),
+        "CRC" to ("cr" to "كوستاريكا"),
+        "JMD" to ("jm" to "جامايكا"),
+        "LKR" to ("lk" to "سريلانكا"),
+        "BDT" to ("bd" to "بنغلادش"),
+        "NPR" to ("np" to "نيبال"),
+        "MUR" to ("mu" to "موريشيوس"),
+        "XOF" to ("un" to "غرب أفريقيا"),
+        "XAF" to ("cm" to "الكاميرون ومجموعة وسط أفريقيا"),
+        "USD" to ("us" to "الولايات المتحدة"),
+        "EUR" to ("eu" to "الاتحاد الأوروبي"),
+        "XCD" to ("ag" to "دول شرق الكاريبي"),
+        "XPF" to ("pf" to "فرنك المحيط الهادئ"),
+        "BWP" to ("bw" to "بوتسوانا"),
+        "MZN" to ("mz" to "موزمبيق"),
+        "ZMW" to ("zm" to "زامبيا"),
+        "UGX" to ("ug" to "أوغندا"),
+        "TZS" to ("tz" to "تنزانيا"),
+        "RWF" to ("rw" to "رواندا"),
+        "BIF" to ("bi" to "بوروندي"),
+        "CDF" to ("cd" to "الكونغو الديمقراطية"),
+        "AOA" to ("ao" to "أنغولا"),
+        "NAD" to ("na" to "ناميبيا"),
+        "MGA" to ("mg" to "مدغشقر"),
+        "MWK" to ("mw" to "ملاوي"),
+        "SLL" to ("sl" to "سيراليون"),
+        "LRD" to ("lr" to "ليبيريا"),
+        "GMD" to ("gm" to "غامبيا"),
+        "GNF" to ("gn" to "غينيا"),
+        "MRU" to ("mr" to "موريتانيا"),
+        "DJF" to ("dj" to "جيبوتي"),
+        "SOS" to ("so" to "الصومال"),
+        "SDG" to ("sd" to "السودان"),
+        "SSP" to ("ss" to "جنوب السودان"),
+        "YER" to ("ye" to "اليمن"),
+        "KPW" to ("kp" to "كوريا الشمالية"),
+        "MNT" to ("mn" to "منغوليا"),
+        "LAK" to ("la" to "لاوس"),
+        "KHR" to ("kh" to "كمبوديا"),
+        "MMK" to ("mm" to "ميانمار"),
+        "BND" to ("bn" to "بروناي"),
+        "FJD" to ("fj" to "فيجي"),
+        "PGK" to ("pg" to "بابوا غينيا الجديدة"),
+        "WST" to ("ws" to "ساموا"),
+        "TOP" to ("to" to "تونغا"),
+        "VUV" to ("vu" to "فانواتو"),
+        "SBD" to ("sb" to "جزر سليمان"),
+        "KGS" to ("kg" to "قيرغيزستان"),
+        "UZS" to ("uz" to "أوزبكستان"),
+        "TJS" to ("tj" to "طاجيكستان"),
+        "TMT" to ("tm" to "تركمانستان"),
+        "MDL" to ("md" to "مولدوفا"),
+        "BYN" to ("by" to "بيلاروس"),
+        "GIP" to ("gi" to "جبل طارق"),
+        "JEP" to ("je" to "جيرزي"),
+        "GGP" to ("gg" to "غيرنزي"),
+        "IMP" to ("im" to "جزيرة مان"),
+        "BZD" to ("bz" to "بليز"),
+        "BSD" to ("bs" to "جزر البهاما"),
+        "BBD" to ("bb" to "بربادوس"),
+        "JOD" to ("jo" to "الأردن"),
+        "DOP" to ("do" to "جمهورية الدومينيكان"),
+        "HTG" to ("ht" to "هايتي"),
+        "GTQ" to ("gt" to "غواتيمالا"),
+        "HNL" to ("hn" to "هندوراس"),
+        "NIO" to ("ni" to "نيكاراغوا"),
+        "PAB" to ("pa" to "بنما"),
+        "PYG" to ("py" to "باراغواي"),
+        "VES" to ("ve" to "فنزويلا"),
+        "GYD" to ("gy" to "غيانا"),
+        "SRD" to ("sr" to "سورينام"),
+        "TTD" to ("tt" to "ترينيداد وتوباغو"),
+        "XOF" to ("sn" to "السنغال ودول غرب أفريقيا")
+    )
+
+private val tickerFlagEmoji = mapOf(
+    "USD" to "🇺🇸", "EUR" to "🇪🇺", "TRY" to "🇹🇷", "SAR" to "🇸🇦", "AED" to "🇦🇪",
+    "EGP" to "🇪🇬", "LYD" to "🇱🇾", "JOD" to "🇯🇴", "KWD" to "🇰🇼", "GBP" to "🇬🇧",
+    "QAR" to "🇶🇦", "BHD" to "🇧🇭", "SEK" to "🇸🇪", "CAD" to "🇨🇦", "OMR" to "🇴🇲",
+    "NOK" to "🇳🇴", "DKK" to "🇩🇰", "DZD" to "🇩🇿", "MAD" to "🇲🇦", "TND" to "🇹🇳",
+    "RUB" to "🇷🇺", "MYR" to "🇲🇾", "BRL" to "🇧🇷", "NZD" to "🇳🇿", "CHF" to "🇨🇭",
+    "AUD" to "🇦🇺", "ZAR" to "🇿🇦", "IQD" to "🇮🇶", "IRR" to "🇮🇷", "SGD" to "🇸🇬"
+)
+
+private suspend fun fetchSpTodayCurrencies(): List<CurrencyMarketRow> = withContext(Dispatchers.IO) {
+    val connection = (URL("https://sp-today.com/currencies").openConnection() as java.net.HttpURLConnection).apply {
+        connectTimeout = 15000
+        readTimeout = 15000
+        requestMethod = "GET"
+        setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
+        setRequestProperty("Accept", "text/html,application/xhtml+xml")
+    }
+    try {
+        val status = connection.responseCode
+        if (status !in 200..299) throw IllegalStateException("SP-Today HTTP $status")
+        val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val result = mutableListOf<CurrencyMarketRow>()
+        val rowPattern = Regex("(?is)<tr\\b[^>]*>(.*?)</tr>")
+        val cellPattern = Regex("(?is)<td\\b[^>]*>(.*?)</td>")
+        val anchorPattern = Regex("(?is)<a\\b[^>]*href=[\"'][^\"']*/currency/[^\"']+[\"'][^>]*>(.*?)</a>")
+        val codePattern = Regex("(?i)\\b([A-Z]{3})\\b")
+        val numberPattern = Regex("([0-9][0-9,]*(?:\\.[0-9]+)?)")
+        val changePattern = Regex("([▲▼]?\\s*[+-]?\\s*[0-9]+(?:\\.[0-9]+)?)\\s*%")
+        for (rowMatch in rowPattern.findAll(body)) {
+            val htmlRow = rowMatch.groupValues[1]
+            val anchorText = anchorPattern.find(htmlRow)?.groupValues?.get(1) ?: continue
+            val label = Html.fromHtml(anchorText, Html.FROM_HTML_MODE_LEGACY).toString()
+                .replace(Regex("\\s+"), " ").trim()
+            val code = codePattern.find(label)?.groupValues?.get(1)?.uppercase(java.util.Locale.ROOT) ?: continue
+            val cells = cellPattern.findAll(htmlRow).map { cell ->
+                Html.fromHtml(cell.groupValues[1], Html.FROM_HTML_MODE_LEGACY).toString()
+                    .replace('\\u00A0', ' ').replace(Regex("\\s+"), " ").trim()
+            }.toList()
+            if (cells.size < 4) continue
+            fun price(value: String): Double? = numberPattern.find(value)?.groupValues?.get(1)
+                ?.replace(",", "")?.toDoubleOrNull()
+            val buy = price(cells[1]) ?: continue
+            val sell = price(cells[2]) ?: continue
+            val changeText = cells.firstOrNull { it.contains("%") }.orEmpty()
+            val rawChange = changePattern.find(changeText)?.groupValues?.get(1).orEmpty()
+            val changeValue = rawChange.replace("▲", "").replace("▼", "").replace("+", "").replace(" ", "").toDoubleOrNull()
+            val change = changeValue?.let { (if (it > 0) "+" else "") + "%.2f%%".format(java.util.Locale.US, it) } ?: "0.00%"
+            val meta = currencyNames[code]
+            val country = meta?.second ?: label.replace(Regex("(?i)\\b$code\\b"), "").trim().ifBlank { code }
+            result.add(CurrencyMarketRow(code, meta?.first.orEmpty(), country, change,
+                "%.2f".format(java.util.Locale.US, buy), "%.2f".format(java.util.Locale.US, sell), "", ""))
+        }
+        if (result.isEmpty()) throw IllegalStateException("لم يتم العثور على صفوف عملات صالحة في SP-Today")
+        result.distinctBy { it.code }
+    } finally {
+        connection.disconnect()
+    }
+}
+
 private data class CurrencyMarketRow(
     val code: String,
     val flag: String,
@@ -379,202 +546,7 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
     LaunchedEffect(Unit) {
         while (true) {
             try {
-                val body = withContext(Dispatchers.IO) {
-                    URL("https://sp-today.com/currencies").openConnection()
-                        .apply {
-                            connectTimeout = 15000
-                            readTimeout = 15000
-                            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
-                            setRequestProperty("Accept", "text/html")
-                        }.getInputStream().bufferedReader().use { it.readText() }
-                }
-                val names = mapOf(
-                    "USD" to ("us" to "الولايات المتحدة"),
-                    "EUR" to ("eu" to "الاتحاد الأوروبي"),
-                    "TRY" to ("tr" to "تركيا"),
-                    "SAR" to ("sa" to "السعودية"),
-                    "AED" to ("ae" to "الإمارات"),
-                    "EGP" to ("eg" to "مصر"),
-                    "LYD" to ("ly" to "ليبيا"),
-                    "JOD" to ("jo" to "الأردن"),
-                    "KWD" to ("kw" to "الكويت"),
-                    "GBP" to ("gb" to "بريطانيا"),
-                    "QAR" to ("qa" to "قطر"),
-                    "BHD" to ("bh" to "البحرين"),
-                    "SEK" to ("se" to "السويد"),
-                    "CAD" to ("ca" to "كندا"),
-                    "OMR" to ("om" to "عُمان"),
-                    "NOK" to ("no" to "النرويج"),
-                    "DKK" to ("dk" to "الدنمارك"),
-                    "DZD" to ("dz" to "الجزائر"),
-                    "MAD" to ("ma" to "المغرب"),
-                    "TND" to ("tn" to "تونس"),
-                    "RUB" to ("ru" to "روسيا"),
-                    "MYR" to ("my" to "ماليزيا"),
-                    "BRL" to ("br" to "البرازيل"),
-                    "NZD" to ("nz" to "نيوزيلندا"),
-                    "CHF" to ("ch" to "سويسرا"),
-                    "AUD" to ("au" to "أستراليا"),
-                    "ZAR" to ("za" to "جنوب أفريقيا"),
-                    "IQD" to ("iq" to "العراق"),
-                    "IRR" to ("ir" to "إيران"),
-                    "SGD" to ("sg" to "سنغافورة"),
-                    "INR" to ("in" to "الهند"),
-                    "CNY" to ("cn" to "الصين"),
-                    "JPY" to ("jp" to "اليابان"),
-                    "KRW" to ("kr" to "كوريا الجنوبية"),
-                    "HKD" to ("hk" to "هونغ كونغ"),
-                    "PKR" to ("pk" to "باكستان"),
-                    "AFN" to ("af" to "أفغانستان"),
-                    "PLN" to ("pl" to "بولندا"),
-                    "CZK" to ("cz" to "التشيك"),
-                    "HUF" to ("hu" to "المجر"),
-                    "UAH" to ("ua" to "أوكرانيا"),
-                    "RON" to ("ro" to "رومانيا"),
-                    "BGN" to ("bg" to "بلغاريا"),
-                    "ISK" to ("is" to "آيسلندا"),
-                    "ARS" to ("ar" to "الأرجنتين"),
-                    "MXN" to ("mx" to "المكسيك"),
-                    "CLP" to ("cl" to "تشيلي"),
-                    "PEN" to ("pe" to "بيرو"),
-                    "THB" to ("th" to "تايلاند"),
-                    "IDR" to ("id" to "إندونيسيا"),
-                    "PHP" to ("ph" to "الفلبين"),
-                    "VND" to ("vn" to "فيتنام"),
-                    "KZT" to ("kz" to "كازاخستان"),
-                    "GEL" to ("ge" to "جورجيا"),
-                    "AZN" to ("az" to "أذربيجان"),
-                    "AMD" to ("am" to "أرمينيا"),
-                    "ALL" to ("al" to "ألبانيا"),
-                    "RSD" to ("rs" to "صربيا"),
-                    "BAM" to ("ba" to "البوسنة والهرسك"),
-                    "ETB" to ("et" to "إثيوبيا"),
-                    "KES" to ("ke" to "كينيا"),
-                    "NGN" to ("ng" to "نيجيريا"),
-                    "GHS" to ("gh" to "غانا"),
-                    "TWD" to ("tw" to "تايوان"),
-                    "UYU" to ("uy" to "أوروغواي"),
-                    "BOB" to ("bo" to "بوليفيا"),
-                    "CRC" to ("cr" to "كوستاريكا"),
-                    "JMD" to ("jm" to "جامايكا"),
-                    "LKR" to ("lk" to "سريلانكا"),
-                    "BDT" to ("bd" to "بنغلادش"),
-                    "NPR" to ("np" to "نيبال"),
-                    "MUR" to ("mu" to "موريشيوس"),
-                    "XOF" to ("un" to "غرب أفريقيا"),
-                    "XAF" to ("cm" to "الكاميرون ومجموعة وسط أفريقيا"),
-                    "USD" to ("us" to "الولايات المتحدة"),
-                    "EUR" to ("eu" to "الاتحاد الأوروبي"),
-                    "XCD" to ("ag" to "دول شرق الكاريبي"),
-                    "XPF" to ("pf" to "فرنك المحيط الهادئ"),
-                    "BWP" to ("bw" to "بوتسوانا"),
-                    "MZN" to ("mz" to "موزمبيق"),
-                    "ZMW" to ("zm" to "زامبيا"),
-                    "UGX" to ("ug" to "أوغندا"),
-                    "TZS" to ("tz" to "تنزانيا"),
-                    "RWF" to ("rw" to "رواندا"),
-                    "BIF" to ("bi" to "بوروندي"),
-                    "CDF" to ("cd" to "الكونغو الديمقراطية"),
-                    "AOA" to ("ao" to "أنغولا"),
-                    "NAD" to ("na" to "ناميبيا"),
-                    "MGA" to ("mg" to "مدغشقر"),
-                    "MWK" to ("mw" to "ملاوي"),
-                    "SLL" to ("sl" to "سيراليون"),
-                    "LRD" to ("lr" to "ليبيريا"),
-                    "GMD" to ("gm" to "غامبيا"),
-                    "GNF" to ("gn" to "غينيا"),
-                    "MRU" to ("mr" to "موريتانيا"),
-                    "DJF" to ("dj" to "جيبوتي"),
-                    "SOS" to ("so" to "الصومال"),
-                    "SDG" to ("sd" to "السودان"),
-                    "SSP" to ("ss" to "جنوب السودان"),
-                    "YER" to ("ye" to "اليمن"),
-                    "KPW" to ("kp" to "كوريا الشمالية"),
-                    "MNT" to ("mn" to "منغوليا"),
-                    "LAK" to ("la" to "لاوس"),
-                    "KHR" to ("kh" to "كمبوديا"),
-                    "MMK" to ("mm" to "ميانمار"),
-                    "BND" to ("bn" to "بروناي"),
-                    "FJD" to ("fj" to "فيجي"),
-                    "PGK" to ("pg" to "بابوا غينيا الجديدة"),
-                    "WST" to ("ws" to "ساموا"),
-                    "TOP" to ("to" to "تونغا"),
-                    "VUV" to ("vu" to "فانواتو"),
-                    "SBD" to ("sb" to "جزر سليمان"),
-                    "KGS" to ("kg" to "قيرغيزستان"),
-                    "UZS" to ("uz" to "أوزبكستان"),
-                    "TJS" to ("tj" to "طاجيكستان"),
-                    "TMT" to ("tm" to "تركمانستان"),
-                    "MDL" to ("md" to "مولدوفا"),
-                    "BYN" to ("by" to "بيلاروس"),
-                    "GIP" to ("gi" to "جبل طارق"),
-                    "JEP" to ("je" to "جيرزي"),
-                    "GGP" to ("gg" to "غيرنزي"),
-                    "IMP" to ("im" to "جزيرة مان"),
-                    "BZD" to ("bz" to "بليز"),
-                    "BSD" to ("bs" to "جزر البهاما"),
-                    "BBD" to ("bb" to "بربادوس"),
-                    "JOD" to ("jo" to "الأردن"),
-                    "DOP" to ("do" to "جمهورية الدومينيكان"),
-                    "HTG" to ("ht" to "هايتي"),
-                    "GTQ" to ("gt" to "غواتيمالا"),
-                    "HNL" to ("hn" to "هندوراس"),
-                    "NIO" to ("ni" to "نيكاراغوا"),
-                    "PAB" to ("pa" to "بنما"),
-                    "PYG" to ("py" to "باراغواي"),
-                    "VES" to ("ve" to "فنزويلا"),
-                    "GYD" to ("gy" to "غيانا"),
-                    "SRD" to ("sr" to "سورينام"),
-                    "TTD" to ("tt" to "ترينيداد وتوباغو"),
-                    "XOF" to ("sn" to "السنغال ودول غرب أفريقيا")
-                )
-                val fresh = mutableListOf<CurrencyMarketRow>()
-                val rowPattern = Regex("(?is)<tr[^>]*>(.*?)</tr>")
-                val cellPattern = Regex("(?is)<td[^>]*>(.*?)</td>")
-                val decimalPattern = Regex("([0-9][0-9,]*\\.[0-9]+)")
-                val changePattern = Regex("([▲▼]?\\s*[+-]?\\s*[0-9]+(?:\\.[0-9]+)?)\\s*%", RegexOption.IGNORE_CASE)
-                for (match in rowPattern.findAll(body)) {
-                    val htmlRow = match.groupValues[1]
-                    val sourceCode = Regex("(?i)/currency/([a-z]{3})").find(htmlRow)?.groupValues?.get(1)?.uppercase() ?: continue
-                    val code = mapOf("SAU" to "SAR", "UAE" to "AED", "TUR" to "TRY", "USA" to "USD", "UK" to "GBP").getOrDefault(sourceCode, sourceCode)
-                    val cells = cellPattern.findAll(htmlRow).map { cell ->
-                        Html.fromHtml(cell.groupValues[1], Html.FROM_HTML_MODE_LEGACY).toString()
-                            .replace('\u00A0', ' ').replace(Regex("\\s+"), " ").trim()
-                    }.toList()
-                    if (cells.size < 4) continue
-                    val buyCell = cells[1]
-                    val sellCell = cells[2]
-                    val buy = decimalPattern.find(buyCell)?.groupValues?.get(1)?.replace(",", "")?.toDoubleOrNull()
-                    val sell = decimalPattern.find(sellCell)?.groupValues?.get(1)?.replace(",", "")?.toDoubleOrNull()
-                    if (buy == null || sell == null) continue
-                    val changeCell = cells.firstOrNull { it.contains("%") }.orEmpty()
-                    val rawChange = changePattern.find(changeCell)?.groupValues?.get(1).orEmpty()
-                    val changeNumber = rawChange.replace("▲", "").replace("▼", "").replace("+", "").replace(" ", "").toDoubleOrNull()
-                    val change = changeNumber?.let { (if (it > 0) "+" else "") + "%.2f%%".format(java.util.Locale.US, it) } ?: "0.00%"
-                    // اقرأ العلم واسم الدولة من عناصر الصف نفسها في موقع SP-Today.
-                    val imageTag = Regex("(?is)<img\\b[^>]*>").find(htmlRow)?.value.orEmpty()
-                    fun imageAttribute(attribute: String): String? =
-                        Regex("(?is)\\b" + Regex.escape(attribute) + "\\s*=\\s*[\"']([^\"']+)[\"']")
-                            .find(imageTag)?.groupValues?.get(1)
-                    val sourceImage = imageAttribute("src") ?: imageAttribute("data-src")
-                    val sourceFlag = sourceImage?.let { image ->
-                        when {
-                            image.startsWith("https://") || image.startsWith("http://") -> image
-                            image.startsWith("//") -> "https:$image"
-                            image.startsWith("/") -> "https://sp-today.com$image"
-                            else -> "https://sp-today.com/$image"
-                        }
-                    }
-                    val arabicCountry = sequenceOf(imageAttribute("alt"), imageAttribute("title"))
-                        .filterNotNull()
-                        .firstOrNull { value -> value.any { it.code in 0x0600..0x06FF } }
-                    val fallbackInfo = names[code] ?: ("un" to "دولة غير محددة")
-                    val flagValue = sourceFlag ?: fallbackInfo.first
-                    val countryValue = arabicCountry ?: fallbackInfo.second
-                    fresh.add(CurrencyMarketRow(code, flagValue, countryValue, change,
-                        "%.2f".format(java.util.Locale.US, buy), "%.2f".format(java.util.Locale.US, sell), "", ""))
-                }
-                if (fresh.isEmpty()) throw IllegalStateException("لم نتمكن من قراءة جدول العملات من المصدر")
+                val fresh = fetchSpTodayCurrencies()
                 val savedOrder = prefs.getString("currency_market_order", "").orEmpty().split("|").filter { it.isNotBlank() }
                 rows = fresh.sortedBy { row ->
                     val position = savedOrder.indexOf(row.code)
@@ -680,7 +652,11 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                AsyncImage(model = if (row.flag.startsWith("http")) row.flag else "https://flagcdn.com/w80/${row.flag.lowercase(java.util.Locale.ROOT)}.png", contentDescription = row.country, contentScale = ContentScale.Crop, modifier = Modifier.size(width = 36.dp, height = 24.dp))
+                                if (row.flag.isNotBlank()) {
+                                    AsyncImage(model = "https://flagcdn.com/w80/${row.flag.lowercase(java.util.Locale.ROOT)}.png", contentDescription = row.country, contentScale = ContentScale.Crop, modifier = Modifier.size(width = 36.dp, height = 24.dp))
+                                } else {
+                                    Text("💱", fontSize = 20.sp)
+                                }
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(row.country, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
