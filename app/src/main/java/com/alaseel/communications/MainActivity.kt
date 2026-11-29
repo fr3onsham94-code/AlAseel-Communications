@@ -513,7 +513,14 @@ private suspend fun fetchSpTodayCurrencies(): List<CurrencyMarketRow> = withCont
             val sell = price(cells[2]) ?: continue
             val changeText = cells.firstOrNull { it.contains("%") }.orEmpty()
             val rawChange = changePattern.find(changeText)?.groupValues?.get(1).orEmpty()
-            val changeValue = rawChange.replace("▲", "").replace("▼", "").replace("+", "").replace(" ", "").toDoubleOrNull()
+            val parsedChange = rawChange.replace("▲", "").replace("▼", "").replace("+", "").replace(" ", "").toDoubleOrNull()
+            val changeValue = parsedChange?.let { value ->
+                when {
+                    rawChange.contains("-") || rawChange.contains("▼") -> -kotlin.math.abs(value)
+                    rawChange.contains("▲") -> kotlin.math.abs(value)
+                    else -> value
+                }
+            }
             val change = changeValue?.let { (if (it > 0) "+" else "") + "%.2f%%".format(java.util.Locale.US, it) } ?: "0.00%"
             val meta = currencyNames[code]
             val country = meta?.second ?: label.replace(Regex("(?i)\\b$code\\b"), "").trim().ifBlank { code }
