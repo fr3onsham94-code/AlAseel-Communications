@@ -1166,6 +1166,7 @@ private fun AdminPage(isAdmin: Boolean, backgroundOpacity: Float, onBackgroundOp
         OutlinedTextField(user, { user = it.trim() }, label = { Text("البريد الإلكتروني للمدير") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         OutlinedTextField(pass, { pass = it }, label = { Text("كلمة المرور") }, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), singleLine = true)
         GoldButton("تسجيل الدخول الآمن", { if (user.isNotBlank() && pass.isNotBlank()) onLogin(user, pass) })
+        Text(publishMessage, color = MutedText, fontSize = 12.sp)
         Text("الدخول محمي عبر Supabase Auth، ولا تُحفظ كلمة المرور داخل التطبيق.", color = MutedText, fontSize = 11.sp)
         }
         return
