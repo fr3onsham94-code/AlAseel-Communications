@@ -709,6 +709,7 @@ private fun RepairPage(repairs: List<Repair>, onAdd: (String, String, String, St
 @Composable
 private fun AdminPage(isAdmin: Boolean, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, onLogin: (String, String) -> Unit, products: List<Product>, repairs: List<Repair>, exchange: String, onExchange: (String) -> Unit, onAddProduct: (String, Double, Double) -> Unit, onStatus: (String, String) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit) {
     if (!isAdmin) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         var user by rememberSaveable { mutableStateOf("اسلام") }
         var pass by rememberSaveable { mutableStateOf("") }
         Text("دخول المدير", color = DeepGreen, fontSize = 23.sp, fontWeight = FontWeight.Bold)
@@ -716,8 +717,10 @@ private fun AdminPage(isAdmin: Boolean, backgroundOpacity: Float, onBackgroundOp
         OutlinedTextField(pass, { pass = it }, label = { Text("كلمة المرور (أول دخول ينشئها المدير)") }, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
         GoldButton("دخول / إعداد كلمة المرور", { if (pass.isNotBlank()) onLogin(user, pass) })
         Text("احفظ كلمة المرور ولا تشاركها. هذه الحماية محلية على هذا الجهاز فقط.", color = MutedText, fontSize = 11.sp)
+        }
         return
     }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
     var name by rememberSaveable { mutableStateOf("") }
     var buy by rememberSaveable { mutableStateOf("") }
     var margin by rememberSaveable { mutableStateOf("20") }
@@ -787,6 +790,7 @@ private fun AdminPage(isAdmin: Boolean, backgroundOpacity: Float, onBackgroundOp
         }
     }
     GoldButton("تسجيل الخروج", onLogout)
+    }
 }
 
 @Composable
