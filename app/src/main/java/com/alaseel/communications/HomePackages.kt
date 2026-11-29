@@ -92,7 +92,8 @@ internal fun HomePackagesGrid(
     onOpen: (HomePackage) -> Unit,
     titleFontSize: Float = 15f, descriptionFontSize: Float = 11f,
     rectangleHeight: Float = 112f, rectangleImageSize: Float = 88f,
-    rectangleTitleFontSize: Float = 17f, rectangleDescriptionFontSize: Float = 12f
+    rectangleTitleFontSize: Float = 17f, rectangleDescriptionFontSize: Float = 12f,
+    rectangleShowImage: Boolean = true, rectangleTitleAlign: String = "وسط", rectangleDescriptionAlign: String = "وسط", rectangleClickable: Boolean = true
 ) {
     val visible = packages.filter { it.enabled && it.parentId == parentId }
     if (visible.isEmpty()) {
@@ -107,26 +108,31 @@ internal fun HomePackagesGrid(
             }
         }
         visible.filter { it.aspect == "rectangle" }.forEach { item ->
-            HomePackageCard(item, onClick = { onOpen(item) }, rectangleHeight = rectangleHeight, rectangleImageSize = rectangleImageSize, titleSize = rectangleTitleFontSize, descriptionSize = rectangleDescriptionFontSize)
+            HomePackageCard(item, onClick = { onOpen(item) }, rectangleHeight = rectangleHeight, rectangleImageSize = rectangleImageSize, titleSize = rectangleTitleFontSize, descriptionSize = rectangleDescriptionFontSize, showRectangleImage = rectangleShowImage, titleAlign = rectangleTitleAlign, descriptionAlign = rectangleDescriptionAlign, clickable = rectangleClickable)
         }
     }
 }
 
 @Composable
-private fun HomePackageCard(item: HomePackage, onClick: () -> Unit, titleSize: Float = 15f, descriptionSize: Float = 11f, rectangleHeight: Float = 112f, rectangleImageSize: Float = 88f) {
+private fun HomePackageCard(item: HomePackage, onClick: () -> Unit, titleSize: Float = 15f, descriptionSize: Float = 11f, rectangleHeight: Float = 112f, rectangleImageSize: Float = 88f, showRectangleImage: Boolean = true, titleAlign: String = "وسط", descriptionAlign: String = "وسط", clickable: Boolean = true) {
     val rectangle = item.aspect == "rectangle"
     val ratio = when (item.aspect) { "square" -> 1f; "landscape" -> 1.55f; else -> 0.8f }
-    Card(modifier = Modifier.fillMaxWidth().then(if (rectangle) Modifier.height(rectangleHeight.dp) else Modifier).clickable(onClick = onClick), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(3.dp)) {
+    Card(modifier = Modifier.fillMaxWidth().then(if (rectangle) Modifier.height(rectangleHeight.dp) else Modifier).then(if (!rectangle || clickable) Modifier.clickable(onClick = onClick) else Modifier), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(3.dp)) {
         if (rectangle) {
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.width(rectangleImageSize.dp).fillMaxHeight().background(Color(0xFF0B3B36)), contentAlignment = Alignment.Center) {
-                    if (item.imageUrl.startsWith("https://")) AsyncImage(model = item.imageUrl, contentDescription = item.title, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                    else Text("✦", color = Color(0xFFD8BD7A), fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                if (showRectangleImage) {
+                    Box(Modifier.width(rectangleImageSize.dp).fillMaxHeight().background(Color(0xFF0B3B36)), contentAlignment = Alignment.Center) {
+                        if (item.imageUrl.startsWith("https://")) AsyncImage(model = item.imageUrl, contentDescription = item.title, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                        else Text("✦", color = Color(0xFFD8BD7A), fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
-                Column(Modifier.weight(1f).fillMaxHeight().padding(8.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(item.title, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = titleSize.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    if (item.price.isNotBlank()) Text(item.price, color = Color(0xFF9A742B), fontSize = descriptionSize.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                    if (item.description.isNotBlank()) Text(item.description, color = Color(0xFF68736C), fontSize = descriptionSize.sp, maxLines = 3, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                val titleTextAlign = when (titleAlign) { "يمين" -> androidx.compose.ui.text.style.TextAlign.End; "يسار" -> androidx.compose.ui.text.style.TextAlign.Start; else -> androidx.compose.ui.text.style.TextAlign.Center }
+                val descriptionTextAlign = when (descriptionAlign) { "يمين" -> androidx.compose.ui.text.style.TextAlign.End; "يسار" -> androidx.compose.ui.text.style.TextAlign.Start; else -> androidx.compose.ui.text.style.TextAlign.Center }
+                val titleHorizontal = when (titleAlign) { "يمين" -> Alignment.End; "يسار" -> Alignment.Start; else -> Alignment.CenterHorizontally }
+                Column(Modifier.weight(1f).fillMaxHeight().padding(8.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = titleHorizontal) {
+                    Text(item.title, modifier = Modifier.fillMaxWidth(), color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = titleSize.sp, maxLines = 3, textAlign = titleTextAlign)
+                    if (item.price.isNotBlank()) Text(item.price, modifier = Modifier.fillMaxWidth(), color = Color(0xFF9A742B), fontSize = descriptionSize.sp, fontWeight = FontWeight.Bold, maxLines = 1, textAlign = descriptionTextAlign)
+                    if (item.description.isNotBlank()) Text(item.description, modifier = Modifier.fillMaxWidth(), color = Color(0xFF68736C), fontSize = descriptionSize.sp, maxLines = 5, textAlign = descriptionTextAlign)
                 }
             }
         } else {
@@ -156,7 +162,8 @@ internal fun HomePackagesAdminSection(
     rectangleHeight: Float = 112f, onRectangleHeight: (Float) -> Unit = {},
     rectangleImageSize: Float = 88f, onRectangleImageSize: (Float) -> Unit = {},
     rectangleTitleFontSize: Float = 17f, onRectangleTitleFontSize: (Float) -> Unit = {},
-    rectangleDescriptionFontSize: Float = 12f, onRectangleDescriptionFontSize: (Float) -> Unit = {}
+    rectangleDescriptionFontSize: Float = 12f, onRectangleDescriptionFontSize: (Float) -> Unit = {},
+    rectangleShowImage: Boolean = true, onRectangleShowImage: (Boolean) -> Unit = {}, rectangleTitleAlign: String = "وسط", onRectangleTitleAlign: (String) -> Unit = {}, rectangleDescriptionAlign: String = "وسط", onRectangleDescriptionAlign: (String) -> Unit = {}, rectangleClickable: Boolean = true, onRectangleClickable: (Boolean) -> Unit = {}
 ) {
     var selectedId by remember { mutableStateOf("") }
     var title by remember { mutableStateOf("") }
@@ -226,7 +233,13 @@ internal fun HomePackagesAdminSection(
                 }
                 "المستطيل" -> {
                     Text("ارتفاع المستطيل: ${rectangleHeight.toInt()} dp")
-                    Slider(value = rectangleHeight, onValueChange = onRectangleHeight, valueRange = 80f..220f)
+                    Slider(value = rectangleHeight, onValueChange = onRectangleHeight, valueRange = 80f..500f)
+                    Row(verticalAlignment = Alignment.CenterVertically) { Text("إظهار الصورة", modifier = Modifier.weight(1f)); Switch(checked = rectangleShowImage, onCheckedChange = onRectangleShowImage) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Text("فتح البطاقة عند الضغط", modifier = Modifier.weight(1f)); Switch(checked = rectangleClickable, onCheckedChange = onRectangleClickable) }
+                    Text("موضع اسم الباقة")
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("يمين", "وسط", "يسار").forEach { v -> FilterChip(selected = rectangleTitleAlign == v, onClick = { onRectangleTitleAlign(v) }, label = { Text(v) }) } }
+                    Text("موضع الوصف")
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("يمين", "وسط", "يسار").forEach { v -> FilterChip(selected = rectangleDescriptionAlign == v, onClick = { onRectangleDescriptionAlign(v) }, label = { Text(v) }) } }
                     Text("حجم الصورة: ${rectangleImageSize.toInt()} dp")
                     Slider(value = rectangleImageSize, onValueChange = onRectangleImageSize, valueRange = 55f..180f)
                     Text("حجم اسم الباقة: ${rectangleTitleFontSize.toInt()} sp")
