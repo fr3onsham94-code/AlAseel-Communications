@@ -1,6 +1,8 @@
 package com.alaseel.communications
 
 import android.os.Bundle
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -266,14 +268,14 @@ private fun ExchangePage() {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("البورصة", color = Gold, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("العملات", "الذهب", "البترول").forEach { item ->
+            listOf("العملات", "الذهب", "طاقة").forEach { item ->
                 FilterChip(selected = section == item, onClick = { section = item }, label = { Text(item) }, modifier = Modifier.weight(1f))
             }
         }
         when (section) {
             "العملات" -> CurrencyMarketList()
             "الذهب" -> GoldMarketList()
-            else -> MarketInfoCard("أسعار البترول", "لم أجد في واجهة LiraScope العامة نقطة بيانات موثقة للبترول، لذلك لن أعرض أرقاماً غير مؤكدة.")
+            else -> EnergyPage()
         }
     }
 }
@@ -341,6 +343,24 @@ private fun GoldMarketList() {
         } catch (_: Exception) { content = "تعذر تحميل أسعار الذهب حالياً" }
     }
     MarketInfoCard("أسعار الذهب", content)
+}
+
+@Composable
+private fun EnergyPage() {
+    AndroidView(
+        modifier = Modifier.fillMaxSize(),
+        factory = { context ->
+            WebView(context).apply {
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                webViewClient = WebViewClient()
+                loadUrl("https://sp-today.com/energy")
+            }
+        },
+        update = { view ->
+            if (view.url != "https://sp-today.com/energy") view.loadUrl("https://sp-today.com/energy")
+        }
+    )
 }
 
 @Composable
