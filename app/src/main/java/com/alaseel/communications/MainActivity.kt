@@ -622,8 +622,12 @@ private suspend fun fetchSpTodayCurrencies(): List<CurrencyMarketRow> = withCont
                 ?.replace(",", "")?.toDoubleOrNull()
             val buy = price(cells[1]) ?: continue
             val sell = price(cells[2]) ?: continue
-            val changeText = cells.firstOrNull { it.contains("%") }
-                ?: Html.fromHtml(htmlRow, Html.FROM_HTML_MODE_LEGACY).toString()
+            // SP-Today may place the percentage in a nested element or outside
+            // the plain cell text. Search the decoded row first, then the cells.
+            val decodedRow = Html.fromHtml(htmlRow, Html.FROM_HTML_MODE_LEGACY).toString()
+                .replace('\\u00A0', ' ').replace(Regex("\\s+"), " ")
+            val changeText = decodedRow.takeIf { it.contains("%") }
+                ?: cells.firstOrNull { it.contains("%") }.orEmpty()
             val changeMatch = changePattern.find(changeText)
             val rawChange = changeMatch?.let { it.groupValues[1] + it.groupValues[2] }.orEmpty()
             val parsedChange = rawChange.replace("▲", "").replace("▼", "").replace("+", "").replace(" ", "").toDoubleOrNull()
@@ -785,13 +789,42 @@ private fun CurrencyMarketList(cardBorderWidth: Float, currencyCardHeight: Float
                                 } else {
                                     Text("💱", fontSize = (20f * compactScale).sp)
                                 }
-                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(row.country, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = (if (currencyCardHeight <= 38f) 11f else 14f * compactScale).sp, maxLines = 1)
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Text(row.code, color = Color(0xFF0B3B36), fontWeight = FontWeight.ExtraBold, fontSize = (if (currencyCardHeight <= 38f) 9f else 12f * compactScale).sp, maxLines = 1)
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(0.dp)
+                                ) {
+                                    Text(
+                                        row.country,
+                                        color = Color(0xFF0B3B36),
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = (if (currencyCardHeight <= 38f) 10f else 13f * compactScale).sp,
+                                        maxLines = 1
+                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Text(
+                                            row.code,
+                                            color = Color(0xFF0B3B36),
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontSize = (if (currencyCardHeight <= 38f) 9f else 11f * compactScale).sp,
+                                            maxLines = 1
+                                        )
                                         val changeValue = row.change.replace("%", "").replace("+", "").toDoubleOrNull()
-                                        Text(row.change, color = when { changeValue == null -> Color(0xFF68736C); changeValue >= 0 -> Color(0xFF23834E); else -> Color(0xFFB33B35) }, fontWeight = FontWeight.Bold, fontSize = (if (currencyCardHeight <= 38f) 9f else 12f * compactScale).sp, maxLines = 1)
-                                        if (changeValue != null) Text(if (changeValue >= 0) "▲" else "▼", color = if (changeValue >= 0) Color(0xFF23834E) else Color(0xFFB33B35), fontSize = (if (currencyCardHeight <= 38f) 8f else 10f * compactScale).sp)
+                                        Text(
+                                            row.change,
+                                            color = when { changeValue == null -> Color(0xFF68736C); changeValue >= 0 -> Color(0xFF23834E); else -> Color(0xFFB33B35) },
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = (if (currencyCardHeight <= 38f) 9f else 11f * compactScale).sp,
+                                            maxLines = 1
+                                        )
+                                        if (changeValue != null) Text(
+                                            if (changeValue >= 0) "▲" else "▼",
+                                            color = if (changeValue >= 0) Color(0xFF23834E) else Color(0xFFB33B35),
+                                            fontSize = (if (currencyCardHeight <= 38f) 8f else 9f * compactScale).sp
+                                        )
                                     }
                                 }
                             }
