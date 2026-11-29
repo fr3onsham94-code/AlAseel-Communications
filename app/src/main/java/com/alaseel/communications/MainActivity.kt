@@ -471,9 +471,17 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
         if (rows.isEmpty()) {
             EmptyMessage(if (failed) "تعذر تحميل الأسعار حالياً" else "جاري تحميل الأسعار...")
         } else {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("اسم العملة", modifier = Modifier.weight(1f), color = Color(0xFF0B3B36), fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                Text("شراء", modifier = Modifier.width(70.dp), color = Color(0xFF0B3B36), fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Start)
+                Text("مبيع", modifier = Modifier.width(70.dp), color = Color(0xFF0B3B36), fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Start)
+            }
             LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(9.dp),
                 contentPadding = PaddingValues(bottom = 12.dp)
             ) {
@@ -552,14 +560,16 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
                                     }
                                 }
                             }
-                            Column(horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                if (currencyAge != "قديمة") {
-                                    Text("شراء  " + row.buy, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                    Text("مبيع  " + row.sell, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.width(70.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    if (currencyAge != "قديمة") Text(row.buy, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    if (currencyAge == "قديمة") Text(row.buyOld, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    if (currencyAge == "كلاهما") Text(row.buyOld, color = Color(0xFF68736C), fontWeight = FontWeight.Bold, fontSize = 11.sp)
                                 }
-                                if (currencyAge != "جديدة") {
-                                    Text("شراء قديمة  " + row.buyOld, color = Color(0xFF68736C), fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                                    Text("مبيع قديمة  " + row.sellOld, color = Color(0xFF68736C), fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                Column(Modifier.width(70.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    if (currencyAge != "قديمة") Text(row.sell, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    if (currencyAge == "قديمة") Text(row.sellOld, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    if (currencyAge == "كلاهما") Text(row.sellOld, color = Color(0xFF68736C), fontWeight = FontWeight.Bold, fontSize = 11.sp)
                                 }
                             }
                         }
