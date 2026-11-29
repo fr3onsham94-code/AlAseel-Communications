@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -121,7 +122,7 @@ private fun AlAseelApp() {
                             tickerDirection = tickerDirection,
                             onTickerDirection = { tickerDirection = it; prefs.edit().putString("ticker_direction", it).apply() },
                             tickerCurrencies = tickerCurrencies,
-                            onToggleCurrency = { code -> tickerCurrencies = if (code in tickerCurrencies) tickerCurrencies - code else tickerCurrencies + code; prefs.edit().putStringSet("ticker_currencies", tickerCurrencies).apply() },
+                            onToggleCurrency = { code -> if (code !in tickerCurrencies || tickerCurrencies.size > 1) { tickerCurrencies = if (code in tickerCurrencies) tickerCurrencies - code else tickerCurrencies + code; prefs.edit().putStringSet("ticker_currencies", tickerCurrencies).apply() } },
                             onAddCurrency = { code -> tickerCurrencies = tickerCurrencies + code.uppercase(); prefs.edit().putStringSet("ticker_currencies", tickerCurrencies).apply() },
                             onLogin = { user, pass ->
                                 val saved = prefs.getString("admin_password", null)
@@ -659,7 +660,7 @@ private fun ProductsPage(products: List<Product>, rate: Double, currency: String
         items(products) { p ->
             Card(colors = CardDefaults.cardColors(containerColor = CardWhite), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp)) {
-                    Text(p.name, color = Gold, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Text(p.name, color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     if (currency != "ليرة") Text("$" + "%.2f".format(p.sellUsd), color = Cream)
                     if (currency != "دولار") Text("%.0f ل.س".format(p.sellSyp), color = Cream)
                 }
@@ -680,7 +681,7 @@ private fun RepairPage(repairs: List<Repair>, onAdd: (String, String, String, St
     OutlinedTextField(device, { device = it }, label = { Text("نوع الجهاز") }, modifier = Modifier.fillMaxWidth())
     OutlinedTextField(issue, { issue = it }, label = { Text("العطل أو المشكلة") }, modifier = Modifier.fillMaxWidth())
     GoldButton("إرسال طلب الصيانة", { if (customer.isNotBlank() && device.isNotBlank() && issue.isNotBlank()) { onAdd(customer, phone, device, issue); customer = ""; phone = ""; device = ""; issue = "" } })
-    Text("متابعة طلبات الصيانة", color = Gold, fontWeight = FontWeight.Bold)
+    Text("متابعة طلبات الصيانة", color = DeepGreen, fontWeight = FontWeight.Bold)
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(repairs) { r ->
             Card(colors = CardDefaults.cardColors(containerColor = CardWhite)) {
@@ -710,7 +711,7 @@ private fun AdminPage(isAdmin: Boolean, onLogin: (String, String) -> Unit, produ
     var buy by rememberSaveable { mutableStateOf("") }
     var margin by rememberSaveable { mutableStateOf("20") }
     Text("لوحة الإدارة", color = DeepGreen, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-    Text("التحكم بشريط العملات", color = Gold, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+    Text("التحكم بشريط العملات", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
     Text("سرعة الشريط: ${tickerDuration.toInt()} ثانية للدورة (الأقل أسرع)", color = Cream)
     Slider(value = tickerDuration, onValueChange = onTickerDuration, valueRange = 8f..40f)
     Text("ارتفاع الشريط: ${tickerHeight.toInt()} dp", color = Cream)
@@ -725,10 +726,9 @@ private fun AdminPage(isAdmin: Boolean, onLogin: (String, String) -> Unit, produ
     }
     Text("العملات الظاهرة في الشريط", color = DeepGreen, fontWeight = FontWeight.Bold)
     val availableCurrencies = listOf("USD" to "🇺🇸 الدولار", "EUR" to "🇪🇺 اليورو", "TRY" to "🇹🇷 التركي", "SAR" to "🇸🇦 السعودي", "AED" to "🇦🇪 الإماراتي", "GBP" to "🇬🇧 الإسترليني", "JOD" to "🇯🇴 الأردني", "KWD" to "🇰🇼 الكويتي", "EGP" to "🇪🇬 المصري", "QAR" to "🇶🇦 القطري", "CHF" to "🇨🇭 السويسري", "CAD" to "🇨🇦 الكندي", "AUD" to "🇦🇺 الأسترالي")
-    availableCurrencies.forEach { item ->
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(checked = item.first in tickerCurrencies, onCheckedChange = { onToggleCurrency(item.first) })
-            Text(item.second, color = DeepGreen)
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        items(availableCurrencies) { item ->
+            FilterChip(selected = item.first in tickerCurrencies, onClick = { onToggleCurrency(item.first) }, label = { Text(item.second) })
         }
     }
     var extraCurrency by rememberSaveable { mutableStateOf("") }
