@@ -359,7 +359,6 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
     val currentRows by rememberUpdatedState(rows)
     var failed by remember { mutableStateOf(false) }
     var lastUpdated by remember { mutableStateOf("لم يتم التحديث بعد") }
-    var currencyAge by rememberSaveable { mutableStateOf(prefs.getString("currency_age", "جديدة") ?: "جديدة") }
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -409,11 +408,11 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
                 val rowPattern = Regex("(?is)<tr[^>]*>(.*?)</tr>")
                 val cellPattern = Regex("(?is)<td[^>]*>(.*?)</td>")
                 val decimalPattern = Regex("([0-9][0-9,]*\\.[0-9]+)")
-                val oldPricePattern = Regex("([0-9][0-9,]*)\\s*قديمة", RegexOption.IGNORE_CASE)
                 val changePattern = Regex("([▲▼]?\\s*[+-]?\\s*[0-9]+(?:\\.[0-9]+)?)\\s*%", RegexOption.IGNORE_CASE)
                 for (match in rowPattern.findAll(body)) {
                     val htmlRow = match.groupValues[1]
-                    val code = Regex("(?i)/currency/([a-z]{3})").find(htmlRow)?.groupValues?.get(1)?.uppercase() ?: continue
+                    val sourceCode = Regex("(?i)/currency/([a-z]{3})").find(htmlRow)?.groupValues?.get(1)?.uppercase() ?: continue
+                    val code = mapOf("SAU" to "SAR", "UAE" to "AED", "TUR" to "TRY", "USA" to "USD", "UK" to "GBP").getOrDefault(sourceCode, sourceCode)
                     val cells = cellPattern.findAll(htmlRow).map { cell ->
                         Html.fromHtml(cell.groupValues[1], Html.FROM_HTML_MODE_LEGACY).toString()
                             .replace('\u00A0', ' ').replace(Regex("\\s+"), " ").trim()
@@ -423,17 +422,14 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
                     val sellCell = cells[2]
                     val buy = decimalPattern.find(buyCell)?.groupValues?.get(1)?.replace(",", "")?.toDoubleOrNull()
                     val sell = decimalPattern.find(sellCell)?.groupValues?.get(1)?.replace(",", "")?.toDoubleOrNull()
-                    val oldBuy = oldPricePattern.find(buyCell)?.groupValues?.get(1)?.replace(",", "")?.toLongOrNull()
-                    val oldSell = oldPricePattern.find(sellCell)?.groupValues?.get(1)?.replace(",", "")?.toLongOrNull()
-                    if (buy == null || sell == null || oldBuy == null || oldSell == null) continue
+                    if (buy == null || sell == null) continue
                     val changeCell = cells.firstOrNull { it.contains("%") }.orEmpty()
                     val rawChange = changePattern.find(changeCell)?.groupValues?.get(1).orEmpty()
                     val changeNumber = rawChange.replace("▲", "").replace("▼", "").replace("+", "").replace(" ", "").toDoubleOrNull()
                     val change = changeNumber?.let { (if (it > 0) "+" else "") + "%.2f%%".format(java.util.Locale.US, it) } ?: "0.00%"
                     val info = names[code] ?: ("🏳️" to code)
                     fresh.add(CurrencyMarketRow(code, info.first, info.second, change,
-                        "%.2f".format(java.util.Locale.US, buy), "%.2f".format(java.util.Locale.US, sell),
-                        "%,d".format(java.util.Locale.US, oldBuy), "%,d".format(java.util.Locale.US, oldSell)))
+                        "%.2f".format(java.util.Locale.US, buy), "%.2f".format(java.util.Locale.US, sell), "", ""))
                 }
                 if (fresh.isEmpty()) throw IllegalStateException("لم نتمكن من قراءة جدول العملات من المصدر")
                 val savedOrder = prefs.getString("currency_market_order", "").orEmpty().split("|").filter { it.isNotBlank() }
@@ -465,11 +461,6 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
             fontWeight = FontWeight.Bold,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp)
         )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("جديدة", "قديمة", "كلاهما").forEach { option ->
-                FilterChip(selected = currencyAge == option, onClick = { currencyAge = option; prefs.edit().putString("currency_age", option).apply() }, label = { Text(option) }, modifier = Modifier.weight(1f))
-            }
-        }
         if (rows.isEmpty()) {
             EmptyMessage(if (failed) "تعذر تحميل الأسعار حالياً" else "جاري تحميل الأسعار...")
         } else {
@@ -564,14 +555,10 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.width(70.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    if (currencyAge != "قديمة") Text(row.buy, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                    if (currencyAge == "قديمة") Text(row.buyOld, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                    if (currencyAge == "كلاهما") Text(row.buyOld, color = Color(0xFF68736C), fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                    Text(row.buy, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                 }
                                 Column(Modifier.width(70.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    if (currencyAge != "قديمة") Text(row.sell, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                    if (currencyAge == "قديمة") Text(row.sellOld, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                    if (currencyAge == "كلاهما") Text(row.sellOld, color = Color(0xFF68736C), fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                    Text(row.sell, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                 }
                             }
                         }
@@ -579,234 +566,39 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
                 }
             }
         }
-    }
-}
-
-private data class PreciousMetalRate(
-    val title: String,
-    val buySyp: String,
-    val sellSyp: String,
-    val buyUsd: String,
-    val sellUsd: String,
-    val change: String
-)
-
-private fun jsonValue(obj: JSONObject, vararg keys: String): String {
-    for (key in keys) {
-        if (obj.has(key) && !obj.isNull(key)) {
-            val value = obj.opt(key)
-            if (value is JSONObject || value is org.json.JSONArray) continue
-            val text = value.toString().trim()
-            if (text.isNotEmpty() && text != "null") return text
-        }
-    }
-    return ""
-}
-
-private fun collectPreciousRates(value: Any?, out: MutableList<PreciousMetalRate>) {
-    when (value) {
-        is JSONObject -> {
-            val title = jsonValue(value, "title", "name", "label", "metal", "karat", "product", "item")
-            val buySyp = jsonValue(value, "buy_syp", "buySyp", "syp_buy", "buy_lbp", "buy")
-            val sellSyp = jsonValue(value, "sell_syp", "sellSyp", "syp_sell", "sell_lbp", "sell")
-            val buyUsd = jsonValue(value, "buy_usd", "buyUsd", "usd_buy")
-            val sellUsd = jsonValue(value, "sell_usd", "sellUsd", "usd_sell")
-            val change = jsonValue(value, "change_percent", "changePercent", "change", "percentage")
-            if (title.isNotBlank() && (buySyp.isNotBlank() || sellSyp.isNotBlank() || buyUsd.isNotBlank() || sellUsd.isNotBlank())) {
-                out.add(PreciousMetalRate(title, buySyp, sellSyp, buyUsd, sellUsd, change))
-            }
-            val keys = value.keys()
-            while (keys.hasNext()) collectPreciousRates(value.opt(keys.next()), out)
-        }
-        is org.json.JSONArray -> for (i in 0 until value.length()) collectPreciousRates(value.opt(i), out)
     }
 }
 
 @Composable
 private fun GoldMarketList() {
-    var rates by remember { mutableStateOf(listOf<PreciousMetalRate>()) }
-    var updatedAt by remember { mutableStateOf("") }
-    var loading by remember { mutableStateOf(true) }
-    var failed by remember { mutableStateOf(false) }
-
-    LaunchedEffect(Unit) {
-        while (true) {
-            try {
-                val html = withContext(Dispatchers.IO) {
-                    URL("https://sp-today.com/gold").openConnection().apply {
-                        connectTimeout = 15000
-                        readTimeout = 15000
-                        setRequestProperty("User-Agent", "Mozilla/5.0")
-                    }.getInputStream().bufferedReader().use { it.readText() }
-                }
-                val pageText = Html.fromHtml(html, Html.FROM_HTML_MODE_LEGACY).toString()
-                    .replace(160.toChar(), ' ').replace(Regex("\\s+"), " ")
-                val found = mutableListOf<PreciousMetalRate>()
-                val rowPattern = Regex("(?is)<tr[^>]*>(.*?)</tr>")
-                val cellPattern = Regex("(?is)<td[^>]*>(.*?)</td>")
-                val numberPattern = Regex("([0-9][0-9,]*\\.[0-9]{2})")
-                listOf(24, 22, 21, 18, 14).forEach { karat ->
-                    val row = rowPattern.findAll(html).firstOrNull { it.value.contains("${karat}K", ignoreCase = true) }
-                    if (row != null) {
-                        val cells = cellPattern.findAll(row.groupValues[1]).map { cell ->
-                            Html.fromHtml(cell.groupValues[1], Html.FROM_HTML_MODE_LEGACY).toString()
-                                .replace('\u00A0', ' ').replace(Regex("\\s+"), " ").trim()
-                        }.toList()
-                        val priceCells = cells.filter { it.contains("قديمة") }
-                        val buy = priceCells.getOrNull(0)?.let { numberPattern.find(it)?.groupValues?.get(1) }.orEmpty()
-                        val sell = priceCells.getOrNull(1)?.let { numberPattern.find(it)?.groupValues?.get(1) }.orEmpty()
-                        if (buy.isNotBlank() && sell.isNotBlank()) found.add(PreciousMetalRate("ذهب عيار $karat", buy, sell, "", "", ""))
-                    }
-                }
-                rates = found
-                updatedAt = Regex("آخر تحديث:\\s*([^|]+)").find(pageText)?.groupValues?.getOrNull(1)?.trim().orEmpty()
-                failed = false
-                loading = false
-            } catch (_: Exception) {
-                failed = true
-                loading = false
-            }
-            delay(5 * 60 * 1000L)
-        }
-    }
-
     Column(
-        Modifier.fillMaxSize().background(Color(0xFFF4F1E8), RoundedCornerShape(18.dp)).padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        Modifier.fillMaxSize()
+            .background(Color(0xFFF4F1E8), RoundedCornerShape(18.dp))
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Column(
-            Modifier.fillMaxWidth().background(Color(0xFF0B3B36), RoundedCornerShape(16.dp)).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            Text("أسعار الذهب في سوريا", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
-            Text("أسعار عيارات الذهب — عرض مستقل داخل التطبيق", color = Color(0xFFE8E1D0), fontSize = 12.sp)
-            if (updatedAt.isNotBlank()) Text(updatedAt, color = Color(0xFFD9BD79), fontSize = 11.sp)
+        repeat(5) {
+            Card(
+                modifier = Modifier.fillMaxWidth().height(76.dp)
+                    .border(1.dp, Color(0xFFD8BD7A), RoundedCornerShape(15.dp)),
+                shape = RoundedCornerShape(15.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            ) { Box(Modifier.fillMaxSize()) }
         }
-        when {
-            rates.isNotEmpty() -> Column(
-                modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                rates.forEach { rate ->
-                    Card(
-                        modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFFD8BD7A), RoundedCornerShape(15.dp)),
-                        shape = RoundedCornerShape(15.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
-                    ) {
-                        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(rate.title, color = Color(0xFF0B3B36), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
-                                if (rate.change.isNotBlank()) Text(rate.change, color = if (rate.change.contains("-") || rate.change.contains("↓")) Color(0xFFB33B35) else Color(0xFF23834E), fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                            }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Column(Modifier.weight(1f).background(Color(0xFFF4F1E8), RoundedCornerShape(10.dp)).padding(10.dp)) {
-                                    Text("شراء", color = Color(0xFF68736C), fontSize = 12.sp)
-                                    if (rate.buySyp.isNotBlank()) Text(rate.buySyp + " ل.س", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
-                                    if (rate.buyUsd.isNotBlank()) Text("$" + rate.buyUsd, color = Color(0xFF68736C), fontSize = 12.sp)
-                                }
-                                Column(Modifier.weight(1f).background(Color(0xFFF4F1E8), RoundedCornerShape(10.dp)).padding(10.dp)) {
-                                    Text("مبيع", color = Color(0xFF68736C), fontSize = 12.sp)
-                                    if (rate.sellSyp.isNotBlank()) Text(rate.sellSyp + " ل.س", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
-                                    if (rate.sellUsd.isNotBlank()) Text("$" + rate.sellUsd, color = Color(0xFF68736C), fontSize = 12.sp)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            loading -> EmptyMessage("جاري تحميل نشرة المعادن الثمينة...")
-            failed -> EmptyMessage("تعذر تحميل النشرة الرسمية حالياً. تحقق من اتصال الإنترنت.")
-        }
-        Text("المصدر: الليرة اليوم — أسعار الذهب المنشورة", color = Color(0xFF68736C), fontSize = 10.sp)
     }
 }
-
-private data class EnergyPrice(val name: String, val unit: String, val price: String)
 
 @Composable
 private fun EnergyPage() {
     var category by rememberSaveable { mutableStateOf("الوقود") }
-    var prices by remember { mutableStateOf(listOf<EnergyPrice>()) }
-    var sourceUpdated by remember { mutableStateOf("") }
-    var loading by remember { mutableStateOf(true) }
-    var failed by remember { mutableStateOf(false) }
-
-    LaunchedEffect(Unit) {
-        while (true) {
-            try {
-                val html = withContext(Dispatchers.IO) {
-                    URL("https://sp-today.com/energy").openConnection().apply {
-                        connectTimeout = 15000
-                        readTimeout = 15000
-                        setRequestProperty("User-Agent", "Mozilla/5.0")
-                    }.getInputStream().bufferedReader().use { it.readText() }
-                }
-                val text = Html.fromHtml(html, Html.FROM_HTML_MODE_LEGACY).toString()
-                    .replace(160.toChar(), ' ').replace(Regex("\\s+"), " ")
-                val fresh = mutableListOf<EnergyPrice>()
-                val linkPattern = Regex("(?is)<a\\b[^>]*>(.*?)</a>")
-                val pricePattern = Regex("([0-9][0-9,]*(?:\\.[0-9]+)?)\\s*ل\\.س")
-                for (link in linkPattern.findAll(html)) {
-                    val label = Html.fromHtml(link.groupValues[1], Html.FROM_HTML_MODE_LEGACY).toString()
-                        .replace(160.toChar(), ' ').replace(Regex("\\s+"), " ").trim()
-                    val price = pricePattern.find(label)?.groupValues?.get(1) ?: continue
-                    val item = when {
-                        label.contains("بنزين 95") -> EnergyPrice("بنزين 95", "لتر", price)
-                        label.contains("بنزين 90") -> EnergyPrice("بنزين 90", "لتر", price)
-                        label.contains("مازوت", ignoreCase = true) -> EnergyPrice("المازوت", "لتر", price)
-                        label.contains("غاز") && label.contains("أسطوانة") -> EnergyPrice("الغاز المنزلي", "أسطوانة 10 كيلو", price)
-                        label.contains("منازل") && label.contains("أقل من 300") -> EnergyPrice("الكهرباء المنزلية حتى 300", "كيلوواط ساعي", price)
-                        label.contains("منازل") && label.contains("أكثر من 300") -> EnergyPrice("الكهرباء المنزلية فوق 300", "كيلوواط ساعي", price)
-                        label.contains("صناعي") -> EnergyPrice("الكهرباء الصناعية", "كيلوواط ساعي", price)
-                        else -> null
-                    }
-                    if (item != null && fresh.none { it.name == item.name }) fresh.add(item)
-                }
-                if (fresh.isEmpty()) throw IllegalStateException("لم يتم العثور على أسعار الطاقة")
-                prices = fresh
-                sourceUpdated = Regex("آخر تحديث:\\s*([^|]+)").find(text)?.groupValues?.getOrNull(1)?.trim().orEmpty()
-                failed = false
-                loading = false
-            } catch (_: Exception) {
-                failed = true
-                loading = false
-            }
-            delay(10 * 60 * 1000L)
-        }
-    }
-
-    val fuelItems = listOf(
-        "بنزين 95" to "لتر",
-        "بنزين 90" to "لتر",
-        "المازوت" to "لتر",
-        "الغاز المنزلي" to "أسطوانة"
-    )
-    val electricityItems = listOf(
-        "الكهرباء المنزلية حتى 300" to "كيلوواط ساعي",
-        "الكهرباء المنزلية فوق 300" to "كيلوواط ساعي",
-        "الكهرباء الصناعية" to "كيلوواط ساعي"
-    )
-    val items = if (category == "الوقود") fuelItems else electricityItems
-    val visiblePrices = prices.filter { if (category == "الوقود") it.name.contains("بنزين") || it.name.contains("مازوت") || it.name.contains("غاز") else it.name.contains("الكهرباء") }
-
+    val count = if (category == "الوقود") 4 else 3
     Column(
         Modifier.fillMaxSize()
             .background(Color(0xFFF3F0E7), RoundedCornerShape(18.dp))
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Column(
-            Modifier.fillMaxWidth()
-                .background(Color(0xFF0B3B36), RoundedCornerShape(16.dp))
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            Text("أسعار الطاقة في سوريا", color = Color(0xFFD9BD79), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
-            Text("الوقود والغاز والكهرباء — كل سعر ببطاقة مستقلة", color = Color(0xFFE8E1D0), fontSize = 12.sp)
-            if (sourceUpdated.isNotBlank()) Text("آخر تحديث: $sourceUpdated", color = Color(0xFFD9BD79), fontSize = 11.sp)
-        }
-
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("الوقود", "الكهرباء").forEach { tab ->
                 Box(
@@ -822,43 +614,20 @@ private fun EnergyPage() {
                 }
             }
         }
-
-        Text(if (category == "الوقود") "المشتقات النفطية والغاز" else "تعرفة الكهرباء", color = Color(0xFF0B3B36), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
-
         Column(
-            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            items.forEach { item ->
-                val live = visiblePrices.firstOrNull { it.name == item.first }
+            repeat(count) {
                 Card(
-                    modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFFD8BD7A), RoundedCornerShape(14.dp)),
+                    modifier = Modifier.fillMaxWidth().height(76.dp)
+                        .border(1.dp, Color(0xFFD8BD7A), RoundedCornerShape(14.dp)),
                     shape = RoundedCornerShape(14.dp),
                     colors = CardDefaults.cardColors(containerColor = Color.White),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
-                ) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(item.first, color = Color(0xFF0B3B36), fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                            Text("وحدة التسعير: ${item.second}", color = Color(0xFF77766F), fontSize = 11.sp)
-                        }
-                        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(live?.price?.plus(" ل.س") ?: "—", color = Color(0xFF0B3B36), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-                            Text(if (live != null) "حسب آخر نشرة منشورة" else "السعر غير متاح حالياً", color = Color(0xFF9A6D32), fontSize = 10.sp)
-                        }
-                    }
-                }
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                ) { Box(Modifier.fillMaxSize()) }
             }
         }
-        Text(
-            when { prices.isNotEmpty() -> "المصدر: الليرة اليوم — الأسعار المنشورة. ${if (sourceUpdated.isNotBlank()) "آخر تحديث $sourceUpdated" else ""}"; loading -> "جاري جلب الأسعار من المصدر..."; failed -> "تعذر جلب الأسعار حالياً؛ حاول لاحقاً."; else -> "لا توجد أسعار منشورة حالياً." },
-            color = Color(0xFF68736C),
-            fontSize = 10.sp
-        )
     }
 }
 
