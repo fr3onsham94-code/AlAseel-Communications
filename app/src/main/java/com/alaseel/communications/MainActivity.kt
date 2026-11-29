@@ -1324,7 +1324,8 @@ private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontS
     Slider(value = cardBorderWidth, onValueChange = onCardBorderWidth, valueRange = 0.5f..4f)
     Text("ارتفاع بطاقة العملة: " + currencyCardHeight.toInt() + " dp", color = Cream)
     Slider(value = currencyCardHeight, onValueChange = onCurrencyCardHeight, valueRange = 30f..90f, steps = 59)
-    Text("حجم اسم المركز أعلى التطبيق", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+AdminSection("الهوية والمقدمة", "اسم المركز، الشريط العلوي ومحتوى الصفحة الرئيسية") {
+        Text("حجم اسم المركز أعلى التطبيق", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
     Text("مظهر أعلى التطبيق", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("إظهار البطاقة الخضراء واسم المركز", modifier = Modifier.weight(1f), color = Cream)
@@ -1353,10 +1354,16 @@ private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontS
     Slider(value = appTitleBarHeight, onValueChange = onAppTitleBarHeight, valueRange = 56f..100f, steps = 43)
     Text("حجم الخط: ${appTitleFontSize.toInt()} sp", color = Cream)
     Slider(value = appTitleFontSize, onValueChange = onAppTitleFontSize, valueRange = 14f..32f, steps = 17)
-    Text("التحكم بالخلفية", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+
+    }
+    AdminSection("الخلفية والمظهر", "التحكم بشفافية خلفية التطبيق") {
+        Text("التحكم بالخلفية", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
     Text("شفافية الخلفية: ${backgroundOpacity.toInt()}%", color = Cream)
     Slider(value = backgroundOpacity, onValueChange = onBackgroundOpacity, valueRange = 0f..100f)
-    Text("التحكم بشريط العملات", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+
+    }
+    AdminSection("شريط أسعار العملات", "إظهار الشريط وطريقة عرضه وحركته والعملات المختارة") {
+        Text("التحكم بشريط العملات", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
     Text("سرعة الشريط: ${tickerDuration.toInt()} ثانية للدورة (الأقل أسرع)", color = Cream)
     Slider(value = tickerDuration, onValueChange = onTickerDuration, valueRange = 8f..40f)
     Text("ارتفاع الشريط: ${tickerHeight.toInt()} dp", color = Cream)
@@ -1401,9 +1408,12 @@ private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontS
         Spacer(Modifier.width(8.dp))
         Button(onClick = { if (extraCurrency.length == 3) { onAddCurrency(extraCurrency); extraCurrency = "" } }) { Text("إضافة") }
     }
-    Divider(color = Color(0xFFD8D1C3))
 
-    OutlinedTextField(exchange, onExchange, label = { Text("سعر صرف الدولار بالليرة") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+    }
+        Divider(color = Color(0xFFD8D1C3))
+
+AdminSection("الأسعار والمنتجات", "سعر الصرف وإضافة المنتجات وإدارة أسعارها") {
+        OutlinedTextField(exchange, onExchange, label = { Text("سعر صرف الدولار بالليرة") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
     Text("إضافة منتج", color = DeepGreen, fontWeight = FontWeight.Bold)
     OutlinedTextField(name, { name = it }, label = { Text("اسم المنتج") }, modifier = Modifier.fillMaxWidth())
     OutlinedTextField(buy, { buy = it }, label = { Text("سعر الشراء بالدولار") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
@@ -1413,7 +1423,10 @@ private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontS
         if (name.isNotBlank() && b != null && m != null && b >= 0 && m >= 0) { onAddProduct(name, b, m); name = ""; buy = "" }
     })
     Text("المنتجات المسجلة: ${products.size}", color = Cream)
-    Text("طلبات الصيانة", color = DeepGreen, fontWeight = FontWeight.Bold)
+
+    }
+    AdminSection("طلبات الصيانة", "متابعة حالة الأجهزة وتحديثها") {
+        Text("طلبات الصيانة", color = DeepGreen, fontWeight = FontWeight.Bold)
     LazyColumn(Modifier.fillMaxWidth().heightIn(max = 260.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(repairs) { r ->
             Card(colors = CardDefaults.cardColors(containerColor = CardWhite)) {
@@ -1433,8 +1446,45 @@ private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontS
             }
         }
     }
-    GoldButton("تسجيل الخروج", onLogout)
+
     }
+        GoldButton("تسجيل الخروج", onLogout)
+    }
+}
+
+
+@Composable
+private fun AdminSection(
+    title: String,
+    subtitle: String,
+    initiallyExpanded: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    var expanded by rememberSaveable(title) { mutableStateOf(initiallyExpanded) }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFF8F7F2)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(Modifier.padding(14.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(title, color = DeepGreen, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text(subtitle, color = MutedText, fontSize = 11.sp)
+                }
+                Text(if (expanded) "−" else "+", color = Gold, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            }
+            if (expanded) {
+                Spacer(Modifier.height(10.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+            }
+        }
+    }
+    Spacer(Modifier.height(10.dp))
 }
 
 @Composable
