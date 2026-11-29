@@ -183,6 +183,7 @@ internal fun HomePackagesAdminSection(
         enabled = true
     }
 
+    val unavailableParentIds = if (selectedId.isBlank()) emptySet() else packageBranchIds(packages, selectedId)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("عدد البطاقات في الصف: $columns", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
