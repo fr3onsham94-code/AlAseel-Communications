@@ -327,23 +327,134 @@ private fun CurrencyMarketList() {
     }
 }
 
+private data class PreciousMetalRate(
+    val title: String,
+    val buySyp: String,
+    val sellSyp: String,
+    val buyUsd: String,
+    val sellUsd: String,
+    val change: String
+)
+
+private fun jsonValue(obj: JSONObject, vararg keys: String): String {
+    for (key in keys) {
+        if (obj.has(key) && !obj.isNull(key)) {
+            val value = obj.opt(key)
+            if (value is JSONObject || value is org.json.JSONArray) continue
+            val text = value.toString().trim()
+            if (text.isNotEmpty() && text != "null") return text
+        }
+    }
+    return ""
+}
+
+private fun collectPreciousRates(value: Any?, out: MutableList<PreciousMetalRate>) {
+    when (value) {
+        is JSONObject -> {
+            val title = jsonValue(value, "title", "name", "label", "metal", "karat", "product", "item")
+            val buySyp = jsonValue(value, "buy_syp", "buySyp", "syp_buy", "buy_lbp", "buy")
+            val sellSyp = jsonValue(value, "sell_syp", "sellSyp", "syp_sell", "sell_lbp", "sell")
+            val buyUsd = jsonValue(value, "buy_usd", "buyUsd", "usd_buy")
+            val sellUsd = jsonValue(value, "sell_usd", "sellUsd", "usd_sell")
+            val change = jsonValue(value, "change_percent", "changePercent", "change", "percentage")
+            if (title.isNotBlank() && (buySyp.isNotBlank() || sellSyp.isNotBlank() || buyUsd.isNotBlank() || sellUsd.isNotBlank())) {
+                out.add(PreciousMetalRate(title, buySyp, sellSyp, buyUsd, sellUsd, change))
+            }
+            val keys = value.keys()
+            while (keys.hasNext()) collectPreciousRates(value.opt(keys.next()), out)
+        }
+        is org.json.JSONArray -> for (i in 0 until value.length()) collectPreciousRates(value.opt(i), out)
+    }
+}
+
 @Composable
 private fun GoldMarketList() {
-    AndroidView(
-        modifier = Modifier.fillMaxSize(),
-        factory = { context ->
-            WebView(context).apply {
-                settings.javaScriptEnabled = true
-                settings.domStorageEnabled = true
-                settings.loadsImagesAutomatically = true
-                webViewClient = WebViewClient()
-                loadUrl("https://pma.sy/")
+    var rates by remember { mutableStateOf(listOf<PreciousMetalRate>()) }
+    var updatedAt by remember { mutableStateOf("") }
+    var loading by remember { mutableStateOf(true) }
+    var failed by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            try {
+                val body = withContext(Dispatchers.IO) {
+                    URL("https://pma.gov.sy/prices/bulletin.json").openConnection().apply {
+                        connectTimeout = 15000
+                        readTimeout = 15000
+                        setRequestProperty("Accept", "application/json")
+                    }.getInputStream().bufferedReader().use { it.readText() }
+                }
+                val root = JSONObject(body)
+                val found = mutableListOf<PreciousMetalRate>()
+                collectPreciousRates(root, found)
+                if (found.isEmpty()) throw IllegalStateException("صيغة بيانات النشرة غير معروفة")
+                rates = found.distinctBy { it.title }
+                updatedAt = jsonValue(root, "updated_at", "updatedAt", "date", "published_at")
+                failed = false
+                loading = false
+            } catch (_: Exception) {
+                failed = true
+                loading = false
             }
-        },
-        update = { view ->
-            if (view.url != "https://pma.sy/") view.loadUrl("https://pma.sy/")
+            delay(5 * 60 * 1000L)
         }
-    )
+    }
+
+    Column(
+        Modifier.fillMaxSize().background(Color(0xFFF4F1E8), RoundedCornerShape(18.dp)).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Column(
+            Modifier.fillMaxWidth().background(Color(0xFF123D32), RoundedCornerShape(16.dp)).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Text("الجمهورية العربية السورية", color = Color(0xFFD9BD79), fontSize = 12.sp)
+            Text("الهيئة العامة لإدارة المعادن الثمينة", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+            Text("النشرة اليومية لأسعار المعادن الثمينة", color = Color(0xFFE8E1D0), fontSize = 13.sp)
+            if (updatedAt.isNotBlank()) Text(updatedAt, color = Color(0xFFD9BD79), fontSize = 11.sp)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("الأونصة العالمية", "الذهب", "الفضة والبلاتين").forEachIndexed { index, label ->
+                Box(Modifier.weight(1f).background(if (index == 0) Color(0xFFD8BD7A) else Color(0xFFE7E0D0), RoundedCornerShape(10.dp)).padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                    Text(label, color = Color(0xFF183D32), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        when {
+            rates.isNotEmpty() -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(rates) { rate ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(15.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                    ) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(rate.title, color = Color(0xFF174638), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                                if (rate.change.isNotBlank()) Text(rate.change, color = if (rate.change.contains("-") || rate.change.contains("↓")) Color(0xFFB33B35) else Color(0xFF23834E), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Column(Modifier.weight(1f).background(Color(0xFFF4F1E8), RoundedCornerShape(10.dp)).padding(10.dp)) {
+                                    Text("شراء", color = Color(0xFF68736C), fontSize = 12.sp)
+                                    if (rate.buySyp.isNotBlank()) Text(rate.buySyp + " ل.س", color = Color(0xFF173D32), fontWeight = FontWeight.Bold)
+                                    if (rate.buyUsd.isNotBlank()) Text("$" + rate.buyUsd, color = Color(0xFF68736C), fontSize = 12.sp)
+                                }
+                                Column(Modifier.weight(1f).background(Color(0xFFF4F1E8), RoundedCornerShape(10.dp)).padding(10.dp)) {
+                                    Text("مبيع", color = Color(0xFF68736C), fontSize = 12.sp)
+                                    if (rate.sellSyp.isNotBlank()) Text(rate.sellSyp + " ل.س", color = Color(0xFF173D32), fontWeight = FontWeight.Bold)
+                                    if (rate.sellUsd.isNotBlank()) Text("$" + rate.sellUsd, color = Color(0xFF68736C), fontSize = 12.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            loading -> EmptyMessage("جاري تحميل نشرة المعادن الثمينة...")
+            failed -> EmptyMessage("تعذر تحميل النشرة الرسمية حالياً. تحقق من اتصال الإنترنت.")
+        }
+        Text("المصدر: الهيئة العامة لإدارة المعادن الثمينة", color = Color(0xFF68736C), fontSize = 10.sp)
+    }
 }
 
 @Composable
