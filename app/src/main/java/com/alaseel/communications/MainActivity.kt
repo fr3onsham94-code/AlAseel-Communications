@@ -268,7 +268,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                         }
                         "packageWeb" -> Column(Modifier.fillMaxSize()) {
                             TextButton(onClick = { page = if (packageParentId.isBlank()) "home" else "packages" }) { Text("رجوع إلى الباقات", color = Gold) }
-                            PackageWebPage(packageWebUrl)
+                            EbookReaderPage(packageWebUrl)
                         }
                         "products" -> ProductsPage(products, exchange.toDoubleOrNull() ?: 0.0, currency, onCurrency = { currency = it })
                         "repair" -> RepairPage(repairs, onAdd = { c, p, d, i -> repairs = repairs + Repair(UUID.randomUUID().toString(), c, p, d, i, "تم استلام الجهاز") })
