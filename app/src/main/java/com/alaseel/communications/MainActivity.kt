@@ -337,16 +337,40 @@ private fun CurrencyMarketList() {
             delay(60_000)
         }
     }
-    Text("أسعار العملات مقابل الليرة السورية", color = DeepGreen, fontWeight = FontWeight.Bold)
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF173D32)),
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text("اسم العملة", color = Color(0xFFD8BD7A), fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                Text("الشراء", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.width(76.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text("البيع", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.width(76.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            }
+        }
+    }
     if (rows.isEmpty()) EmptyMessage(if (failed) "تعذر تحميل الأسعار حالياً" else "جاري تحميل الأسعار...")
     else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(rows) { row ->
-            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = CardWhite)) {
-                Column(Modifier.padding(14.dp)) {
-                    Text(row.first, color = Gold, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Column { Text("شراء", color = MutedText, fontSize = 12.sp); Text(row.second, color = DeepGreen, fontWeight = FontWeight.Bold) }
-                        Column(horizontalAlignment = Alignment.End) { Text("مبيع", color = MutedText, fontSize = 12.sp); Text(row.third, color = DeepGreen, fontWeight = FontWeight.Bold) }
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = CardWhite),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 15.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(row.first, color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                    Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                        Text(row.second, color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.width(76.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        Text(row.third, color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.width(76.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     }
                 }
             }
