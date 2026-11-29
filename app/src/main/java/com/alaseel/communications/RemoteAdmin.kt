@@ -63,21 +63,31 @@ internal object RemoteAdmin {
         tickerDuration: Float, tickerHeight: Float, tickerFontSize: Float,
         tickerDirection: String, tickerLayout: String, backgroundOpacity: Float,
         cardBorderWidth: Float, currencyCardHeight: Float, appTitleFontSize: Float,
-        appTitleBarHeight: Float, appTitle: String
+        appTitleBarHeight: Float, appTitle: String, showTopHeader: Boolean, showTicker: Boolean, showHomeIntro: Boolean,
+        homeGreeting: String, homeIntroTitle: String, homeIntroDescription: String,
+        homeIntroTitleSize: Float, homeIntroDescriptionSize: Float
     ): JSONObject = JSONObject()
         .put("ticker", JSONObject()
             .put("duration_seconds", tickerDuration.toInt())
             .put("height_dp", tickerHeight.toInt())
             .put("font_size_sp", tickerFontSize.toInt())
             .put("direction", tickerDirection)
-            .put("layout", tickerLayout))
+            .put("layout", tickerLayout)
+            .put("visible", showTicker))
         .put("appearance", JSONObject()
             .put("background_opacity", backgroundOpacity.toInt())
             .put("card_border_width_dp", cardBorderWidth.toDouble())
             .put("currency_card_height_dp", currencyCardHeight.toInt())
             .put("app_title_font_size_sp", appTitleFontSize.toInt())
             .put("app_title_bar_height_dp", appTitleBarHeight.toInt())
-            .put("app_title", appTitle.trim().take(50)))
+            .put("app_title", appTitle.trim().take(50))
+            .put("show_top_header", showTopHeader)
+            .put("show_home_intro", showHomeIntro)
+            .put("home_greeting", homeGreeting.trim().take(80))
+            .put("home_intro_title", homeIntroTitle.trim().take(80))
+            .put("home_intro_description", homeIntroDescription.trim().take(180))
+            .put("home_intro_title_size_sp", homeIntroTitleSize.toInt())
+            .put("home_intro_description_size_sp", homeIntroDescriptionSize.toInt()))
 
     fun publish(accessToken: String, config: JSONObject): String {
         return try {
