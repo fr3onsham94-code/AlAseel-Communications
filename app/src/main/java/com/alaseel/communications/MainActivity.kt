@@ -439,7 +439,7 @@ private fun GoldMarketList() {
             verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Text("الجمهورية العربية السورية", color = Color(0xFFD9BD79), fontSize = 12.sp)
-            Text("الهيئة العامة لإدارة المعادن الثمينة", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+            Text("أسعار الذهب في سوريا", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
             Text("النشرة اليومية لأسعار المعادن الثمينة", color = Color(0xFFE8E1D0), fontSize = 13.sp)
             if (updatedAt.isNotBlank()) Text(updatedAt, color = Color(0xFFD9BD79), fontSize = 11.sp)
         }
@@ -483,7 +483,7 @@ private fun GoldMarketList() {
             loading -> EmptyMessage("جاري تحميل نشرة المعادن الثمينة...")
             failed -> EmptyMessage("تعذر تحميل النشرة الرسمية حالياً. تحقق من اتصال الإنترنت.")
         }
-        Text("المصدر: الهيئة العامة لإدارة المعادن الثمينة", color = Color(0xFF68736C), fontSize = 10.sp)
+        Text("المصدر: الليرة اليوم — أسعار الذهب المنشورة", color = Color(0xFF68736C), fontSize = 10.sp)
     }
 }
 
@@ -539,8 +539,8 @@ private fun EnergyPage() {
         "الغاز المنزلي" to "أسطوانة"
     )
     val electricityItems = listOf(
-        "الكهرباء المنزلية" to "كيلوواط ساعي",
-        "الكهرباء التجارية" to "كيلوواط ساعي",
+        "الكهرباء المنزلية حتى 300" to "كيلوواط ساعي",
+        "الكهرباء المنزلية فوق 300" to "كيلوواط ساعي",
         "الكهرباء الصناعية" to "كيلوواط ساعي"
     )
     val items = if (category == "الوقود") fuelItems else electricityItems
@@ -587,7 +587,7 @@ private fun EnergyPage() {
             verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             items(items) { item ->
-                val live = visiblePrices.firstOrNull { it.name == item.first || (item.first == "الكهرباء المنزلية" && it.name.startsWith("الكهرباء المنزلية")) }
+                val live = visiblePrices.firstOrNull { it.name == item.first }
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
