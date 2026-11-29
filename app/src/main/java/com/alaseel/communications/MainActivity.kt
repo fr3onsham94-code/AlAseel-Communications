@@ -263,7 +263,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                     Column(Modifier.fillMaxSize().padding(16.dp)) {
                     when (page) {
                         "exchange" -> ExchangePage(cardBorderWidth, currencyCardHeight, marketRefreshSignal, onRefreshAll = { marketRefreshSignal++ })
-                        "home" -> HomePage(showIntro = showHomeIntro, greeting = homeGreeting, introTitle = homeIntroTitle, description = homeIntroDescription, titleSize = homeIntroTitleSize, descriptionSize = homeIntroDescriptionSize, packages = homePackages, packageColumns = homePackageColumns, onPackage = { item ->
+                        "home" -> HomePage(showIntro = showHomeIntro, greeting = homeGreeting, introTitle = homeIntroTitle, description = homeIntroDescription, titleSize = homeIntroTitleSize, descriptionSize = homeIntroDescriptionSize, packages = homePackages, packageColumns = homePackageColumns, packageTitleFontSize = packageTitleFontSize, packageDescriptionFontSize = packageDescriptionFontSize, rectangleHeight = rectangleHeight, rectangleImageSize = rectangleImageSize, rectangleTitleFontSize = rectangleTitleFontSize, rectangleDescriptionFontSize = rectangleDescriptionFontSize, onPackage = { item ->
                             val hasChildren = homePackages.any { it.enabled && it.parentId == item.id }
                             if (hasChildren || item.targetUrl.isBlank()) {
                                 packageParentId = item.id
@@ -278,7 +278,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                                 TextButton(onClick = { if (packageParentId.isBlank()) page = "home" else packageParentId = homePackages.firstOrNull { it.id == packageParentId }?.parentId.orEmpty() }) { Text("رجوع", color = Gold) }
                                 Text(homePackages.firstOrNull { it.id == packageParentId }?.title ?: "الباقات والخدمات", color = Gold, fontWeight = FontWeight.Bold)
                             }
-                            HomePackagesGrid(homePackages, packageParentId, homePackageColumns) { item ->
+                            HomePackagesGrid(homePackages, packageParentId, homePackageColumns, titleFontSize = packageTitleFontSize, descriptionFontSize = packageDescriptionFontSize, rectangleHeight = rectangleHeight, rectangleImageSize = rectangleImageSize, rectangleTitleFontSize = rectangleTitleFontSize, rectangleDescriptionFontSize = rectangleDescriptionFontSize) { item ->
                                 val hasChildren = homePackages.any { it.enabled && it.parentId == item.id }
                                 if (hasChildren || item.targetUrl.isBlank()) packageParentId = item.id
                                 else { packageWebUrl = item.targetUrl; page = "packageWeb" }
@@ -1391,7 +1391,7 @@ private fun MarketInfoCard(title: String, description: String) {
 }
 
 @Composable
-private fun HomePage(showIntro: Boolean, greeting: String, introTitle: String, description: String, titleSize: Float, descriptionSize: Float, packages: List<HomePackage>, packageColumns: Int, onPackage: (HomePackage) -> Unit) {
+private fun HomePage(showIntro: Boolean, greeting: String, introTitle: String, description: String, titleSize: Float, descriptionSize: Float, packages: List<HomePackage>, packageColumns: Int, packageTitleFontSize: Float, packageDescriptionFontSize: Float, rectangleHeight: Float, rectangleImageSize: Float, rectangleTitleFontSize: Float, rectangleDescriptionFontSize: Float, onPackage: (HomePackage) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
     if (showIntro) {
         Spacer(Modifier.height(22.dp))
@@ -1402,7 +1402,7 @@ private fun HomePage(showIntro: Boolean, greeting: String, introTitle: String, d
     }
     Spacer(Modifier.height(18.dp))
     Text("الباقات والخدمات", color = DeepGreen, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
-    HomePackagesGrid(packages, columns = packageColumns, onOpen = onPackage)
+    HomePackagesGrid(packages, columns = packageColumns, onOpen = onPackage, titleFontSize = packageTitleFontSize, descriptionFontSize = packageDescriptionFontSize, rectangleHeight = rectangleHeight, rectangleImageSize = rectangleImageSize, rectangleTitleFontSize = rectangleTitleFontSize, rectangleDescriptionFontSize = rectangleDescriptionFontSize)
     Spacer(Modifier.height(20.dp))
     Spacer(Modifier.height(28.dp))
     Text("نسخة تجريبية أولية — الأسعار والطلبات محفوظة محلياً أثناء تشغيل التطبيق", color = MutedText, fontSize = 11.sp)
