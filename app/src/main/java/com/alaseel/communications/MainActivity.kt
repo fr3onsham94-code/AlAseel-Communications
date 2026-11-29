@@ -395,7 +395,10 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                                 products = products + Product(UUID.randomUUID().toString(), name, buy, usd, usd * rate)
                             },
                             onStatus = { id, status -> repairs = repairs.map { if (it.id == id) it.copy(status = status) else it } },
-                            onAddAdmin = { email, password ->\n                                val token = adminAccessToken\n                                if (token != null) adminScope.launch { adminMessage = "جارٍ إنشاء المدير..."; adminMessage = withContext(Dispatchers.IO) { RemoteAdmin.addAdmin(token, email, password) } } else adminMessage = "سجّل الدخول أولاً"\n                            },\n                            onLogout = { isAdmin = false; adminAccessToken = null; adminMessage = "تم تسجيل الخروج" }
+                            onAddAdmin = { email, password ->
+                                val token = adminAccessToken
+                                if (token != null) adminScope.launch { adminMessage = "جارٍ إنشاء المدير..."; adminMessage = withContext(Dispatchers.IO) { RemoteAdmin.addAdmin(token, email, password) } } else adminMessage = "سجّل الدخول أولاً"
+                            },\n                            onLogout = { isAdmin = false; adminAccessToken = null; adminMessage = "تم تسجيل الخروج" }
                         )
                     }
                     }
@@ -1482,6 +1485,13 @@ private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontS
     var margin by rememberSaveable { mutableStateOf("20") }
     Text("لوحة الإدارة", color = DeepGreen, fontSize = 23.sp, fontWeight = FontWeight.Bold)
     Text("نشر الإعدادات على جميع الأجهزة", color = DeepGreen, fontWeight = FontWeight.Bold)
+    var newAdminEmail by rememberSaveable { mutableStateOf("") }
+    var newAdminPassword by rememberSaveable { mutableStateOf("") }
+    AdminSection("إضافة مدير جديد", "إنشاء حساب مدير إضافي بشكل آمن") {
+        OutlinedTextField(newAdminEmail, { newAdminEmail = it.trim() }, label = { Text("البريد الإلكتروني") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        OutlinedTextField(newAdminPassword, { newAdminPassword = it }, label = { Text("كلمة المرور (8 أحرف على الأقل)") }, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), singleLine = true)
+        GoldButton("إنشاء المدير", { if (newAdminEmail.contains("@") && newAdminPassword.length >= 8) { onAddAdmin(newAdminEmail, newAdminPassword); newAdminPassword = "" } })
+    }
     GoldButton("نشر التحديثات الآن", onPublish)
     Text(publishMessage, color = MutedText, fontSize = 12.sp)
     AdminSection("بطاقات العملات", "حجم البطاقة وسماكة الإطار") {
