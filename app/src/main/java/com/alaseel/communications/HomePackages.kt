@@ -89,7 +89,10 @@ internal fun HomePackagesGrid(
     packages: List<HomePackage>,
     parentId: String = "",
     columns: Int,
-    onOpen: (HomePackage) -> Unit
+    onOpen: (HomePackage) -> Unit,
+    titleFontSize: Float = 15f, descriptionFontSize: Float = 11f,
+    rectangleHeight: Float = 112f, rectangleImageSize: Float = 88f,
+    rectangleTitleFontSize: Float = 17f, rectangleDescriptionFontSize: Float = 12f
 ) {
     val visible = packages.filter { it.enabled && it.parentId == parentId }
     if (visible.isEmpty()) {
@@ -99,12 +102,12 @@ internal fun HomePackagesGrid(
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         visible.filter { it.aspect != "rectangle" }.chunked(columns.coerceIn(2, 4)).forEach { line ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                line.forEach { item -> Box(Modifier.weight(1f)) { HomePackageCard(item, onClick = { onOpen(item) }) } }
+                line.forEach { item -> Box(Modifier.weight(1f)) { HomePackageCard(item, onClick = { onOpen(item) }, titleSize = titleFontSize, descriptionSize = descriptionFontSize) } }
                 repeat((columns.coerceIn(2, 4) - line.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
             }
         }
         visible.filter { it.aspect == "rectangle" }.forEach { item ->
-            HomePackageCard(item, onClick = { onOpen(item) }, rectangleHeight = 112f, rectangleImageSize = 88f, titleSize = 17f, descriptionSize = 12f)
+            HomePackageCard(item, onClick = { onOpen(item) }, rectangleHeight = rectangleHeight, rectangleImageSize = rectangleImageSize, titleSize = rectangleTitleFontSize, descriptionSize = rectangleDescriptionFontSize)
         }
     }
 }
