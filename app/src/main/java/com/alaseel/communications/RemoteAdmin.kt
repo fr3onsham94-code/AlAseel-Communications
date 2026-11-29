@@ -65,7 +65,8 @@ internal object RemoteAdmin {
         cardBorderWidth: Float, currencyCardHeight: Float, appTitleFontSize: Float,
         appTitleBarHeight: Float, appTitle: String, showTopHeader: Boolean, showTicker: Boolean, showHomeIntro: Boolean,
         homeGreeting: String, homeIntroTitle: String, homeIntroDescription: String,
-        homeIntroTitleSize: Float, homeIntroDescriptionSize: Float
+        homeIntroTitleSize: Float, homeIntroDescriptionSize: Float,
+        homePackages: List<HomePackage>, homePackageColumns: Int
     ): JSONObject = JSONObject()
         .put("ticker", JSONObject()
             .put("duration_seconds", tickerDuration.toInt())
@@ -88,6 +89,9 @@ internal object RemoteAdmin {
             .put("home_intro_description", homeIntroDescription.trim().take(180))
             .put("home_intro_title_size_sp", homeIntroTitleSize.toInt())
             .put("home_intro_description_size_sp", homeIntroDescriptionSize.toInt()))
+        .put("home_packages", JSONObject()
+            .put("columns", homePackageColumns.coerceIn(2, 4))
+            .put("items", packagesToJson(homePackages)))
 
     fun publish(accessToken: String, config: JSONObject): String {
         return try {
