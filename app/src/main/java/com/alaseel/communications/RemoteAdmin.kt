@@ -30,6 +30,35 @@ internal object RemoteAdmin {
         }
     }
 
+    fun requestPasswordReset(email: String): String {
+        return try {
+            val redirect = java.net.URLEncoder.encode("alaseel://auth/reset", "UTF-8")
+            request(
+                "$PROJECT_URL/auth/v1/recover?redirect_to=$redirect",
+                "POST",
+                JSONObject().put("email", email).toString(),
+                null
+            )
+            "إذا كان البريد مسجلاً، ستصلك رسالة استعادة. افتحها من نفس الهاتف."
+        } catch (e: Exception) {
+            "تعذر إرسال رسالة الاستعادة: ${e.message ?: "تحقق من الاتصال"}"
+        }
+    }
+
+    fun updatePassword(accessToken: String, newPassword: String): String {
+        return try {
+            request(
+                "$PROJECT_URL/auth/v1/user",
+                "PUT",
+                JSONObject().put("password", newPassword).toString(),
+                accessToken
+            )
+            "تم تحديث كلمة المرور بنجاح. ارجع وسجّل الدخول."
+        } catch (e: Exception) {
+            "تعذر تحديث كلمة المرور: ${e.message ?: "حاول مجدداً"}"
+        }
+    }
+
     fun buildConfig(
         tickerDuration: Float, tickerHeight: Float, tickerFontSize: Float,
         tickerDirection: String, tickerLayout: String, backgroundOpacity: Float,
