@@ -55,8 +55,8 @@ import org.json.JSONObject
 
 private val Black = Color(0xFFF3F0E7)
 private val Gold = Color(0xFFD8BD7A)
-private val Cream = Color(0xFF173D32)
-private val DeepGreen = Color(0xFF173D32)
+private val Cream = Color(0xFF0B3B36)
+private val DeepGreen = Color(0xFF0B3B36)
 private val CardWhite = Color(0xFFFFFFFF)
 private val MutedText = Color(0xFF68736C)
 
@@ -353,7 +353,7 @@ private fun CurrencyMarketList() {
     }
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF173D32)),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF0B3B36)),
         shape = RoundedCornerShape(12.dp)
     ) {
         Row(
@@ -474,7 +474,7 @@ private fun GoldMarketList() {
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Column(
-            Modifier.fillMaxWidth().background(Color(0xFF123D32), RoundedCornerShape(16.dp)).padding(16.dp),
+            Modifier.fillMaxWidth().background(Color(0xFF0B3B36), RoundedCornerShape(16.dp)).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Text("الجمهورية العربية السورية", color = Color(0xFFD9BD79), fontSize = 12.sp)
@@ -485,7 +485,7 @@ private fun GoldMarketList() {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("الأونصة العالمية", "الذهب", "الفضة والبلاتين").forEachIndexed { index, label ->
                 Box(Modifier.weight(1f).background(if (index == 0) Color(0xFFD8BD7A) else Color(0xFFE7E0D0), RoundedCornerShape(10.dp)).padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
-                    Text(label, color = Color(0xFF183D32), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(label, color = Color(0xFF0B3B36), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -500,18 +500,18 @@ private fun GoldMarketList() {
                     ) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(rate.title, color = Color(0xFF174638), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                                Text(rate.title, color = Color(0xFF0B3B36), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
                                 if (rate.change.isNotBlank()) Text(rate.change, color = if (rate.change.contains("-") || rate.change.contains("↓")) Color(0xFFB33B35) else Color(0xFF23834E), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                             }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Column(Modifier.weight(1f).background(Color(0xFFF4F1E8), RoundedCornerShape(10.dp)).padding(10.dp)) {
                                     Text("شراء", color = Color(0xFF68736C), fontSize = 12.sp)
-                                    if (rate.buySyp.isNotBlank()) Text(rate.buySyp + " ل.س", color = Color(0xFF173D32), fontWeight = FontWeight.Bold)
+                                    if (rate.buySyp.isNotBlank()) Text(rate.buySyp + " ل.س", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
                                     if (rate.buyUsd.isNotBlank()) Text("$" + rate.buyUsd, color = Color(0xFF68736C), fontSize = 12.sp)
                                 }
                                 Column(Modifier.weight(1f).background(Color(0xFFF4F1E8), RoundedCornerShape(10.dp)).padding(10.dp)) {
                                     Text("مبيع", color = Color(0xFF68736C), fontSize = 12.sp)
-                                    if (rate.sellSyp.isNotBlank()) Text(rate.sellSyp + " ل.س", color = Color(0xFF173D32), fontWeight = FontWeight.Bold)
+                                    if (rate.sellSyp.isNotBlank()) Text(rate.sellSyp + " ل.س", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
                                     if (rate.sellUsd.isNotBlank()) Text("$" + rate.sellUsd, color = Color(0xFF68736C), fontSize = 12.sp)
                                 }
                             }
@@ -593,7 +593,7 @@ private fun EnergyPage() {
     ) {
         Column(
             Modifier.fillMaxWidth()
-                .background(Color(0xFF173D32), RoundedCornerShape(16.dp))
+                .background(Color(0xFF0B3B36), RoundedCornerShape(16.dp))
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
@@ -614,12 +614,12 @@ private fun EnergyPage() {
                         .clickable { category = tab },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(tab, color = Color(0xFF173D32), fontWeight = FontWeight.Bold)
+                    Text(tab, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
                 }
             }
         }
 
-        Text(if (category == "الوقود") "المشتقات النفطية والغاز" else "تعرفة الكهرباء", color = Color(0xFF173D32), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+        Text(if (category == "الوقود") "المشتقات النفطية والغاز" else "تعرفة الكهرباء", color = Color(0xFF0B3B36), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
 
         LazyColumn(
             modifier = Modifier.weight(1f),
@@ -639,11 +639,11 @@ private fun EnergyPage() {
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(item.first, color = Color(0xFF173D32), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Text(item.first, color = Color(0xFF0B3B36), fontSize = 16.sp, fontWeight = FontWeight.Bold)
                             Text("وحدة التسعير: ${item.second}", color = Color(0xFF77766F), fontSize = 11.sp)
                         }
                         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(live?.price?.plus(" ل.س") ?: "—", color = Color(0xFF173D32), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                            Text(live?.price?.plus(" ل.س") ?: "—", color = Color(0xFF0B3B36), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
                             Text(if (live != null) "حسب آخر نشرة منشورة" else "السعر غير متاح حالياً", color = Color(0xFF9A6D32), fontSize = 10.sp)
                         }
                     }
