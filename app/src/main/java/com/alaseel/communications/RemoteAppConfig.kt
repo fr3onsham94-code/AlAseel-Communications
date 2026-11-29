@@ -163,7 +163,7 @@ internal data class RemoteAppConfig(
                 homePackageColumns = packagesSection.optInt("columns", 3).takeIf { packagesSection.has("columns") && it in 2..4 },
                 packageTitleFontSize = number(packagesSection, "title_font_size_sp", 10f, 28f),
                 packageDescriptionFontSize = number(packagesSection, "description_font_size_sp", 8f, 22f),
-                rectangleHeight = number(packagesSection, "rectangle_height_dp", 80f, 220f),
+                rectangleHeight = number(packagesSection, "rectangle_height_dp", 80f, 500f),
                 rectangleImageSize = number(packagesSection, "rectangle_image_size_dp", 55f, 180f),
                 rectangleTitleFontSize = number(packagesSection, "rectangle_title_font_size_sp", 10f, 28f),
                 rectangleDescriptionFontSize = number(packagesSection, "rectangle_description_font_size_sp", 8f, 22f),
