@@ -233,7 +233,7 @@ internal fun HomePackagesAdminSection(
                 }
                 "المستطيل" -> {
                     Text("ارتفاع المستطيل: ${rectangleHeight.toInt()} dp")
-                    Slider(value = rectangleHeight, onValueChange = onRectangleHeight, valueRange = 80f..500f)
+                    Slider(value = rectangleHeight, onValueChange = onRectangleHeight, valueRange = 5f..500f)
                     Row(verticalAlignment = Alignment.CenterVertically) { Text("إظهار الصورة", modifier = Modifier.weight(1f)); Switch(checked = rectangleShowImage, onCheckedChange = onRectangleShowImage) }
                     Row(verticalAlignment = Alignment.CenterVertically) { Text("فتح البطاقة عند الضغط", modifier = Modifier.weight(1f)); Switch(checked = rectangleClickable, onCheckedChange = onRectangleClickable) }
                     Text("موضع اسم الباقة")
