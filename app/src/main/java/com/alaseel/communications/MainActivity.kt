@@ -1367,6 +1367,7 @@ private fun MarketInfoCard(title: String, description: String) {
 
 @Composable
 private fun HomePage(showIntro: Boolean, greeting: String, introTitle: String, description: String, titleSize: Float, descriptionSize: Float, packages: List<HomePackage>, packageColumns: Int, onPackage: (HomePackage) -> Unit, onProducts: () -> Unit, onRepair: () -> Unit, onAdmin: () -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
     if (showIntro) {
         Spacer(Modifier.height(22.dp))
         Text(greeting, color = DeepGreen, fontSize = 20.sp)
@@ -1383,6 +1384,7 @@ private fun HomePage(showIntro: Boolean, greeting: String, introTitle: String, d
     GoldButton("دخول الإدارة", onAdmin)
     Spacer(Modifier.height(28.dp))
     Text("نسخة تجريبية أولية — الأسعار والطلبات محفوظة محلياً أثناء تشغيل التطبيق", color = MutedText, fontSize = 11.sp)
+    }
 }
 
 @Composable
