@@ -66,7 +66,9 @@ internal object RemoteAdmin {
         appTitleBarHeight: Float, appTitle: String, showTopHeader: Boolean, showTicker: Boolean, showHomeIntro: Boolean,
         homeGreeting: String, homeIntroTitle: String, homeIntroDescription: String,
         homeIntroTitleSize: Float, homeIntroDescriptionSize: Float,
-        homePackages: List<HomePackage>, homePackageColumns: Int
+        homePackages: List<HomePackage>, homePackageColumns: Int,
+        packageTitleFontSize: Float, packageDescriptionFontSize: Float,
+        rectangleHeight: Float, rectangleImageSize: Float, rectangleTitleFontSize: Float, rectangleDescriptionFontSize: Float
     ): JSONObject = JSONObject()
         .put("ticker", JSONObject()
             .put("duration_seconds", tickerDuration.toInt())
@@ -91,7 +93,13 @@ internal object RemoteAdmin {
             .put("home_intro_description_size_sp", homeIntroDescriptionSize.toInt()))
         .put("home_packages", JSONObject()
             .put("columns", homePackageColumns.coerceIn(2, 4))
-            .put("items", packagesToJson(homePackages)))
+            .put("items", packagesToJson(homePackages))
+            .put("title_font_size_sp", packageTitleFontSize.toInt())
+            .put("description_font_size_sp", packageDescriptionFontSize.toInt())
+            .put("rectangle_height_dp", rectangleHeight.toInt())
+            .put("rectangle_image_size_dp", rectangleImageSize.toInt())
+            .put("rectangle_title_font_size_sp", rectangleTitleFontSize.toInt())
+            .put("rectangle_description_font_size_sp", rectangleDescriptionFontSize.toInt()))
 
     fun publish(accessToken: String, config: JSONObject): String {
         return try {
