@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -209,10 +210,8 @@ internal fun HomePackagesAdminSection(
         editorExpanded = false
     }
 
-    val unavailableParentIds = if (selectedId.isBlank()) emptySet() else packageBranchIds(packages, selectedId)
     val currentItems = packages.filter { it.parentId == currentParentId }
     val currentFolder = packages.firstOrNull { it.id == currentParentId }
-    val parentFolder = packages.firstOrNull { it.id == currentFolder?.parentId }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("عدد البطاقات في الصف: $columns", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
