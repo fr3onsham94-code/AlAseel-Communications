@@ -697,14 +697,22 @@ private fun CurrencyMarketList(cardBorderWidth: Float, currencyCardHeight: Float
 }
 
 private data class GoldPriceRow(
-    val karat: String,
+    val id: String,
+    val title: String,
+    val unit: String,
     val buySyp: String,
     val sellSyp: String,
     val buyUsd: String,
     val sellUsd: String
 )
 
-private suspend fun fetchPmaGoldPrices(): List<GoldPriceRow> = withContext(Dispatchers.IO) {
+private data class GoldMarketData(
+    val rows: List<GoldPriceRow>,
+    val goldOunceUsd: String,
+    val silverOunceUsd: String
+)
+
+private suspend fun fetchPmaGoldPrices(): GoldMarketData = withContext(Dispatchers.IO) {
     val connection = (URL("https://pma.gov.sy/prices/bulletin.json").openConnection() as java.net.HttpURLConnection).apply {
         connectTimeout = 20000
         readTimeout = 20000
@@ -721,6 +729,7 @@ private suspend fun fetchPmaGoldPrices(): List<GoldPriceRow> = withContext(Dispa
         val root = JSONObject(body)
         val found = linkedMapOf<String, GoldPriceRow>()
         val karats = listOf("24", "22", "21", "18", "14")
+
         fun number(value: Any?): String? {
             val raw = when (value) {
                 is Number -> value.toString()
@@ -739,30 +748,65 @@ private suspend fun fetchPmaGoldPrices(): List<GoldPriceRow> = withContext(Dispa
             } ?: return null
             return Regex("""[0-9][0-9,]*(?:\.[0-9]+)?""").find(raw)?.value?.replace(",", "")
         }
+
         fun flatten(value: Any?, path: String, output: MutableMap<String, String>) {
             when (value) {
                 is JSONObject -> {
                     val keys = value.keys()
                     while (keys.hasNext()) {
                         val key = keys.next()
-                        flatten(value.opt(key), path + "/" + key.lowercase(java.util.Locale.ROOT), output)
+                        flatten(value.opt(key), if (path.isBlank()) key.lowercase(java.util.Locale.ROOT) else path + "/" + key.lowercase(java.util.Locale.ROOT), output)
                     }
                 }
                 is JSONArray -> for (i in 0 until value.length()) flatten(value.opt(i), path + "/" + i, output)
-                else -> number(value)?.let { output[path] = it }
+                else -> number(value)?.let { output[path.lowercase(java.util.Locale.ROOT)] = it }
             }
         }
+
+        val allValues = linkedMapOf<String, String>()
+        flatten(root, "", allValues)
+
+        fun ouncePrice(metal: String): String {
+            val candidates = allValues.entries.filter { (path, _) ->
+                path.contains("ounce") &&
+                    path.contains(metal) &&
+                    !path.contains("change") && !path.contains("percent") &&
+                    !path.contains("high") && !path.contains("low")
+            }
+            return candidates.maxByOrNull { (path, _) ->
+                when {
+                    path.contains("price_usd") || path.contains("usd_price") -> 5
+                    path.endsWith("/usd") || path.contains("_usd") -> 4
+                    path.contains("price") -> 3
+                    path.contains("value") || path.contains("rate") -> 2
+                    else -> 1
+                }
+            }?.value.orEmpty()
+        }
+
         fun visit(value: Any?, path: String) {
             when (value) {
                 is JSONObject -> {
                     val descriptor = buildString {
                         append(path).append(" ")
-                        for (key in listOf("karat", "purity", "name", "title", "label", "type", "عيار")) {
+                        for (key in listOf("karat", "purity", "name", "title", "label", "type", "عيار", "metal", "symbol")) {
                             if (value.has(key)) append(value.opt(key).toString()).append(" ")
                         }
+                    }.lowercase(java.util.Locale.ROOT)
+
+                    val karat = karats.firstOrNull {
+                        Regex("(^|[^0-9])" + it + "([^0-9]|$)").containsMatchIn(descriptor)
                     }
-                    val karat = karats.firstOrNull { Regex("(^|[^0-9])" + it + "([^0-9]|$)").containsMatchIn(descriptor) }
-                    if (karat != null) {
+                    val isSilver = descriptor.contains("silver") || descriptor.contains("فضة")
+                    val isPlatinum = descriptor.contains("platinum") || descriptor.contains("بلاتين")
+                    val rowId = when {
+                        karat != null -> "gold_$karat"
+                        isSilver -> "silver"
+                        isPlatinum -> "platinum"
+                        else -> null
+                    }
+
+                    if (rowId != null && !found.containsKey(rowId)) {
                         val flat = linkedMapOf<String, String>()
                         flatten(value, "", flat)
                         fun pick(side: String, currency: String): String? {
@@ -771,65 +815,112 @@ private suspend fun fetchPmaGoldPrices(): List<GoldPriceRow> = withContext(Dispa
                             val matches = flat.entries.filter { entry ->
                                 val key = entry.key
                                 sideTokens.any { key.contains(it) } &&
-                                    (currencyTokens.any { key.contains(it) } || (currency == "syp" && !listOf("usd", "dollar", "دولار").any { key.contains(it) }))
+                                    (currencyTokens.any { key.contains(it) } ||
+                                        (currency == "syp" && !listOf("usd", "dollar", "دولار").any { key.contains(it) }))
                             }
                             return matches.firstOrNull()?.value
                         }
                         val buySyp = pick("buy", "syp")
                         val sellSyp = pick("sell", "syp")
-                        if (buySyp != null && sellSyp != null && !found.containsKey(karat)) {
-                            found[karat] = GoldPriceRow(karat, buySyp, sellSyp, pick("buy", "usd").orEmpty(), pick("sell", "usd").orEmpty())
+                        if (buySyp != null && sellSyp != null) {
+                            val title = when {
+                                karat != null -> "ذهب عيار $karat"
+                                isSilver -> "فضة"
+                                else -> "بلاتين"
+                            }
+                            found[rowId] = GoldPriceRow(
+                                rowId, title, "غرام", buySyp, sellSyp,
+                                pick("buy", "usd").orEmpty(), pick("sell", "usd").orEmpty()
+                            )
                         }
                     }
+
                     val keys = value.keys()
                     while (keys.hasNext()) {
                         val key = keys.next()
-                        visit(value.opt(key), path + "/" + key)
+                        visit(value.opt(key), if (path.isBlank()) key else "$path/$key")
                     }
                 }
-                is JSONArray -> for (i in 0 until value.length()) visit(value.opt(i), path + "/" + i)
+                is JSONArray -> for (i in 0 until value.length()) visit(value.opt(i), "$path/$i")
             }
         }
+
         visit(root, "")
-        if (found.isEmpty()) throw IllegalStateException("لم يتم التعرف على بنية نشرة الذهب من PMA")
-        found.values.sortedByDescending { it.karat.toInt() }
+        if (found.isEmpty()) throw IllegalStateException("لم يتم التعرف على بيانات المعادن من PMA")
+
+        val order = listOf("gold_21", "gold_18", "gold_24", "gold_22", "gold_14", "silver", "platinum")
+        val orderedRows = found.values.sortedBy { row -> order.indexOf(row.id).let { if (it < 0) Int.MAX_VALUE else it } }
+        GoldMarketData(orderedRows, ouncePrice("gold"), ouncePrice("silver"))
     } finally {
         connection.disconnect()
     }
 }
 
 @Composable
+private fun GlobalOunceCard(title: String, price: String, symbol: String) {
+    if (price.isNotBlank()) {
+        Card(
+            modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFFD8BD7A), RoundedCornerShape(15.dp)),
+            shape = RoundedCornerShape(15.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(title, color = Color(0xFF0B3B36), fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                    Text("السعر العالمي بالدولار", color = Color(0xFF68736C), fontSize = 11.sp)
+                }
+                Text("$symbol $price", color = Color(0xFF0B3B36), fontWeight = FontWeight.ExtraBold, fontSize = 19.sp)
+            }
+        }
+    }
+}
+
+@Composable
 private fun GoldMarketList() {
-    var rows by remember { mutableStateOf(listOf<GoldPriceRow>()) }
+    var market by remember { mutableStateOf(GoldMarketData(emptyList(), "", "")) }
     var loading by remember { mutableStateOf(true) }
     var failed by remember { mutableStateOf(false) }
     var lastUpdated by remember { mutableStateOf("لم يتم التحديث بعد") }
+
     LaunchedEffect(Unit) {
         while (true) {
             try {
-                rows = fetchPmaGoldPrices()
+                market = fetchPmaGoldPrices()
                 lastUpdated = java.text.SimpleDateFormat("yyyy/MM/dd  HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date())
                 failed = false
             } catch (_: Exception) {
-                if (rows.isEmpty()) failed = true
+                if (market.rows.isEmpty()) failed = true
             } finally {
                 loading = false
             }
             delay(60_000)
         }
     }
+
     Column(
         Modifier.fillMaxSize()
             .background(Color(0xFFF4F1E8), RoundedCornerShape(18.dp))
             .padding(10.dp)
     ) {
-        Text("أسعار الذهب — الهيئة العامة لإدارة المعادن الثمينة", color = Color(0xFF0B3B36), fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
-        Text("المصدر: pma.sy  •  آخر جلب: " + lastUpdated, color = Color(0xFF68736C), fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
-        if (rows.isEmpty()) {
-            EmptyMessage(if (failed) "تعذر تحميل نشرة الذهب من المصدر حالياً" else if (loading) "جاري تحميل أسعار الذهب..." else "لا توجد بيانات متاحة")
+        Text("أسعار الذهب والمعادن الثمينة", color = Color(0xFF0B3B36), fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+        Text("آخر تحديث: $lastUpdated", color = Color(0xFF68736C), fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
+
+        if (market.rows.isEmpty()) {
+            EmptyMessage(if (failed) "تعذر تحميل النشرة حالياً" else if (loading) "جاري تحميل الأسعار..." else "لا توجد بيانات متاحة")
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 10.dp)) {
-                items(rows, key = { it.karat }) { row ->
+                item(key = "global_gold_ounce") {
+                    GlobalOunceCard("أونصة الذهب العالمية", market.goldOunceUsd, "$")
+                }
+                item(key = "global_silver_ounce") {
+                    GlobalOunceCard("أونصة الفضة العالمية", market.silverOunceUsd, "$")
+                }
+                items(market.rows, key = { it.id }) { row ->
                     Card(
                         modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFFD8BD7A), RoundedCornerShape(15.dp)),
                         shape = RoundedCornerShape(15.dp),
@@ -838,8 +929,8 @@ private fun GoldMarketList() {
                     ) {
                         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                                Text("ذهب عيار " + row.karat, color = Color(0xFF0B3B36), fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
-                                Text("غرام", color = Color(0xFF68736C), fontSize = 12.sp)
+                                Text(row.title, color = Color(0xFF0B3B36), fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+                                Text(row.unit, color = Color(0xFF68736C), fontSize = 12.sp)
                             }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Column(Modifier.weight(1f).background(Color(0xFFF3F0E7), RoundedCornerShape(10.dp)).padding(9.dp)) {
