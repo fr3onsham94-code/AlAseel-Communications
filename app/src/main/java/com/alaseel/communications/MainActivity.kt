@@ -356,7 +356,7 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
     var rows by remember { mutableStateOf(listOf<CurrencyMarketRow>()) }
     val currentRows by rememberUpdatedState(rows)
     var failed by remember { mutableStateOf(false) }
-    var currencyAge by rememberSaveable { mutableStateOf(prefs.getString("currency_age", "كلاهما") ?: "كلاهما") }
+    var currencyAge by rememberSaveable { mutableStateOf(prefs.getString("currency_age", "جديدة") ?: "جديدة") }
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -455,7 +455,7 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp)
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("كلاهما", "جديدة", "قديمة").forEach { option ->
+            listOf("جديدة", "قديمة", "كلاهما").forEach { option ->
                 FilterChip(selected = currencyAge == option, onClick = { currencyAge = option; prefs.edit().putString("currency_age", option).apply() }, label = { Text(option) }, modifier = Modifier.weight(1f))
             }
         }
