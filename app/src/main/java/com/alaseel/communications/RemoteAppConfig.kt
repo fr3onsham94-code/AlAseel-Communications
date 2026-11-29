@@ -20,6 +20,8 @@ internal data class RemoteAppConfig(
     val cardBorderWidth: Float? = null,
     val currencyCardHeight: Float? = null,
     val appTitleFontSize: Float? = null,
+    val appTitleBarHeight: Float? = null,
+    val appTitle: String? = null,
     val backgroundImageUrl: String? = null
 ) {
     companion object {
@@ -130,6 +132,8 @@ internal data class RemoteAppConfig(
                 currencyCardHeight = number(appearance, "currency_card_height_dp", 30f, 90f)
                     ?: number(market, "currency_card_height_dp", 30f, 90f),
                 appTitleFontSize = number(appearance, "app_title_font_size_sp", 14f, 32f),
+                appTitleBarHeight = number(appearance, "app_title_bar_height_dp", 56f, 100f),
+                appTitle = appearance.optString("app_title").trim().takeIf { it.isNotBlank() }?.take(50),
                 backgroundImageUrl = backgroundUrl
             )
         }
@@ -138,6 +142,6 @@ internal data class RemoteAppConfig(
             tickerDuration != null || tickerHeight != null || tickerFontSize != null ||
                 tickerDirection != null || tickerLayout != null ||
                 backgroundOpacity != null || cardBorderWidth != null ||
-                currencyCardHeight != null || appTitleFontSize != null || backgroundImageUrl != null
+                currencyCardHeight != null || appTitleFontSize != null || appTitleBarHeight != null || appTitle != null || backgroundImageUrl != null
     }
 }
