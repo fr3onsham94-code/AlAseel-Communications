@@ -114,6 +114,21 @@ private fun AlAseelApp() {
         loaded.backgroundOpacity?.let { backgroundOpacity = it }
         loaded.cardBorderWidth?.let { cardBorderWidth = it }
         loaded.currencyCardHeight?.let { currencyCardHeight = it }
+
+        // Recheck published settings periodically while the app remains open.
+        while (true) {
+            delay(5 * 60 * 1000L)
+            val refreshed = withContext(Dispatchers.IO) { RemoteAppConfig.load(context) }
+            remoteConfig = refreshed
+            refreshed.tickerDuration?.let { tickerDuration = it }
+            refreshed.tickerHeight?.let { tickerHeight = it }
+            refreshed.tickerFontSize?.let { tickerFontSize = it }
+            refreshed.tickerDirection?.let { tickerDirection = it }
+            refreshed.tickerLayout?.let { tickerLayout = it }
+            refreshed.backgroundOpacity?.let { backgroundOpacity = it }
+            refreshed.cardBorderWidth?.let { cardBorderWidth = it }
+            refreshed.currencyCardHeight?.let { currencyCardHeight = it }
+        }
     }
 
     MaterialTheme(colorScheme = lightColorScheme(primary = Gold, background = Black, surface = CardWhite, onPrimary = DeepGreen, onBackground = DeepGreen, onSurface = DeepGreen)) {
