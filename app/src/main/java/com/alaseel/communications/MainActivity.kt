@@ -154,6 +154,12 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
     var marketRefreshSignal by remember { mutableIntStateOf(0) }
     var homePackages by remember { mutableStateOf(defaultHomePackages()) }
     var homePackageColumns by remember { mutableIntStateOf(3) }
+    var packageTitleFontSize by remember { mutableFloatStateOf(15f) }
+    var packageDescriptionFontSize by remember { mutableFloatStateOf(11f) }
+    var rectangleHeight by remember { mutableFloatStateOf(112f) }
+    var rectangleImageSize by remember { mutableFloatStateOf(88f) }
+    var rectangleTitleFontSize by remember { mutableFloatStateOf(17f) }
+    var rectangleDescriptionFontSize by remember { mutableFloatStateOf(12f) }
     var packageParentId by rememberSaveable { mutableStateOf("") }
     var packageWebUrl by rememberSaveable { mutableStateOf("") }
 
@@ -183,6 +189,12 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
         loaded.homeIntroDescriptionSize?.let { homeIntroDescriptionSize = it }
         loaded.homePackages?.let { homePackages = it }
         loaded.homePackageColumns?.let { homePackageColumns = it }
+        loaded.packageTitleFontSize?.let { packageTitleFontSize = it }
+        loaded.packageDescriptionFontSize?.let { packageDescriptionFontSize = it }
+        loaded.rectangleHeight?.let { rectangleHeight = it }
+        loaded.rectangleImageSize?.let { rectangleImageSize = it }
+        loaded.rectangleTitleFontSize?.let { rectangleTitleFontSize = it }
+        loaded.rectangleDescriptionFontSize?.let { rectangleDescriptionFontSize = it }
 
         // Recheck published settings periodically while the app remains open.
         while (true) {
@@ -210,6 +222,12 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
             refreshed.homeIntroDescriptionSize?.let { homeIntroDescriptionSize = it }
             refreshed.homePackages?.let { homePackages = it }
             refreshed.homePackageColumns?.let { homePackageColumns = it }
+            refreshed.packageTitleFontSize?.let { packageTitleFontSize = it }
+            refreshed.packageDescriptionFontSize?.let { packageDescriptionFontSize = it }
+            refreshed.rectangleHeight?.let { rectangleHeight = it }
+            refreshed.rectangleImageSize?.let { rectangleImageSize = it }
+            refreshed.rectangleTitleFontSize?.let { rectangleTitleFontSize = it }
+            refreshed.rectangleDescriptionFontSize?.let { rectangleDescriptionFontSize = it }
         }
     }
 
@@ -348,7 +366,8 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                                             tickerLayout, backgroundOpacity, cardBorderWidth, currencyCardHeight, appTitleFontSize,
                                             appTitleBarHeight, appTitle, showTopHeader, showTicker, showHomeIntro,
                                             homeGreeting, homeIntroTitle, homeIntroDescription, homeIntroTitleSize, homeIntroDescriptionSize,
-                                            homePackages, homePackageColumns
+                                            homePackages, homePackageColumns,
+                                            packageTitleFontSize, packageDescriptionFontSize, rectangleHeight, rectangleImageSize, rectangleTitleFontSize, rectangleDescriptionFontSize
                                         )
                                         val result = withContext(Dispatchers.IO) { RemoteAdmin.publish(token, config) }
                                         adminMessage = result
@@ -360,6 +379,12 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                             homePackageColumns = homePackageColumns,
                             onHomePackages = { homePackages = it },
                             onHomePackageColumns = { homePackageColumns = it },
+                            packageTitleFontSize = packageTitleFontSize, onPackageTitleFontSize = { packageTitleFontSize = it.coerceIn(10f, 28f) },
+                            packageDescriptionFontSize = packageDescriptionFontSize, onPackageDescriptionFontSize = { packageDescriptionFontSize = it.coerceIn(8f, 22f) },
+                            rectangleHeight = rectangleHeight, onRectangleHeight = { rectangleHeight = it.coerceIn(80f, 220f) },
+                            rectangleImageSize = rectangleImageSize, onRectangleImageSize = { rectangleImageSize = it.coerceIn(55f, 180f) },
+                            rectangleTitleFontSize = rectangleTitleFontSize, onRectangleTitleFontSize = { rectangleTitleFontSize = it.coerceIn(10f, 28f) },
+                            rectangleDescriptionFontSize = rectangleDescriptionFontSize, onRectangleDescriptionFontSize = { rectangleDescriptionFontSize = it.coerceIn(8f, 22f) },
                             products = products,
                             repairs = repairs,
                             exchange = exchange,
@@ -1435,7 +1460,7 @@ private fun RepairPage(repairs: List<Repair>, onAdd: (String, String, String, St
 }
 
 @Composable
-private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontSize: (Float) -> Unit, appTitleBarHeight: Float, onAppTitleBarHeight: (Float) -> Unit, appTitle: String, onAppTitle: (String) -> Unit, showTopHeader: Boolean, onShowTopHeader: (Boolean) -> Unit, showTicker: Boolean, onShowTicker: (Boolean) -> Unit, showHomeIntro: Boolean, onShowHomeIntro: (Boolean) -> Unit, homeGreeting: String, onHomeGreeting: (String) -> Unit, homeIntroTitle: String, onHomeIntroTitle: (String) -> Unit, homeIntroDescription: String, onHomeIntroDescription: (String) -> Unit, homeIntroTitleSize: Float, onHomeIntroTitleSize: (Float) -> Unit, homeIntroDescriptionSize: Float, onHomeIntroDescriptionSize: (Float) -> Unit, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, currencyCardHeight: Float, onCurrencyCardHeight: (Float) -> Unit, onLogin: (String, String) -> Unit, onForgotPassword: (String) -> Unit, products: List<Product>, repairs: List<Repair>, exchange: String, onExchange: (String) -> Unit, onAddProduct: (String, Double, Double) -> Unit, onStatus: (String, String) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit, onPublish: () -> Unit, publishMessage: String, homePackages: List<HomePackage>, homePackageColumns: Int, onHomePackages: (List<HomePackage>) -> Unit, onHomePackageColumns: (Int) -> Unit) {
+private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontSize: (Float) -> Unit, appTitleBarHeight: Float, onAppTitleBarHeight: (Float) -> Unit, appTitle: String, onAppTitle: (String) -> Unit, showTopHeader: Boolean, onShowTopHeader: (Boolean) -> Unit, showTicker: Boolean, onShowTicker: (Boolean) -> Unit, showHomeIntro: Boolean, onShowHomeIntro: (Boolean) -> Unit, homeGreeting: String, onHomeGreeting: (String) -> Unit, homeIntroTitle: String, onHomeIntroTitle: (String) -> Unit, homeIntroDescription: String, onHomeIntroDescription: (String) -> Unit, homeIntroTitleSize: Float, onHomeIntroTitleSize: (Float) -> Unit, homeIntroDescriptionSize: Float, onHomeIntroDescriptionSize: (Float) -> Unit, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, currencyCardHeight: Float, onCurrencyCardHeight: (Float) -> Unit, onLogin: (String, String) -> Unit, onForgotPassword: (String) -> Unit, products: List<Product>, repairs: List<Repair>, exchange: String, onExchange: (String) -> Unit, onAddProduct: (String, Double, Double) -> Unit, onStatus: (String, String) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit, onPublish: () -> Unit, publishMessage: String, homePackages: List<HomePackage>, homePackageColumns: Int, onHomePackages: (List<HomePackage>) -> Unit, onHomePackageColumns: (Int) -> Unit, packageTitleFontSize: Float, onPackageTitleFontSize: (Float) -> Unit, packageDescriptionFontSize: Float, onPackageDescriptionFontSize: (Float) -> Unit, rectangleHeight: Float, onRectangleHeight: (Float) -> Unit, rectangleImageSize: Float, onRectangleImageSize: (Float) -> Unit, rectangleTitleFontSize: Float, onRectangleTitleFontSize: (Float) -> Unit, rectangleDescriptionFontSize: Float, onRectangleDescriptionFontSize: (Float) -> Unit) {
     if (!isAdmin) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         var user by rememberSaveable { mutableStateOf("") }
@@ -1498,7 +1523,7 @@ private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontS
 
     }
     AdminSection("إدارة الباقات", "إضافة وتعديل الباقات والروابط والبوسترات والباقات الداخلية") {
-        HomePackagesAdminSection(homePackages, homePackageColumns, onHomePackageColumns, onHomePackages)
+        HomePackagesAdminSection(homePackages, homePackageColumns, onHomePackageColumns, onHomePackages, packageTitleFontSize, onPackageTitleFontSize, packageDescriptionFontSize, onPackageDescriptionFontSize, rectangleHeight, onRectangleHeight, rectangleImageSize, onRectangleImageSize, rectangleTitleFontSize, onRectangleTitleFontSize, rectangleDescriptionFontSize, onRectangleDescriptionFontSize)
     }
     AdminSection("الخلفية والمظهر", "التحكم بشفافية خلفية التطبيق") {
         Text("التحكم بالخلفية", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
