@@ -196,13 +196,22 @@ private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float
                     ?: root.optJSONArray("marketRates")
                     ?: root.optJSONArray("cbsRates")
                 if (array == null) throw IllegalStateException("لا توجد بيانات أسعار")
-                val flags = mapOf("USD" to "🇺🇸", "EUR" to "🇪🇺", "TRY" to "🇹🇷", "SAR" to "🇸🇦", "AED" to "🇦🇪", "GBP" to "🇬🇧", "JOD" to "🇯🇴", "KWD" to "🇰🇼", "EGP" to "🇪🇬", "QAR" to "🇶🇦", "CHF" to "🇨🇭", "CAD" to "🇨🇦", "AUD" to "🇦🇺")
+                val flags = mapOf(
+                    "USD" to "🇺🇸", "EUR" to "🇪🇺", "TRY" to "🇹🇷", "SAR" to "🇸🇦", "AED" to "🇦🇪",
+                    "GBP" to "🇬🇧", "JOD" to "🇯🇴", "KWD" to "🇰🇼", "EGP" to "🇪🇬", "QAR" to "🇶🇦",
+                    "CHF" to "🇨🇭", "CAD" to "🇨🇦", "AUD" to "🇦🇺", "BHD" to "🇧🇭", "OMR" to "🇴🇲",
+                    "IQD" to "🇮🇶", "LYD" to "🇱🇾", "DZD" to "🇩🇿", "MAD" to "🇲🇦", "TND" to "🇹🇳",
+                    "RUB" to "🇷🇺", "SEK" to "🇸🇪", "NOK" to "🇳🇴", "DKK" to "🇩🇰", "NZD" to "🇳🇿",
+                    "ZAR" to "🇿🇦", "BRL" to "🇧🇷", "MYR" to "🇲🇾", "SGD" to "🇸🇬", "IRR" to "🇮🇷",
+                    "INR" to "🇮🇳", "CNY" to "🇨🇳", "JPY" to "🇯🇵", "KRW" to "🇰🇷", "HKD" to "🇭🇰",
+                    "PKR" to "🇵🇰", "AFN" to "🇦🇫", "PLN" to "🇵🇱", "CZK" to "🇨🇿", "HUF" to "🇭🇺"
+                )
                 val found = mutableListOf<Triple<String, String, String>>()
                 for (i in 0 until array.length()) {
                     val item = array.optJSONObject(i) ?: continue
                     val code = item.optString("currency")
                     if (code !in selectedCurrencies) continue
-                    val flag = flags[code] ?: code
+                    val flag = flags[code] ?: "💱"
                     val buy = item.optDouble("buy", Double.NaN)
                     val sell = item.optDouble("sell", Double.NaN)
                     if (!buy.isNaN() && !sell.isNaN()) {
@@ -272,14 +281,14 @@ private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float
                                     if (index > 0) {
                                         Text("   🦅   ", color = Gold, fontSize = fontSizeSp.sp, fontWeight = FontWeight.ExtraBold)
                                     }
-                                    Text("▲", color = Color(0xFF36D477), fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold)
+                                    // ترتيب العملة في الشريط: العلم أولاً ثم سعر الشراء ثم سعر البيع.
+                                    Text(rate.first, fontSize = (fontSizeSp + 3f).sp, maxLines = 1)
+                                    Spacer(Modifier.width(7.dp))
+                                    Text("شراء", color = Color(0xFF9EDDB8), fontSize = (fontSizeSp - 2f).coerceAtLeast(9f).sp, fontWeight = FontWeight.Bold)
                                     Spacer(Modifier.width(3.dp))
                                     Text(rate.second, color = Color.White, fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                                     Spacer(Modifier.width(7.dp))
-                                    // العلم بين سعري الشراء والبيع.
-                                    Text(rate.first, fontSize = (fontSizeSp + 2f).sp, maxLines = 1)
-                                    Spacer(Modifier.width(7.dp))
-                                    Text("▼", color = Color(0xFFFF5252), fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold)
+                                    Text("بيع", color = Color(0xFFFFB4A9), fontSize = (fontSizeSp - 2f).coerceAtLeast(9f).sp, fontWeight = FontWeight.Bold)
                                     Spacer(Modifier.width(3.dp))
                                     Text(rate.third, color = Color.White, fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                                 }
@@ -402,7 +411,51 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
                     "ZAR" to ("🇿🇦" to "جنوب أفريقيا"),
                     "IQD" to ("🇮🇶" to "العراق"),
                     "IRR" to ("🇮🇷" to "إيران"),
-                    "SGD" to ("🇸🇬" to "سنغافورة")
+                    "SGD" to ("🇸🇬" to "سنغافورة"),
+                    "INR" to ("🇮🇳" to "الهند"),
+                    "CNY" to ("🇨🇳" to "الصين"),
+                    "JPY" to ("🇯🇵" to "اليابان"),
+                    "KRW" to ("🇰🇷" to "كوريا الجنوبية"),
+                    "HKD" to ("🇭🇰" to "هونغ كونغ"),
+                    "PKR" to ("🇵🇰" to "باكستان"),
+                    "AFN" to ("🇦🇫" to "أفغانستان"),
+                    "PLN" to ("🇵🇱" to "بولندا"),
+                    "CZK" to ("🇨🇿" to "التشيك"),
+                    "HUF" to ("🇭🇺" to "المجر"),
+                    "UAH" to ("🇺🇦" to "أوكرانيا"),
+                    "RON" to ("🇷🇴" to "رومانيا"),
+                    "BGN" to ("🇧🇬" to "بلغاريا"),
+                    "ISK" to ("🇮🇸" to "آيسلندا"),
+                    "ARS" to ("🇦🇷" to "الأرجنتين"),
+                    "MXN" to ("🇲🇽" to "المكسيك"),
+                    "CLP" to ("🇨🇱" to "تشيلي"),
+                    "PEN" to ("🇵🇪" to "بيرو"),
+                    "THB" to ("🇹🇭" to "تايلاند"),
+                    "IDR" to ("🇮🇩" to "إندونيسيا"),
+                    "PHP" to ("🇵🇭" to "الفلبين"),
+                    "VND" to ("🇻🇳" to "فيتنام"),
+                    "KZT" to ("🇰🇿" to "كازاخستان"),
+                    "GEL" to ("🇬🇪" to "جورجيا"),
+                    "AZN" to ("🇦🇿" to "أذربيجان"),
+                    "AMD" to ("🇦🇲" to "أرمينيا"),
+                    "ALL" to ("🇦🇱" to "ألبانيا"),
+                    "RSD" to ("🇷🇸" to "صربيا"),
+                    "BAM" to ("🇧🇦" to "البوسنة والهرسك"),
+                    "ETB" to ("🇪🇹" to "إثيوبيا"),
+                    "KES" to ("🇰🇪" to "كينيا"),
+                    "NGN" to ("🇳🇬" to "نيجيريا"),
+                    "GHS" to ("🇬🇭" to "غانا"),
+                    "TWD" to ("🇹🇼" to "تايوان"),
+                    "UYU" to ("🇺🇾" to "أوروغواي"),
+                    "BOB" to ("🇧🇴" to "بوليفيا"),
+                    "CRC" to ("🇨🇷" to "كوستاريكا"),
+                    "JMD" to ("🇯🇲" to "جامايكا"),
+                    "LKR" to ("🇱🇰" to "سريلانكا"),
+                    "BDT" to ("🇧🇩" to "بنغلادش"),
+                    "NPR" to ("🇳🇵" to "نيبال"),
+                    "MUR" to ("🇲🇺" to "موريشيوس"),
+                    "XOF" to ("🌍" to "غرب أفريقيا"),
+                    "XAF" to ("🌍" to "وسط أفريقيا")
                 )
                 val fresh = mutableListOf<CurrencyMarketRow>()
                 val rowPattern = Regex("(?is)<tr[^>]*>(.*?)</tr>")
