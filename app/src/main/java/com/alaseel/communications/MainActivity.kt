@@ -391,7 +391,9 @@ private fun CurrencyMarketList() {
         items(rows.size) { index ->
             val row = rows[index]
             Card(
-                modifier = Modifier.fillMaxWidth().pointerInput(index) {
+                modifier = Modifier.fillMaxWidth()
+                    .border(cardBorderWidth.dp, Color(0xFF0B3B36), RoundedCornerShape(12.dp))
+                    .pointerInput(index) {
                     detectDragGesturesAfterLongPress(
                         onDragStart = { draggingIndex = index; dragOffsetPx = 0f },
                         onDragEnd = { draggingIndex = -1 },
@@ -539,7 +541,7 @@ private fun GoldMarketList() {
             ) {
                 items(rates) { rate ->
                     Card(
-                        modifier = Modifier.fillMaxWidth().border(cardBorderWidth.dp, Color(0xFF0B3B36), RoundedCornerShape(15.dp)),
+                        modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(15.dp),
                         colors = CardDefaults.cardColors(containerColor = Color.White),
                         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -674,7 +676,7 @@ private fun EnergyPage() {
             items(items) { item ->
                 val live = visiblePrices.firstOrNull { it.name == item.first }
                 Card(
-                    modifier = Modifier.fillMaxWidth().border(cardBorderWidth.dp, Color(0xFF0B3B36), RoundedCornerShape(14.dp)),
+                    modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
                     colors = CardDefaults.cardColors(containerColor = Color.White),
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
@@ -706,7 +708,7 @@ private fun EnergyPage() {
 
 @Composable
 private fun MarketInfoCard(title: String, description: String) {
-    Card(modifier = Modifier.fillMaxWidth().border(cardBorderWidth.dp, Color(0xFF0B3B36), RoundedCornerShape(12.dp)), colors = CardDefaults.cardColors(containerColor = CardWhite)) {
+    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = CardWhite)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text(description, color = Cream)
@@ -795,8 +797,8 @@ private fun AdminPage(isAdmin: Boolean, backgroundOpacity: Float, onBackgroundOp
     var buy by rememberSaveable { mutableStateOf("") }
     var margin by rememberSaveable { mutableStateOf("20") }
     Text("لوحة الإدارة", color = DeepGreen, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-    Text("إطار البطاقات البيضاء", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-    Text("سماكة الإطار الأخضر: %.1f dp".format(cardBorderWidth), color = Cream)
+    Text("إطار صفوف العملات فقط", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+    Text("سماكة إطار كل عملة بقسم العملات: %.1f dp".format(cardBorderWidth), color = Cream)
     Slider(value = cardBorderWidth, onValueChange = onCardBorderWidth, valueRange = 0.5f..4f)
     Text("التحكم بالخلفية", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
     Text("شفافية الخلفية: ${backgroundOpacity.toInt()}%", color = Cream)
