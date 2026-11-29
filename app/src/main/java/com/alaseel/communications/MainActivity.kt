@@ -771,7 +771,7 @@ private fun CurrencyMarketList(cardBorderWidth: Float, currencyCardHeight: Float
                         elevation = CardDefaults.cardElevation(defaultElevation = if (isDragging) 8.dp else 1.dp)
                     ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = ((currencyCardHeight - 22f).coerceAtLeast(2f) / 2f).dp),
+                            modifier = Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = 12.dp, vertical = 3.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
