@@ -255,7 +255,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                                 page = "packageWeb"
                             }
                         }, onProducts = { page = "products" }, onRepair = { page = "repair" }, onAdmin = { page = "admin" })
-                        "packages" -> Column(Modifier.fillMaxSize()) {
+                        "packages" -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 TextButton(onClick = { if (packageParentId.isBlank()) page = "home" else packageParentId = homePackages.firstOrNull { it.id == packageParentId }?.parentId.orEmpty() }) { Text("رجوع", color = Gold) }
                                 Text(homePackages.firstOrNull { it.id == packageParentId }?.title ?: "الباقات والخدمات", color = Gold, fontWeight = FontWeight.Bold)
