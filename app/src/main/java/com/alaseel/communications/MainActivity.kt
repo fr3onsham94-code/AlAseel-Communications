@@ -1205,12 +1205,13 @@ private fun AdminPage(isAdmin: Boolean, backgroundOpacity: Float, onBackgroundOp
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         var user by rememberSaveable { mutableStateOf("") }
         var pass by rememberSaveable { mutableStateOf("") }
+        var adminMessage by rememberSaveable { mutableStateOf("") }
         Text("دخول المدير", color = DeepGreen, fontSize = 23.sp, fontWeight = FontWeight.Bold)
         OutlinedTextField(user, { user = it.trim() }, label = { Text("البريد الإلكتروني للمدير") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         OutlinedTextField(pass, { pass = it }, label = { Text("كلمة المرور") }, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), singleLine = true)
         GoldButton("تسجيل الدخول الآمن", { if (user.isNotBlank() && pass.isNotBlank()) onLogin(user, pass) })
         Text("نسيت كلمة المرور؟ إرسال رابط استعادة", color = Gold, modifier = Modifier.fillMaxWidth().clickable { if (user.isNotBlank()) onForgotPassword(user.trim()) else adminMessage = "اكتب البريد الإلكتروني أولاً" }.padding(8.dp))
-        Text(publishMessage, color = MutedText, fontSize = 12.sp)
+        Text(adminMessage.ifBlank { publishMessage }, color = MutedText, fontSize = 12.sp)
         Text("الدخول محمي عبر Supabase Auth، ولا تُحفظ كلمة المرور داخل التطبيق.", color = MutedText, fontSize = 11.sp)
         }
         return
