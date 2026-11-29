@@ -30,7 +30,9 @@ internal data class RemoteAppConfig(
     val homeIntroDescription: String? = null,
     val homeIntroTitleSize: Float? = null,
     val homeIntroDescriptionSize: Float? = null,
-    val backgroundImageUrl: String? = null
+    val backgroundImageUrl: String? = null,
+    val homePackages: List<HomePackage>? = null,
+    val homePackageColumns: Int? = null
 ) {
     companion object {
         private const val PROJECT_URL = "https://dthlgsygegtuisnnfhpa.supabase.co"
@@ -111,6 +113,8 @@ internal data class RemoteAppConfig(
             val appearance = config.optJSONObject("appearance") ?: JSONObject()
             // Accept the earlier market section name for compatibility with a draft config.
             val market = config.optJSONObject("market") ?: JSONObject()
+            val packagesSection = config.optJSONObject("home_packages") ?: JSONObject()
+            val packagesArray = packagesSection.optJSONArray("items")
 
             fun number(source: JSONObject, key: String, min: Float, max: Float): Float? {
                 if (!source.has(key) || source.isNull(key)) return null
@@ -150,7 +154,9 @@ internal data class RemoteAppConfig(
                 homeIntroDescription = appearance.optString("home_intro_description").takeIf { appearance.has("home_intro_description") }?.take(180),
                 homeIntroTitleSize = number(appearance, "home_intro_title_size_sp", 18f, 40f),
                 homeIntroDescriptionSize = number(appearance, "home_intro_description_size_sp", 12f, 24f),
-                backgroundImageUrl = backgroundUrl
+                backgroundImageUrl = backgroundUrl,
+                homePackages = packagesArray?.let { packagesFromJson(it) },
+                homePackageColumns = packagesSection.optInt("columns", 3).takeIf { packagesSection.has("columns") && it in 2..4 }
             )
         }
 
@@ -158,6 +164,6 @@ internal data class RemoteAppConfig(
             tickerDuration != null || tickerHeight != null || tickerFontSize != null ||
                 tickerDirection != null || tickerLayout != null ||
                 backgroundOpacity != null || cardBorderWidth != null ||
-                currencyCardHeight != null || appTitleFontSize != null || appTitleBarHeight != null || appTitle != null || showTopHeader != null || showTicker != null || showHomeIntro != null || homeGreeting != null || homeIntroTitle != null || homeIntroDescription != null || homeIntroTitleSize != null || homeIntroDescriptionSize != null || backgroundImageUrl != null
+                currencyCardHeight != null || appTitleFontSize != null || appTitleBarHeight != null || appTitle != null || showTopHeader != null || showTicker != null || showHomeIntro != null || homeGreeting != null || homeIntroTitle != null || homeIntroDescription != null || homeIntroTitleSize != null || homeIntroDescriptionSize != null || backgroundImageUrl != null || homePackages != null || homePackageColumns != null
     }
 }
