@@ -83,6 +83,7 @@ private data class Repair(val id: String, val customer: String, val phone: Strin
 private fun AlAseelApp() {
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { context.getSharedPreferences("alaseel_local", android.content.Context.MODE_PRIVATE) }
+    var remoteConfig by remember { mutableStateOf(RemoteAppConfig()) }
     var page by rememberSaveable { mutableStateOf("home") }
     var isAdmin by rememberSaveable { mutableStateOf(false) }
     var products by remember { mutableStateOf(listOf<Product>()) }
@@ -100,11 +101,24 @@ private fun AlAseelApp() {
     var currencyCardHeight by remember { mutableFloatStateOf(prefs.getFloat("currency_card_height", 60f).coerceIn(30f, 90f)) }
     var marketRefreshSignal by remember { mutableIntStateOf(0) }
 
+    LaunchedEffect(Unit) {
+        val loaded = withContext(Dispatchers.IO) { RemoteAppConfig.load(context) }
+        remoteConfig = loaded
+        if (!prefs.contains("ticker_duration")) loaded.tickerDuration?.let { tickerDuration = it }
+        if (!prefs.contains("ticker_height")) loaded.tickerHeight?.let { tickerHeight = it }
+        if (!prefs.contains("ticker_font_size")) loaded.tickerFontSize?.let { tickerFontSize = it }
+        if (!prefs.contains("ticker_direction")) loaded.tickerDirection?.let { tickerDirection = it }
+        if (!prefs.contains("ticker_layout")) loaded.tickerLayout?.let { tickerLayout = it }
+        if (!prefs.contains("background_opacity")) loaded.backgroundOpacity?.let { backgroundOpacity = it }
+        if (!prefs.contains("card_border_width")) loaded.cardBorderWidth?.let { cardBorderWidth = it }
+        if (!prefs.contains("currency_card_height")) loaded.currencyCardHeight?.let { currencyCardHeight = it }
+    }
+
     MaterialTheme(colorScheme = lightColorScheme(primary = Gold, background = Black, surface = CardWhite, onPrimary = DeepGreen, onBackground = DeepGreen, onSurface = DeepGreen)) {
         CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) {
             Box(Modifier.fillMaxSize()) {
                 AsyncImage(
-                    model = "https://pma.sy/assets/bg-BChKB1it.png",
+                    model = remoteConfig.backgroundImageUrl ?: "https://pma.sy/assets/bg-BChKB1it.png",
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize().graphicsLayer { alpha = backgroundOpacity / 100f }
