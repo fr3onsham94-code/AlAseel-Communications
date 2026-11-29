@@ -140,6 +140,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
     var backgroundOpacity by remember { mutableFloatStateOf(prefs.getFloat("background_opacity", 22f)) }
     var cardBorderWidth by remember { mutableFloatStateOf(prefs.getFloat("card_border_width", 1.5f)) }
     var currencyCardHeight by remember { mutableFloatStateOf(prefs.getFloat("currency_card_height", 60f).coerceIn(30f, 90f)) }
+    var appTitleFontSize by remember { mutableFloatStateOf(22f) }
     var marketRefreshSignal by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(Unit) {
@@ -155,6 +156,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
         loaded.backgroundOpacity?.let { backgroundOpacity = it }
         loaded.cardBorderWidth?.let { cardBorderWidth = it }
         loaded.currencyCardHeight?.let { currencyCardHeight = it }
+        loaded.appTitleFontSize?.let { appTitleFontSize = it }
 
         // Recheck published settings periodically while the app remains open.
         while (true) {
@@ -169,6 +171,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
             refreshed.backgroundOpacity?.let { backgroundOpacity = it }
             refreshed.cardBorderWidth?.let { cardBorderWidth = it }
             refreshed.currencyCardHeight?.let { currencyCardHeight = it }
+            refreshed.appTitleFontSize?.let { appTitleFontSize = it }
         }
     }
 
@@ -186,7 +189,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                 containerColor = Color.Transparent,
                 topBar = {
                     if (page == "home") CenterAlignedTopAppBar(
-                        title = { Text("مركز الأصيل للاتصالات", color = Gold, fontWeight = FontWeight.Bold) },
+                        title = { Text("مركز الأصيل للاتصالات", color = Gold, fontWeight = FontWeight.Bold, fontSize = appTitleFontSize.sp) },
                         colors = TopAppBarDefaults.topAppBarColors(containerColor = DeepGreen, titleContentColor = Color.White)
                     )
                 },
@@ -213,6 +216,8 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                             onCardBorderWidth = { cardBorderWidth = it; prefs.edit().putFloat("card_border_width", it).apply() },
                             currencyCardHeight = currencyCardHeight,
                             onCurrencyCardHeight = { currencyCardHeight = it.coerceIn(30f, 90f); prefs.edit().putFloat("currency_card_height", currencyCardHeight).apply() },
+                            appTitleFontSize = appTitleFontSize,
+                            onAppTitleFontSize = { appTitleFontSize = it.coerceIn(14f, 32f) },
                             onBackgroundOpacity = { backgroundOpacity = it; prefs.edit().putFloat("background_opacity", it).apply() },
                             tickerDuration = tickerDuration,
                             onTickerDuration = { tickerDuration = it; prefs.edit().putFloat("ticker_duration", it).apply() },
@@ -257,7 +262,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                                         adminMessage = "جارٍ نشر الإعدادات..."
                                         val config = RemoteAdmin.buildConfig(
                                             tickerDuration, tickerHeight, tickerFontSize, tickerDirection,
-                                            tickerLayout, backgroundOpacity, cardBorderWidth, currencyCardHeight
+                                            tickerLayout, backgroundOpacity, cardBorderWidth, currencyCardHeight, appTitleFontSize
                                         )
                                         val result = withContext(Dispatchers.IO) { RemoteAdmin.publish(token, config) }
                                         adminMessage = result
@@ -1235,7 +1240,7 @@ private fun RepairPage(repairs: List<Repair>, onAdd: (String, String, String, St
 }
 
 @Composable
-private fun AdminPage(isAdmin: Boolean, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, currencyCardHeight: Float, onCurrencyCardHeight: (Float) -> Unit, onLogin: (String, String) -> Unit, onForgotPassword: (String) -> Unit, products: List<Product>, repairs: List<Repair>, exchange: String, onExchange: (String) -> Unit, onAddProduct: (String, Double, Double) -> Unit, onStatus: (String, String) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit, onPublish: () -> Unit, publishMessage: String) {
+private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontSize: (Float) -> Unit, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, currencyCardHeight: Float, onCurrencyCardHeight: (Float) -> Unit, onLogin: (String, String) -> Unit, onForgotPassword: (String) -> Unit, products: List<Product>, repairs: List<Repair>, exchange: String, onExchange: (String) -> Unit, onAddProduct: (String, Double, Double) -> Unit, onStatus: (String, String) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit, onPublish: () -> Unit, publishMessage: String) {
     if (!isAdmin) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         var user by rememberSaveable { mutableStateOf("") }
@@ -1264,6 +1269,9 @@ private fun AdminPage(isAdmin: Boolean, backgroundOpacity: Float, onBackgroundOp
     Slider(value = cardBorderWidth, onValueChange = onCardBorderWidth, valueRange = 0.5f..4f)
     Text("ارتفاع بطاقة العملة: " + currencyCardHeight.toInt() + " dp", color = Cream)
     Slider(value = currencyCardHeight, onValueChange = onCurrencyCardHeight, valueRange = 30f..90f, steps = 59)
+    Text("حجم اسم المركز أعلى التطبيق", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+    Text("حجم الخط: ${appTitleFontSize.toInt()} sp", color = Cream)
+    Slider(value = appTitleFontSize, onValueChange = onAppTitleFontSize, valueRange = 14f..32f, steps = 17)
     Text("التحكم بالخلفية", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
     Text("شفافية الخلفية: ${backgroundOpacity.toInt()}%", color = Cream)
     Slider(value = backgroundOpacity, onValueChange = onBackgroundOpacity, valueRange = 0f..100f)
