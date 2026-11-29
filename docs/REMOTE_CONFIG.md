@@ -68,7 +68,7 @@ Do not put this role in User Metadata; users can edit that themselves. Do not en
 
 The Android client now checks for new settings at startup and every five minutes while it remains open. An already-running app therefore picks up published supported settings without reinstalling. This is polling, not an instant push, and a closed app fetches the latest settings when next opened.
 
-The publishing endpoint is deployed and protected, but the in-app admin screen has not yet been connected to Supabase Auth or this endpoint. Until that UI integration is completed, publish using the Supabase dashboard or an authenticated client that calls this endpoint.
+The Android admin screen is connected to Supabase Auth and this endpoint. It accepts administrator sign-in and provides a publish action for supported presentation settings.
 
 
 ## First administrator setup
