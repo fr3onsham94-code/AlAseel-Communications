@@ -359,48 +359,73 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
         while (true) {
             try {
                 val body = withContext(Dispatchers.IO) {
-                    URL("https://lirascope.syria-cloud.sy/api/v1/rates/latest?lang=ar").openConnection()
-                        .apply { connectTimeout = 12000; readTimeout = 12000 }
-                        .getInputStream().bufferedReader().use { it.readText() }
+                    URL("https://sp-today.com/currencies").openConnection()
+                        .apply {
+                            connectTimeout = 15000
+                            readTimeout = 15000
+                            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
+                            setRequestProperty("Accept", "text/html")
+                        }.getInputStream().bufferedReader().use { it.readText() }
                 }
-                val root = JSONObject(body)
-                val array = root.optJSONArray("effectiveRates") ?: root.optJSONArray("marketRates") ?: root.optJSONArray("cbsRates")
                 val names = mapOf(
                     "USD" to ("🇺🇸" to "الولايات المتحدة"),
                     "EUR" to ("🇪🇺" to "الاتحاد الأوروبي"),
                     "TRY" to ("🇹🇷" to "تركيا"),
                     "SAR" to ("🇸🇦" to "السعودية"),
                     "AED" to ("🇦🇪" to "الإمارات"),
-                    "GBP" to ("🇬🇧" to "بريطانيا"),
+                    "EGP" to ("🇪🇬" to "مصر"),
+                    "LYD" to ("🇱🇾" to "ليبيا"),
                     "JOD" to ("🇯🇴" to "الأردن"),
                     "KWD" to ("🇰🇼" to "الكويت"),
-                    "EGP" to ("🇪🇬" to "مصر"),
+                    "GBP" to ("🇬🇧" to "بريطانيا"),
                     "QAR" to ("🇶🇦" to "قطر"),
-                    "CHF" to ("🇨🇭" to "سويسرا"),
+                    "BHD" to ("🇧🇭" to "البحرين"),
+                    "SEK" to ("🇸🇪" to "السويد"),
                     "CAD" to ("🇨🇦" to "كندا"),
+                    "OMR" to ("🇴🇲" to "عُمان"),
+                    "NOK" to ("🇳🇴" to "النرويج"),
+                    "DKK" to ("🇩🇰" to "الدنمارك"),
+                    "DZD" to ("🇩🇿" to "الجزائر"),
+                    "MAD" to ("🇲🇦" to "المغرب"),
+                    "TND" to ("🇹🇳" to "تونس"),
+                    "RUB" to ("🇷🇺" to "روسيا"),
+                    "MYR" to ("🇲🇾" to "ماليزيا"),
+                    "BRL" to ("🇧🇷" to "البرازيل"),
+                    "NZD" to ("🇳🇿" to "نيوزيلندا"),
+                    "CHF" to ("🇨🇭" to "سويسرا"),
                     "AUD" to ("🇦🇺" to "أستراليا"),
+                    "ZAR" to ("🇿🇦" to "جنوب أفريقيا"),
                     "IQD" to ("🇮🇶" to "العراق"),
-                    "SEK" to ("🇸🇪" to "السويد")
+                    "IRR" to ("🇮🇷" to "إيران"),
+                    "SGD" to ("🇸🇬" to "سنغافورة")
                 )
                 val fresh = mutableListOf<CurrencyMarketRow>()
-                if (array != null) for (i in 0 until array.length()) {
-                    val obj = array.optJSONObject(i) ?: continue
-                    val code = obj.optString("currency").uppercase()
-                    val buy = obj.optDouble("buy", Double.NaN)
-                    val sell = obj.optDouble("sell", Double.NaN)
-                    if (code.isBlank() || buy.isNaN() || sell.isNaN()) continue
+                val rowPattern = Regex("(?is)<tr[^>]*>(.*?)</tr>")
+                val codePattern = Regex("(?i)\\b([A-Z]{3})\\b")
+                val pricePattern = Regex("(?<![\\w])([0-9][0-9,]*\\.[0-9]+)")
+                val changePattern = Regex("([▲▼]\\s*[+-]?\\s*[0-9]+(?:\\.[0-9]+)?|[+-]\\s*[0-9]+(?:\\.[0-9]+)?)\\s*%")
+                for (match in rowPattern.findAll(body)) {
+                    val htmlRow = match.groupValues[1]
+                    if (!htmlRow.contains("/currency/")) continue
+                    val plain = Html.fromHtml(htmlRow, Html.FROM_HTML_MODE_LEGACY).toString()
+                        .replace('\\u00A0', ' ').replace(Regex("\\s+"), " ").trim()
+                    val code = codePattern.find(plain)?.groupValues?.get(1)?.uppercase() ?: continue
+                    val prices = pricePattern.findAll(plain).mapNotNull { it.groupValues[1].replace(",", "").toDoubleOrNull() }.toList()
+                    if (prices.size < 2) continue
+                    val changeMatch = changePattern.find(plain)
+                    val rawChange = changeMatch?.groupValues?.get(1).orEmpty()
+                    val changeNumber = rawChange.replace("▲", "").replace("▼", "").replace("+", "").replace(" ", "").toDoubleOrNull()
+                    val change = changeNumber?.let { (if (it > 0) "+" else "") + "%.2f%%".format(java.util.Locale.US, it) } ?: "0.00%"
                     val info = names[code] ?: ("🏳️" to code)
-                    val rawChange = when {
-                        obj.has("changePercent") -> obj.optString("changePercent")
-                        obj.has("change_percent") -> obj.optString("change_percent")
-                        obj.has("change") -> obj.optString("change")
-                        else -> ""
-                    }
-                    val changeNumber = rawChange.replace("%", "").replace("+", "").toDoubleOrNull()
-                    val change = changeNumber?.let { (if (it > 0) "+" else "") + "%.2f%%".format(it) } ?: "—"
-                    fresh.add(CurrencyMarketRow(code, info.first, info.second, change, "%.2f".format(buy), "%.2f".format(sell)))
+                    fresh.add(
+                        CurrencyMarketRow(
+                            code, info.first, info.second, change,
+                            "%.2f".format(java.util.Locale.US, prices[0]),
+                            "%.2f".format(java.util.Locale.US, prices[1])
+                        )
+                    )
                 }
-                if (fresh.isEmpty()) throw IllegalStateException("لا توجد بيانات")
+                if (fresh.isEmpty()) throw IllegalStateException("لم نتمكن من قراءة جدول العملات من المصدر")
                 val savedOrder = prefs.getString("currency_market_order", "").orEmpty().split("|").filter { it.isNotBlank() }
                 rows = fresh.sortedBy { row ->
                     val position = savedOrder.indexOf(row.code)
