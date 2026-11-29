@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Settings
@@ -468,7 +469,7 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(7.dp)
                         ) {
-                            Icon(Icons.Default.Build, contentDescription = "اسحب لترتيب العملة", tint = Color(0xFF9A8A62), modifier = Modifier.size(15.dp))
+                            Icon(Icons.Default.Menu, contentDescription = "اسحب لترتيب العملة", tint = Color(0xFF9A8A62), modifier = Modifier.size(15.dp))
                             Text(row.first, color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -581,15 +582,15 @@ private fun GoldMarketList() {
         }
         when {
             rates.isNotEmpty() -> Column(
-                modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 rates.forEach { rate ->
                     Card(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFFD8BD7A), RoundedCornerShape(15.dp)),
                         shape = RoundedCornerShape(15.dp),
                         colors = CardDefaults.cardColors(containerColor = Color.White),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
                     ) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
@@ -715,16 +716,16 @@ private fun EnergyPage() {
         Text(if (category == "الوقود") "المشتقات النفطية والغاز" else "تعرفة الكهرباء", color = Color(0xFF0B3B36), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
 
         Column(
-            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             items.forEach { item ->
                 val live = visiblePrices.firstOrNull { it.name == item.first }
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFFD8BD7A), RoundedCornerShape(14.dp)),
                     shape = RoundedCornerShape(14.dp),
                     colors = CardDefaults.cardColors(containerColor = Color.White),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                    elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
                 ) {
                     Row(
                         Modifier.fillMaxWidth().padding(14.dp),
