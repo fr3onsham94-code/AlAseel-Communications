@@ -705,7 +705,7 @@ private data class GoldPriceRow(
 )
 
 private suspend fun fetchPmaGoldPrices(): List<GoldPriceRow> = withContext(Dispatchers.IO) {
-    val connection = (URL("https://pma.sy/prices/bulletin.json").openConnection() as java.net.HttpURLConnection).apply {
+    val connection = (URL("https://pma.gov.sy/prices/bulletin.json").openConnection() as java.net.HttpURLConnection).apply {
         connectTimeout = 20000
         readTimeout = 20000
         instanceFollowRedirects = true
