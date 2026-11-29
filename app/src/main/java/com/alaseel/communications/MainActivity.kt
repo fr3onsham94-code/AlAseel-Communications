@@ -435,12 +435,12 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
                     val isDragging = draggingCurrency == row.code
                     Card(
                         modifier = Modifier.fillMaxWidth()
+                            .border(cardBorderWidth.dp, Color(0xFF0B3B36), RoundedCornerShape(12.dp))
                             .graphicsLayer {
                                 translationY = if (isDragging) dragOffsetPx else 0f
                                 shadowElevation = if (isDragging) 12.dp.toPx() else 0f
                                 alpha = if (isDragging) 0.94f else 1f
                             }
-                            .border(cardBorderWidth.dp, Color(0xFF0B3B36), RoundedCornerShape(12.dp))
                             .pointerInput(row.code) {
                                 detectDragGesturesAfterLongPress(
                                     onDragStart = {
