@@ -414,7 +414,7 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
                         .border(cardBorderWidth.dp, Color(0xFF0B3B36), RoundedCornerShape(12.dp))
                         .graphicsLayer {
                             translationY = if (isDragging) dragOffsetPx else 0f
-                            translationZ = if (isDragging) 12.dp.toPx() else 0f
+                            shadowElevation = if (isDragging) 12.dp.toPx() else 0f
                             alpha = if (isDragging) 0.92f else 1f
                         }
                         .pointerInput(row.first) {
@@ -442,14 +442,14 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
                                         info.key != activeKey && draggedCenter >= info.offset && draggedCenter <= info.offset + info.size
                                     }
                                     val from = currentRows.indexOfFirst { it.first == activeKey }
-                                    val target = targetInfo?.let { info -> currentRows.indexOfFirst { it.first == info.key.toString() } } ?: -1
+                                    val target = targetInfo?.let { info -> currentRows.indexOfFirst { it.first == info.key } } ?: -1
                                     if (from >= 0 && target >= 0 && target != from) {
                                         val reordered = currentRows.toMutableList().apply {
                                             add(target, removeAt(from))
                                         }
                                         rows = reordered
                                         prefs.edit().putString("currency_market_order", reordered.joinToString("|") { it.first }).apply()
-                                        dragOffsetPx = draggedCenter - (targetInfo.offset + targetInfo.size / 2f)
+                                        dragOffsetPx = targetInfo?.let { draggedCenter - (it.offset + it.size / 2f) } ?: 0f
                                     }
                                 }
                             )
