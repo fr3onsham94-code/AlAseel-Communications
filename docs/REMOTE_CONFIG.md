@@ -70,6 +70,28 @@ The Android client now checks for new settings at startup and every five minutes
 
 The publishing endpoint is deployed and protected, but the in-app admin screen has not yet been connected to Supabase Auth or this endpoint. Until that UI integration is completed, publish using the Supabase dashboard or an authenticated client that calls this endpoint.
 
+
+## First administrator setup
+
+The project currently has no Supabase Auth users, so the first administrator must be provisioned once:
+
+1. Open Supabase Dashboard > Authentication > Users.
+2. Choose **Add user**, enter the administrator's email and a strong password, and confirm the user.
+3. In SQL Editor, replace the email below with that exact account email and run:
+
+```sql
+update auth.users
+set raw_app_meta_data =
+  coalesce(raw_app_meta_data, '{}'::jsonb) || '{"role":"admin"}'::jsonb
+where email = 'ADMIN_EMAIL'
+returning id, email;
+```
+
+4. Confirm the query returns exactly one user. Sign in from the Android Admin page with that email and password.
+5. Use **نشر التحديثات الآن**. A successful response includes the new config version.
+
+The role is stored in trusted app metadata, not user-editable user metadata. Never grant the admin role to an account you do not control. The app does not store the password; the access token is kept only in memory for the current app session.
+
 ## Important limitation
 
 Remote configuration currently affects only presentation options already implemented in the APK. It cannot deliver new code/features, change market-data parsers, or instantly push to a running app; it is read at startup.
@@ -86,7 +108,7 @@ Select `public.app_remote_config`, then edit the row whose `id` is `main`:
 - Set `updated_at` to the current timestamp.
 - Save the row. The Android client reads the new values the next time it starts.
 
-The in-app Admin screen currently saves its controls on the device only; it is not a remote publishing console. Do not enter database passwords, service-role keys, or secret API keys into the Android app. Remote publishing is intentionally restricted to the authenticated Supabase dashboard until a proper authenticated admin publishing interface is implemented.
+The in-app Admin screen saves supported presentation controls locally and can publish those controls after secure administrator sign-in. Product and repair records remain local and are not included in remote config. Do not enter database passwords, service-role keys, or secret API keys into the Android app.
 
 ## Current database state (2026-11-29)
 
