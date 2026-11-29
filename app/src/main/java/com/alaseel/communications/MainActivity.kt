@@ -632,15 +632,15 @@ private fun GoldMarketList() {
     LaunchedEffect(Unit) {
         while (true) {
             try {
-                val pageText = withContext(Dispatchers.IO) {
-                    val html = URL("https://sp-today.com/gold").openConnection().apply {
+                val html = withContext(Dispatchers.IO) {
+                    URL("https://sp-today.com/gold").openConnection().apply {
                         connectTimeout = 15000
                         readTimeout = 15000
                         setRequestProperty("User-Agent", "Mozilla/5.0")
                     }.getInputStream().bufferedReader().use { it.readText() }
-                    Html.fromHtml(html, Html.FROM_HTML_MODE_LEGACY).toString()
-                        .replace(160.toChar(), ' ').replace(Regex("\\s+"), " ")
                 }
+                val pageText = Html.fromHtml(html, Html.FROM_HTML_MODE_LEGACY).toString()
+                    .replace(160.toChar(), ' ').replace(Regex("\\s+"), " ")
                 val found = mutableListOf<PreciousMetalRate>()
                 val rowPattern = Regex("(?is)<tr[^>]*>(.*?)</tr>")
                 val cellPattern = Regex("(?is)<td[^>]*>(.*?)</td>")
@@ -735,15 +735,15 @@ private fun EnergyPage() {
     LaunchedEffect(Unit) {
         while (true) {
             try {
-                val text = withContext(Dispatchers.IO) {
-                    val html = URL("https://sp-today.com/energy").openConnection().apply {
+                val html = withContext(Dispatchers.IO) {
+                    URL("https://sp-today.com/energy").openConnection().apply {
                         connectTimeout = 15000
                         readTimeout = 15000
                         setRequestProperty("User-Agent", "Mozilla/5.0")
                     }.getInputStream().bufferedReader().use { it.readText() }
-                    Html.fromHtml(html, Html.FROM_HTML_MODE_LEGACY).toString()
-                        .replace(160.toChar(), ' ').replace(Regex("\\s+"), " ")
                 }
+                val text = Html.fromHtml(html, Html.FROM_HTML_MODE_LEGACY).toString()
+                    .replace(160.toChar(), ' ').replace(Regex("\\s+"), " ")
                 val fresh = mutableListOf<EnergyPrice>()
                 val linkPattern = Regex("(?is)<a\\b[^>]*>(.*?)</a>")
                 val pricePattern = Regex("([0-9][0-9,]*(?:\\.[0-9]+)?)\\s*ل\\.س")
