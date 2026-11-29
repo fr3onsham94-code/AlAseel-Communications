@@ -53,3 +53,21 @@ Publish JSON to the `config` field of the `main` row. Omit fields to leave the a
 ## Important limitation
 
 Remote configuration currently affects only presentation options already implemented in the APK. It cannot deliver new code/features, change market-data parsers, or instantly push to a running app; it is read at startup.
+
+## Admin publishing location
+
+Open the dedicated project's Table Editor:
+https://supabase.com/dashboard/project/dthlgsygegtuisnnfhpa/editor
+
+Select `public.app_remote_config`, then edit the row whose `id` is `main`:
+
+- Replace the `config` cell with the JSON object above (or a partial object).
+- Increase `version` by 1 for every publication.
+- Set `updated_at` to the current timestamp.
+- Save the row. The Android client reads the new values the next time it starts.
+
+The in-app Admin screen currently saves its controls on the device only; it is not a remote publishing console. Do not enter database passwords, service-role keys, or secret API keys into the Android app. Remote publishing is intentionally restricted to the authenticated Supabase dashboard until a proper authenticated admin publishing interface is implemented.
+
+## Current database state (2026-11-29)
+
+The `main` row exists with `version = 1` and an empty `config = {}`. This is intentional: no remote presentation override is active yet, so existing device preferences remain unchanged.
