@@ -227,6 +227,12 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                             onTickerLayout = { tickerLayout = it; prefs.edit().putString("ticker_layout", it).apply() },
                             onToggleCurrency = { code -> if (code !in tickerCurrencies || tickerCurrencies.size > 1) { tickerCurrencies = if (code in tickerCurrencies) tickerCurrencies - code else tickerCurrencies + code; prefs.edit().putStringSet("ticker_currencies", tickerCurrencies).apply() } },
                             onAddCurrency = { code -> tickerCurrencies = tickerCurrencies + code.uppercase(); prefs.edit().putStringSet("ticker_currencies", tickerCurrencies).apply() },
+                            onForgotPassword = { email ->
+                                adminScope.launch {
+                                    adminMessage = "جارٍ إرسال رابط الاستعادة..."
+                                    adminMessage = withContext(Dispatchers.IO) { RemoteAdmin.requestPasswordReset(email) }
+                                }
+                            },
                             onLogin = { email, pass ->
                                 adminScope.launch {
                                     adminMessage = "جارٍ التحقق من حساب المدير..."
@@ -1194,7 +1200,7 @@ private fun RepairPage(repairs: List<Repair>, onAdd: (String, String, String, St
 }
 
 @Composable
-private fun AdminPage(isAdmin: Boolean, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, currencyCardHeight: Float, onCurrencyCardHeight: (Float) -> Unit, onLogin: (String, String) -> Unit, products: List<Product>, repairs: List<Repair>, exchange: String, onExchange: (String) -> Unit, onAddProduct: (String, Double, Double) -> Unit, onStatus: (String, String) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit, onPublish: () -> Unit, publishMessage: String) {
+private fun AdminPage(isAdmin: Boolean, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, currencyCardHeight: Float, onCurrencyCardHeight: (Float) -> Unit, onLogin: (String, String) -> Unit, onForgotPassword: (String) -> Unit, products: List<Product>, repairs: List<Repair>, exchange: String, onExchange: (String) -> Unit, onAddProduct: (String, Double, Double) -> Unit, onStatus: (String, String) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit, onPublish: () -> Unit, publishMessage: String) {
     if (!isAdmin) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         var user by rememberSaveable { mutableStateOf("") }
@@ -1203,6 +1209,7 @@ private fun AdminPage(isAdmin: Boolean, backgroundOpacity: Float, onBackgroundOp
         OutlinedTextField(user, { user = it.trim() }, label = { Text("البريد الإلكتروني للمدير") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         OutlinedTextField(pass, { pass = it }, label = { Text("كلمة المرور") }, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), singleLine = true)
         GoldButton("تسجيل الدخول الآمن", { if (user.isNotBlank() && pass.isNotBlank()) onLogin(user, pass) })
+        Text("نسيت كلمة المرور؟ إرسال رابط استعادة", color = Gold, modifier = Modifier.fillMaxWidth().clickable { if (user.isNotBlank()) onForgotPassword(user.trim()) else adminMessage = "اكتب البريد الإلكتروني أولاً" }.padding(8.dp))
         Text(publishMessage, color = MutedText, fontSize = 12.sp)
         Text("الدخول محمي عبر Supabase Auth، ولا تُحفظ كلمة المرور داخل التطبيق.", color = MutedText, fontSize = 11.sp)
         }
