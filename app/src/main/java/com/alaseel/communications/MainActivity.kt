@@ -408,7 +408,7 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
                     val htmlRow = match.groupValues[1]
                     if (!htmlRow.contains("/currency/")) continue
                     val plain = Html.fromHtml(htmlRow, Html.FROM_HTML_MODE_LEGACY).toString()
-                        .replace('\\u00A0', ' ').replace(Regex("\\s+"), " ").trim()
+                        .replace('\u00A0', ' ').replace(Regex("\\s+"), " ").trim()
                     val code = codePattern.find(plain)?.groupValues?.get(1)?.uppercase() ?: continue
                     val prices = pricePattern.findAll(plain).mapNotNull { it.groupValues[1].replace(",", "").toDoubleOrNull() }.toList()
                     if (prices.size < 2) continue
