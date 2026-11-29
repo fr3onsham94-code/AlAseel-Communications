@@ -55,8 +55,8 @@ internal data class HomePackage(
 }
 
 internal fun defaultHomePackages() = listOf(
-    HomePackage("quran", title = "القرآن الكريم", description = "قراءة القرآن الكريم", aspect = "portrait"),
-    HomePackage("hisn", title = "حصن المسلم", description = "الأذكار والأدعية", aspect = "portrait"),
+    HomePackage("quran", title = "القرآن الكريم", description = "قراءة القرآن الكريم", targetUrl = "https://quran.com/ar", aspect = "portrait"),
+    HomePackage("hisn", title = "حصن المسلم", description = "الأذكار والأدعية", targetUrl = "https://www.hisnmuslim.com/", aspect = "portrait"),
     HomePackage("games", title = "شحن التطبيقات والألعاب", description = "باقات الشحن", aspect = "portrait"),
     HomePackage("telecom", title = "شركات الاتصالات", description = "خدمات الاتصالات", aspect = "portrait"),
     HomePackage("library", title = "مكتبة الطالب", description = "مستلزمات ومواد دراسية", aspect = "portrait")
