@@ -5,6 +5,8 @@ import android.webkit.WebViewClient
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -188,9 +190,9 @@ internal fun HomePackagesAdminSection(
             }
         }
         Text("المستوى الأب (اختياري) — اختر باقة لإضافة باقة داخلية", color = Color(0xFF68736C), fontSize = 12.sp)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            FilterChip(selected = parentId.isBlank(), onClick = { parentId = "" }, label = { Text("رئيسية") })
-            packages.filter { it.id != selectedId }.take(5).forEach { item ->
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            item { FilterChip(selected = parentId.isBlank(), onClick = { parentId = "" }, label = { Text("رئيسية") }) }
+            items(packages.filter { it.id != selectedId }) { item ->
                 FilterChip(selected = parentId == item.id, onClick = { parentId = item.id }, label = { Text(item.title, maxLines = 1) })
             }
         }
