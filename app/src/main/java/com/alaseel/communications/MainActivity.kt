@@ -394,7 +394,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                             onHomePackageColumns = { homePackageColumns = it },
                             packageTitleFontSize = packageTitleFontSize, onPackageTitleFontSize = { packageTitleFontSize = it.coerceIn(10f, 28f) },
                             packageDescriptionFontSize = packageDescriptionFontSize, onPackageDescriptionFontSize = { packageDescriptionFontSize = it.coerceIn(8f, 22f) },
-                            rectangleHeight = rectangleHeight, onRectangleHeight = { rectangleHeight = it.coerceIn(80f, 500f) },
+                            rectangleHeight = rectangleHeight, onRectangleHeight = { rectangleHeight = it.coerceIn(5f, 500f) },
                             rectangleImageSize = rectangleImageSize, onRectangleImageSize = { rectangleImageSize = it.coerceIn(55f, 180f) },
                             rectangleTitleFontSize = rectangleTitleFontSize, onRectangleTitleFontSize = { rectangleTitleFontSize = it.coerceIn(10f, 28f) },
                             rectangleDescriptionFontSize = rectangleDescriptionFontSize, onRectangleDescriptionFontSize = { rectangleDescriptionFontSize = it.coerceIn(8f, 22f) },
