@@ -495,7 +495,7 @@ private suspend fun fetchSpTodayCurrencies(): List<CurrencyMarketRow> = withCont
         val anchorPattern = Regex("(?is)<a\\b[^>]*href=[\"'][^\"']*/currency/[^\"']+[\"'][^>]*>(.*?)</a>")
         val codePattern = Regex("(?i)\\b([A-Z]{3})\\b")
         val numberPattern = Regex("([0-9][0-9,]*(?:\\.[0-9]+)?)")
-        val changePattern = Regex("([▲▼]?\\s*[+-]?\\s*[0-9]+(?:\\.[0-9]+)?)\\s*%")
+        val changePattern = Regex("([▲▼↑↓]?\\s*[+-]?\\s*[0-9]+(?:\\.[0-9]+)?)\\s*%\\s*([▲▼↑↓]?)")
         for (rowMatch in rowPattern.findAll(body)) {
             val htmlRow = rowMatch.groupValues[1]
             val anchorText = anchorPattern.find(htmlRow)?.groupValues?.get(1) ?: continue
@@ -512,12 +512,13 @@ private suspend fun fetchSpTodayCurrencies(): List<CurrencyMarketRow> = withCont
             val buy = price(cells[1]) ?: continue
             val sell = price(cells[2]) ?: continue
             val changeText = cells.firstOrNull { it.contains("%") }.orEmpty()
-            val rawChange = changePattern.find(changeText)?.groupValues?.get(1).orEmpty()
+            val changeMatch = changePattern.find(changeText)
+            val rawChange = changeMatch?.let { it.groupValues[1] + it.groupValues[2] }.orEmpty()
             val parsedChange = rawChange.replace("▲", "").replace("▼", "").replace("+", "").replace(" ", "").toDoubleOrNull()
             val changeValue = parsedChange?.let { value ->
                 when {
-                    rawChange.contains("-") || rawChange.contains("▼") -> -kotlin.math.abs(value)
-                    rawChange.contains("▲") -> kotlin.math.abs(value)
+                    rawChange.contains("-") || rawChange.contains("▼") || rawChange.contains("↓") -> -kotlin.math.abs(value)
+                    rawChange.contains("▲") || rawChange.contains("↑") -> kotlin.math.abs(value)
                     else -> value
                 }
             }
