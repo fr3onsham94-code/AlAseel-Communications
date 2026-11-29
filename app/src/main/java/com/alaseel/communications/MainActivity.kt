@@ -625,7 +625,7 @@ private suspend fun fetchSpTodayCurrencies(): List<CurrencyMarketRow> = withCont
             // SP-Today may place the percentage in a nested element or outside
             // the plain cell text. Search the decoded row first, then the cells.
             val decodedRow = Html.fromHtml(htmlRow, Html.FROM_HTML_MODE_LEGACY).toString()
-                .replace('\\u00A0', ' ').replace(Regex("\\s+"), " ")
+                .replace('\u00A0', ' ').replace(Regex("\\s+"), " ")
             val changeText = decodedRow.takeIf { it.contains("%") }
                 ?: cells.firstOrNull { it.contains("%") }.orEmpty()
             val changeMatch = changePattern.find(changeText)
