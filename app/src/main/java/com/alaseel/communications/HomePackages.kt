@@ -50,7 +50,7 @@ internal data class HomePackage(
             description = json.optString("description"),
             imageUrl = json.optString("image_url"),
             targetUrl = json.optString("target_url"),
-            aspect = json.optString("aspect", "portrait").takeIf { it in setOf("portrait", "square", "landscape") } ?: "portrait",
+            aspect = json.optString("aspect", "portrait").takeIf { it in setOf("portrait", "square", "landscape", "rectangle") } ?: "portrait",
             enabled = json.optBoolean("enabled", true),
             price = json.optString("price")
         )
@@ -97,55 +97,45 @@ internal fun HomePackagesGrid(
         return
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        visible.chunked(columns.coerceIn(2, 4)).forEach { line ->
+        visible.filter { it.aspect != "rectangle" }.chunked(columns.coerceIn(2, 4)).forEach { line ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                line.forEach { item ->
-                    Box(Modifier.weight(1f)) { HomePackageCard(item, onClick = { onOpen(item) }) }
-                }
-                repeat((columns.coerceIn(2, 4) - line.size).coerceAtLeast(0)) {
-                    Spacer(Modifier.weight(1f))
-                }
+                line.forEach { item -> Box(Modifier.weight(1f)) { HomePackageCard(item, onClick = { onOpen(item) }) } }
+                repeat((columns.coerceIn(2, 4) - line.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
             }
+        }
+        visible.filter { it.aspect == "rectangle" }.forEach { item ->
+            HomePackageCard(item, onClick = { onOpen(item) }, rectangleHeight = 112f, rectangleImageSize = 88f, titleSize = 17f, descriptionSize = 12f)
         }
     }
 }
 
 @Composable
-private fun HomePackageCard(item: HomePackage, onClick: () -> Unit) {
-    val ratio = when (item.aspect) {
-        "square" -> 1f
-        "landscape" -> 1.55f
-        else -> 0.8f
-    }
-    Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(3.dp)
-    ) {
-        Column {
-            Box(
-                Modifier.fillMaxWidth().aspectRatio(ratio).background(Color(0xFF0B3B36)),
-                contentAlignment = Alignment.Center
-            ) {
-                if (item.imageUrl.startsWith("https://")) {
-                    AsyncImage(
-                        model = item.imageUrl,
-                        contentDescription = item.title,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
-                } else {
-                    Text("✦", color = Color(0xFFD8BD7A), fontSize = 34.sp, fontWeight = FontWeight.Bold)
+private fun HomePackageCard(item: HomePackage, onClick: () -> Unit, titleSize: Float = 15f, descriptionSize: Float = 11f, rectangleHeight: Float = 112f, rectangleImageSize: Float = 88f) {
+    val rectangle = item.aspect == "rectangle"
+    val ratio = when (item.aspect) { "square" -> 1f; "landscape" -> 1.55f; else -> 0.8f }
+    Card(modifier = Modifier.fillMaxWidth().then(if (rectangle) Modifier.height(rectangleHeight.dp) else Modifier).clickable(onClick = onClick), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(3.dp)) {
+        if (rectangle) {
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.width(rectangleImageSize.dp).fillMaxHeight().background(Color(0xFF0B3B36)), contentAlignment = Alignment.Center) {
+                    if (item.imageUrl.startsWith("https://")) AsyncImage(model = item.imageUrl, contentDescription = item.title, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    else Text("✦", color = Color(0xFFD8BD7A), fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                }
+                Column(Modifier.weight(1f).fillMaxHeight().padding(8.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(item.title, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = titleSize.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    if (item.price.isNotBlank()) Text(item.price, color = Color(0xFF9A742B), fontSize = descriptionSize.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    if (item.description.isNotBlank()) Text(item.description, color = Color(0xFF68736C), fontSize = descriptionSize.sp, maxLines = 3, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
             }
-            Column(Modifier.fillMaxWidth().padding(8.dp)) {
-                Text(item.title, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 2)
-                if (item.price.isNotBlank()) {
-                    Text(item.price, color = Color(0xFF9A742B), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        } else {
+            Column {
+                Box(Modifier.fillMaxWidth().aspectRatio(ratio).background(Color(0xFF0B3B36)), contentAlignment = Alignment.Center) {
+                    if (item.imageUrl.startsWith("https://")) AsyncImage(model = item.imageUrl, contentDescription = item.title, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    else Text("✦", color = Color(0xFFD8BD7A), fontSize = 34.sp, fontWeight = FontWeight.Bold)
                 }
-                if (item.description.isNotBlank()) {
-                    Text(item.description, color = Color(0xFF68736C), fontSize = 10.sp, maxLines = 2)
+                Column(Modifier.fillMaxWidth().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(item.title, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = titleSize.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    if (item.price.isNotBlank()) Text(item.price, color = Color(0xFF9A742B), fontSize = descriptionSize.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    if (item.description.isNotBlank()) Text(item.description, color = Color(0xFF68736C), fontSize = descriptionSize.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
             }
         }
@@ -157,7 +147,13 @@ internal fun HomePackagesAdminSection(
     packages: List<HomePackage>,
     columns: Int,
     onColumns: (Int) -> Unit,
-    onPackages: (List<HomePackage>) -> Unit
+    onPackages: (List<HomePackage>) -> Unit,
+    titleFontSize: Float = 15f, onTitleFontSize: (Float) -> Unit = {},
+    descriptionFontSize: Float = 11f, onDescriptionFontSize: (Float) -> Unit = {},
+    rectangleHeight: Float = 112f, onRectangleHeight: (Float) -> Unit = {},
+    rectangleImageSize: Float = 88f, onRectangleImageSize: (Float) -> Unit = {},
+    rectangleTitleFontSize: Float = 17f, onRectangleTitleFontSize: (Float) -> Unit = {},
+    rectangleDescriptionFontSize: Float = 12f, onRectangleDescriptionFontSize: (Float) -> Unit = {}
 ) {
     var selectedId by remember { mutableStateOf("") }
     var title by remember { mutableStateOf("") }
@@ -170,6 +166,7 @@ internal fun HomePackagesAdminSection(
     var enabled by remember { mutableStateOf(true) }
     var currentParentId by rememberSaveable { mutableStateOf("") }
     var editorExpanded by rememberSaveable { mutableStateOf(false) }
+    var settingsPage by rememberSaveable { mutableStateOf("") }
 
     fun clearForParent(parent: String = currentParentId) {
         selectedId = ""
@@ -213,7 +210,32 @@ internal fun HomePackagesAdminSection(
     val currentItems = packages.filter { it.parentId == currentParentId }
     val currentFolder = packages.firstOrNull { it.id == currentParentId }
 
+    if (settingsPage.isNotBlank()) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            TextButton(onClick = { settingsPage = "" }) { Text("رجوع لإعدادات الباقات") }
+            Text(settingsPage, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
+            if (settingsPage == "تنسيق النصوص") {
+                Text("حجم خط اسم الباقة: ${titleFontSize.toInt()} sp")
+                Slider(value = titleFontSize, onValueChange = onTitleFontSize, valueRange = 10f..28f)
+                Text("حجم خط الوصف: ${descriptionFontSize.toInt()} sp")
+                Slider(value = descriptionFontSize, onValueChange = onDescriptionFontSize, valueRange = 8f..22f)
+            } else {
+                Text("ارتفاع المستطيل: ${rectangleHeight.toInt()} dp")
+                Slider(value = rectangleHeight, onValueChange = onRectangleHeight, valueRange = 80f..220f)
+                Text("حجم الصورة: ${rectangleImageSize.toInt()} dp")
+                Slider(value = rectangleImageSize, onValueChange = onRectangleImageSize, valueRange = 55f..180f)
+                Text("حجم اسم الباقة: ${rectangleTitleFontSize.toInt()} sp")
+                Slider(value = rectangleTitleFontSize, onValueChange = onRectangleTitleFontSize, valueRange = 10f..28f)
+                Text("حجم الوصف والسعر: ${rectangleDescriptionFontSize.toInt()} sp")
+                Slider(value = rectangleDescriptionFontSize, onValueChange = onRectangleDescriptionFontSize, valueRange = 8f..22f)
+            }
+        }
+        return
+    }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("إعدادات عرض الباقات", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
+        OutlinedButton(onClick = { settingsPage = "تنسيق النصوص" }, modifier = Modifier.fillMaxWidth()) { Text("تنسيق النصوص وأحجام الخطوط") }
+        OutlinedButton(onClick = { settingsPage = "المستطيل" }, modifier = Modifier.fillMaxWidth()) { Text("إعدادات شكل المستطيل") }
         Text("عدد البطاقات في الصف: $columns", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             (2..4).forEach { count ->
@@ -278,7 +300,7 @@ internal fun HomePackagesAdminSection(
                     OutlinedTextField(price, { price = it }, label = { Text("السعر (اختياري) — مثال: 150$ أو 250,000 ل.س") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     Text("شكل البطاقة", color = Color(0xFF0B3B36))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf("portrait" to "بوستر", "square" to "مربع", "landscape" to "عريض").forEach { (key, label) ->
+                        listOf("portrait" to "بوستر", "square" to "مربع", "landscape" to "عريض", "rectangle" to "مستطيل").forEach { (key, label) ->
                             FilterChip(selected = aspect == key, onClick = { aspect = key }, label = { Text(label) })
                         }
                     }
