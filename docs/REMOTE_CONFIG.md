@@ -48,7 +48,27 @@ Publish JSON to the `config` field of the `main` row. Omit fields to leave the a
 1. Edit the JSON configuration for the `main` row in Supabase Dashboard > Table Editor > `app_remote_config`.
 2. Increment `version` and update `updated_at` when publishing.
 3. Never put a service-role or secret key in the Android app or this file. Publish through the Supabase dashboard using an authenticated administrator.
-4. The Android app fetches at startup and falls back to its last valid cached configuration if the request fails.
+4. The Android app fetches at startup and every five minutes while open, and falls back to its last valid cached configuration if the request fails.
+
+## Secure publishing endpoint
+
+A protected Edge Function named `publish-app-config` is deployed at:
+
+`https://dthlgsygegtuisnnfhpa.supabase.co/functions/v1/publish-app-config`
+
+It requires a valid Supabase Auth user JWT and checks the trusted `app_metadata.role = "admin"` claim. It then updates the `main` row and increments the version automatically. The server-side service key is read only from the Supabase Edge Function environment; it is never included in Android or GitHub source code.
+
+To authorize the administrator, create the admin account in Supabase Authentication, then set its trusted **App Metadata** to:
+
+```json
+{ "role": "admin" }
+```
+
+Do not put this role in User Metadata; users can edit that themselves. Do not enable public writes to the table.
+
+The Android client now checks for new settings at startup and every five minutes while it remains open. An already-running app therefore picks up published supported settings without reinstalling. This is polling, not an instant push, and a closed app fetches the latest settings when next opened.
+
+The publishing endpoint is deployed and protected, but the in-app admin screen has not yet been connected to Supabase Auth or this endpoint. Until that UI integration is completed, publish using the Supabase dashboard or an authenticated client that calls this endpoint.
 
 ## Important limitation
 
