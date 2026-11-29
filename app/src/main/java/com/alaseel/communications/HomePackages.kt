@@ -203,7 +203,7 @@ internal fun HomePackagesAdminSection(
         OutlinedTextField(title, { title = it }, label = { Text("اسم الباقة") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         OutlinedTextField(description, { description = it }, label = { Text("وصف مختصر") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         OutlinedTextField(imageUrl, { imageUrl = it }, label = { Text("رابط صورة البوستر (HTTPS)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-        OutlinedTextField(targetUrl, { targetUrl = it }, label = { Text("رابط صفحة الويب") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        OutlinedTextField(targetUrl, { targetUrl = it }, label = { Text("رابط صفحة أو كتاب PDF / EPUB") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         OutlinedTextField(price, { price = it }, label = { Text("السعر (اختياري) — مثال: 150$ أو 250,000 ل.س") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         Text("شكل البطاقة", color = Color(0xFF0B3B36))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
