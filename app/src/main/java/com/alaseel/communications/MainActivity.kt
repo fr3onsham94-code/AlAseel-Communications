@@ -313,16 +313,16 @@ private fun ExchangePage(cardBorderWidth: Float, currencyCardHeight: Float, refr
                 }
             }
         }
-        key(section) {
-            Box(
-                modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds()
-            ) {
-                when (section) {
-                    "العملات" -> CurrencyMarketList(cardBorderWidth, currencyCardHeight, refreshSignal)
-                    "الذهب" -> GoldMarketList(refreshSignal)
-                    else -> EnergyPage()
-                }
+        Box(
+            modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds()
+        ) {
+            Box(Modifier.fillMaxSize().then(if (section == "العملات") Modifier else Modifier.size(0.dp))) {
+                CurrencyMarketList(cardBorderWidth, currencyCardHeight, refreshSignal)
             }
+            Box(Modifier.fillMaxSize().then(if (section == "الذهب") Modifier else Modifier.size(0.dp))) {
+                GoldMarketList(refreshSignal)
+            }
+            if (section == "الطاقة") EnergyPage()
         }
     }
 }
