@@ -329,20 +329,21 @@ private fun CurrencyMarketList() {
 
 @Composable
 private fun GoldMarketList() {
-    var content by remember { mutableStateOf("جاري تحميل أسعار الذهب...") }
-    LaunchedEffect(Unit) {
-        try {
-            val body = withContext(Dispatchers.IO) {
-                URL("https://lirascope.syria-cloud.sy/api/v1/gold/latest?lang=ar").openConnection()
-                    .apply { connectTimeout = 12000; readTimeout = 12000 }
-                    .getInputStream().bufferedReader().use { it.readText() }
+    AndroidView(
+        modifier = Modifier.fillMaxSize(),
+        factory = { context ->
+            WebView(context).apply {
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                settings.loadsImagesAutomatically = true
+                webViewClient = WebViewClient()
+                loadUrl("https://pma.sy/")
             }
-            val json = JSONObject(body)
-            val data = json.optJSONArray("prices") ?: json.optJSONArray("goldPrices")
-            content = if (data != null && data.length() > 0) data.toString(2) else json.toString(2)
-        } catch (_: Exception) { content = "تعذر تحميل أسعار الذهب حالياً" }
-    }
-    MarketInfoCard("أسعار الذهب", content)
+        },
+        update = { view ->
+            if (view.url != "https://pma.sy/") view.loadUrl("https://pma.sy/")
+        }
+    )
 }
 
 @Composable
