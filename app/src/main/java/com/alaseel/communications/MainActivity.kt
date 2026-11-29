@@ -152,6 +152,10 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
     var homeIntroTitleSize by remember { mutableFloatStateOf(29f) }
     var homeIntroDescriptionSize by remember { mutableFloatStateOf(14f) }
     var marketRefreshSignal by remember { mutableIntStateOf(0) }
+    var homePackages by remember { mutableStateOf(defaultHomePackages()) }
+    var homePackageColumns by remember { mutableIntStateOf(3) }
+    var packageParentId by rememberSaveable { mutableStateOf("") }
+    var packageWebUrl by rememberSaveable { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
         val loaded = withContext(Dispatchers.IO) { RemoteAppConfig.load(context) }
@@ -177,6 +181,8 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
         loaded.homeIntroDescription?.let { homeIntroDescription = it }
         loaded.homeIntroTitleSize?.let { homeIntroTitleSize = it }
         loaded.homeIntroDescriptionSize?.let { homeIntroDescriptionSize = it }
+        loaded.homePackages?.let { homePackages = it }
+        loaded.homePackageColumns?.let { homePackageColumns = it }
 
         // Recheck published settings periodically while the app remains open.
         while (true) {
@@ -202,6 +208,8 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
             refreshed.homeIntroDescription?.let { homeIntroDescription = it }
             refreshed.homeIntroTitleSize?.let { homeIntroTitleSize = it }
             refreshed.homeIntroDescriptionSize?.let { homeIntroDescriptionSize = it }
+            refreshed.homePackages?.let { homePackages = it }
+            refreshed.homePackageColumns?.let { homePackageColumns = it }
         }
     }
 
@@ -237,7 +245,31 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                     Column(Modifier.fillMaxSize().padding(16.dp)) {
                     when (page) {
                         "exchange" -> ExchangePage(cardBorderWidth, currencyCardHeight, marketRefreshSignal, onRefreshAll = { marketRefreshSignal++ })
-                        "home" -> HomePage(showIntro = showHomeIntro, greeting = homeGreeting, introTitle = homeIntroTitle, description = homeIntroDescription, titleSize = homeIntroTitleSize, descriptionSize = homeIntroDescriptionSize, onProducts = { page = "products" }, onRepair = { page = "repair" }, onAdmin = { page = "admin" })
+                        "home" -> HomePage(showIntro = showHomeIntro, greeting = homeGreeting, introTitle = homeIntroTitle, description = homeIntroDescription, titleSize = homeIntroTitleSize, descriptionSize = homeIntroDescriptionSize, packages = homePackages, packageColumns = homePackageColumns, onPackage = { item ->
+                            val hasChildren = homePackages.any { it.enabled && it.parentId == item.id }
+                            if (hasChildren || item.targetUrl.isBlank()) {
+                                packageParentId = item.id
+                                page = "packages"
+                            } else {
+                                packageWebUrl = item.targetUrl
+                                page = "packageWeb"
+                            }
+                        }, onProducts = { page = "products" }, onRepair = { page = "repair" }, onAdmin = { page = "admin" })
+                        "packages" -> Column(Modifier.fillMaxSize()) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                TextButton(onClick = { if (packageParentId.isBlank()) page = "home" else packageParentId = homePackages.firstOrNull { it.id == packageParentId }?.parentId.orEmpty() }) { Text("رجوع", color = Gold) }
+                                Text(homePackages.firstOrNull { it.id == packageParentId }?.title ?: "الباقات والخدمات", color = Gold, fontWeight = FontWeight.Bold)
+                            }
+                            HomePackagesGrid(homePackages, packageParentId, homePackageColumns) { item ->
+                                val hasChildren = homePackages.any { it.enabled && it.parentId == item.id }
+                                if (hasChildren || item.targetUrl.isBlank()) packageParentId = item.id
+                                else { packageWebUrl = item.targetUrl; page = "packageWeb" }
+                            }
+                        }
+                        "packageWeb" -> Column(Modifier.fillMaxSize()) {
+                            TextButton(onClick = { page = if (packageParentId.isBlank()) "home" else "packages" }) { Text("رجوع إلى الباقات", color = Gold) }
+                            PackageWebPage(packageWebUrl)
+                        }
                         "products" -> ProductsPage(products, exchange.toDoubleOrNull() ?: 0.0, currency, onCurrency = { currency = it })
                         "repair" -> RepairPage(repairs, onAdd = { c, p, d, i -> repairs = repairs + Repair(UUID.randomUUID().toString(), c, p, d, i, "تم استلام الجهاز") })
                         "admin" -> AdminPage(
@@ -315,7 +347,8 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                                             tickerDuration, tickerHeight, tickerFontSize, tickerDirection,
                                             tickerLayout, backgroundOpacity, cardBorderWidth, currencyCardHeight, appTitleFontSize,
                                             appTitleBarHeight, appTitle, showTopHeader, showTicker, showHomeIntro,
-                                            homeGreeting, homeIntroTitle, homeIntroDescription, homeIntroTitleSize, homeIntroDescriptionSize
+                                            homeGreeting, homeIntroTitle, homeIntroDescription, homeIntroTitleSize, homeIntroDescriptionSize,
+                                            homePackages, homePackageColumns
                                         )
                                         val result = withContext(Dispatchers.IO) { RemoteAdmin.publish(token, config) }
                                         adminMessage = result
@@ -323,6 +356,10 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                                 }
                             },
                             publishMessage = adminMessage,
+                            homePackages = homePackages,
+                            homePackageColumns = homePackageColumns,
+                            onHomePackages = { homePackages = it },
+                            onHomePackageColumns = { homePackageColumns = it },
                             products = products,
                             repairs = repairs,
                             exchange = exchange,
@@ -1329,7 +1366,7 @@ private fun MarketInfoCard(title: String, description: String) {
 }
 
 @Composable
-private fun HomePage(showIntro: Boolean, greeting: String, introTitle: String, description: String, titleSize: Float, descriptionSize: Float, onProducts: () -> Unit, onRepair: () -> Unit, onAdmin: () -> Unit) {
+private fun HomePage(showIntro: Boolean, greeting: String, introTitle: String, description: String, titleSize: Float, descriptionSize: Float, packages: List<HomePackage>, packageColumns: Int, onPackage: (HomePackage) -> Unit, onProducts: () -> Unit, onRepair: () -> Unit, onAdmin: () -> Unit) {
     if (showIntro) {
         Spacer(Modifier.height(22.dp))
         Text(greeting, color = DeepGreen, fontSize = 20.sp)
@@ -1337,7 +1374,10 @@ private fun HomePage(showIntro: Boolean, greeting: String, introTitle: String, d
         Spacer(Modifier.height(10.dp))
         Text(description, color = Cream, fontSize = descriptionSize.sp)
     }
-    Spacer(Modifier.height(28.dp))
+    Spacer(Modifier.height(18.dp))
+    Text("الباقات والخدمات", color = DeepGreen, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
+    HomePackagesGrid(packages, columns = packageColumns, onOpen = onPackage)
+    Spacer(Modifier.height(20.dp))
     GoldButton("تصفح المنتجات", onProducts)
     GoldButton("طلب صيانة ومتابعة الجهاز", onRepair)
     GoldButton("دخول الإدارة", onAdmin)
@@ -1396,7 +1436,7 @@ private fun RepairPage(repairs: List<Repair>, onAdd: (String, String, String, St
 }
 
 @Composable
-private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontSize: (Float) -> Unit, appTitleBarHeight: Float, onAppTitleBarHeight: (Float) -> Unit, appTitle: String, onAppTitle: (String) -> Unit, showTopHeader: Boolean, onShowTopHeader: (Boolean) -> Unit, showTicker: Boolean, onShowTicker: (Boolean) -> Unit, showHomeIntro: Boolean, onShowHomeIntro: (Boolean) -> Unit, homeGreeting: String, onHomeGreeting: (String) -> Unit, homeIntroTitle: String, onHomeIntroTitle: (String) -> Unit, homeIntroDescription: String, onHomeIntroDescription: (String) -> Unit, homeIntroTitleSize: Float, onHomeIntroTitleSize: (Float) -> Unit, homeIntroDescriptionSize: Float, onHomeIntroDescriptionSize: (Float) -> Unit, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, currencyCardHeight: Float, onCurrencyCardHeight: (Float) -> Unit, onLogin: (String, String) -> Unit, onForgotPassword: (String) -> Unit, products: List<Product>, repairs: List<Repair>, exchange: String, onExchange: (String) -> Unit, onAddProduct: (String, Double, Double) -> Unit, onStatus: (String, String) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit, onPublish: () -> Unit, publishMessage: String) {
+private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontSize: (Float) -> Unit, appTitleBarHeight: Float, onAppTitleBarHeight: (Float) -> Unit, appTitle: String, onAppTitle: (String) -> Unit, showTopHeader: Boolean, onShowTopHeader: (Boolean) -> Unit, showTicker: Boolean, onShowTicker: (Boolean) -> Unit, showHomeIntro: Boolean, onShowHomeIntro: (Boolean) -> Unit, homeGreeting: String, onHomeGreeting: (String) -> Unit, homeIntroTitle: String, onHomeIntroTitle: (String) -> Unit, homeIntroDescription: String, onHomeIntroDescription: (String) -> Unit, homeIntroTitleSize: Float, onHomeIntroTitleSize: (Float) -> Unit, homeIntroDescriptionSize: Float, onHomeIntroDescriptionSize: (Float) -> Unit, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, currencyCardHeight: Float, onCurrencyCardHeight: (Float) -> Unit, onLogin: (String, String) -> Unit, onForgotPassword: (String) -> Unit, products: List<Product>, repairs: List<Repair>, exchange: String, onExchange: (String) -> Unit, onAddProduct: (String, Double, Double) -> Unit, onStatus: (String, String) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit, onPublish: () -> Unit, publishMessage: String, homePackages: List<HomePackage>, homePackageColumns: Int, onHomePackages: (List<HomePackage>) -> Unit, onHomePackageColumns: (Int) -> Unit) {
     if (!isAdmin) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         var user by rememberSaveable { mutableStateOf("") }
@@ -1457,6 +1497,9 @@ private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontS
     Text("حجم الخط: ${appTitleFontSize.toInt()} sp", color = Cream)
     Slider(value = appTitleFontSize, onValueChange = onAppTitleFontSize, valueRange = 14f..32f, steps = 17)
 
+    }
+    AdminSection("إدارة الباقات", "إضافة وتعديل الباقات والروابط والبوسترات والباقات الداخلية") {
+        HomePackagesAdminSection(homePackages, homePackageColumns, onHomePackageColumns, onHomePackages)
     }
     AdminSection("الخلفية والمظهر", "التحكم بشفافية خلفية التطبيق") {
         Text("التحكم بالخلفية", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
