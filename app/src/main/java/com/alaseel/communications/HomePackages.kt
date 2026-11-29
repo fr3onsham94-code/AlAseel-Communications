@@ -1,0 +1,246 @@
+package com.alaseel.communications
+
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.viewinterop.AndroidView
+import coil.compose.AsyncImage
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.UUID
+
+internal data class HomePackage(
+    val id: String,
+    val parentId: String = "",
+    val title: String,
+    val description: String = "",
+    val imageUrl: String = "",
+    val targetUrl: String = "",
+    val aspect: String = "portrait",
+    val enabled: Boolean = true
+) {
+    fun toJson() = JSONObject()
+        .put("id", id).put("parent_id", parentId)
+        .put("title", title).put("description", description)
+        .put("image_url", imageUrl).put("target_url", targetUrl)
+        .put("aspect", aspect).put("enabled", enabled)
+
+    companion object {
+        fun fromJson(json: JSONObject) = HomePackage(
+            id = json.optString("id").ifBlank { UUID.randomUUID().toString() },
+            parentId = json.optString("parent_id"),
+            title = json.optString("title"),
+            description = json.optString("description"),
+            imageUrl = json.optString("image_url"),
+            targetUrl = json.optString("target_url"),
+            aspect = json.optString("aspect", "portrait").takeIf { it in setOf("portrait", "square", "landscape") } ?: "portrait",
+            enabled = json.optBoolean("enabled", true)
+        )
+    }
+}
+
+internal fun defaultHomePackages() = listOf(
+    HomePackage("quran", title = "القرآن الكريم", description = "قراءة القرآن الكريم", aspect = "portrait"),
+    HomePackage("hisn", title = "حصن المسلم", description = "الأذكار والأدعية", aspect = "portrait"),
+    HomePackage("games", title = "شحن التطبيقات والألعاب", description = "باقات الشحن", aspect = "portrait"),
+    HomePackage("telecom", title = "شركات الاتصالات", description = "خدمات الاتصالات", aspect = "portrait"),
+    HomePackage("library", title = "مكتبة الطالب", description = "مستلزمات ومواد دراسية", aspect = "portrait")
+)
+
+internal fun packagesToJson(packages: List<HomePackage>) = JSONArray().apply {
+    packages.forEach { put(it.toJson()) }
+}
+
+internal fun packagesFromJson(array: JSONArray): List<HomePackage> =
+    (0 until array.length()).mapNotNull { array.optJSONObject(it)?.let(HomePackage::fromJson) }
+
+@Composable
+internal fun HomePackagesGrid(
+    packages: List<HomePackage>,
+    parentId: String = "",
+    columns: Int,
+    onOpen: (HomePackage) -> Unit
+) {
+    val visible = packages.filter { it.enabled && it.parentId == parentId }
+    if (visible.isEmpty()) {
+        Text("لا توجد باقات ضمن هذا القسم حالياً", color = Color(0xFF68736C), modifier = Modifier.padding(16.dp))
+        return
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        visible.chunked(columns.coerceIn(2, 4)).forEach { line ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                line.forEach { item ->
+                    Box(Modifier.weight(1f)) { HomePackageCard(item, onClick = { onOpen(item) }) }
+                }
+                repeat((columns.coerceIn(2, 4) - line.size).coerceAtLeast(0)) {
+                    Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomePackageCard(item: HomePackage, onClick: () -> Unit) {
+    val ratio = when (item.aspect) {
+        "square" -> 1f
+        "landscape" -> 1.55f
+        else -> 0.8f
+    }
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(3.dp)
+    ) {
+        Column {
+            Box(
+                Modifier.fillMaxWidth().aspectRatio(ratio).background(Color(0xFF0B3B36)),
+                contentAlignment = Alignment.Center
+            ) {
+                if (item.imageUrl.startsWith("https://")) {
+                    AsyncImage(
+                        model = item.imageUrl,
+                        contentDescription = item.title,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Text("✦", color = Color(0xFFD8BD7A), fontSize = 34.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            Column(Modifier.fillMaxWidth().padding(8.dp)) {
+                Text(item.title, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 2)
+                if (item.description.isNotBlank()) {
+                    Text(item.description, color = Color(0xFF68736C), fontSize = 10.sp, maxLines = 2)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun HomePackagesAdminSection(
+    packages: List<HomePackage>,
+    columns: Int,
+    onColumns: (Int) -> Unit,
+    onPackages: (List<HomePackage>) -> Unit
+) {
+    var selectedId by remember { mutableStateOf("") }
+    var title by remember { mutableStateOf("") }
+    var description by remember { mutableStateOf("") }
+    var imageUrl by remember { mutableStateOf("") }
+    var targetUrl by remember { mutableStateOf("") }
+    var parentId by remember { mutableStateOf("") }
+    var aspect by remember { mutableStateOf("portrait") }
+    var enabled by remember { mutableStateOf(true) }
+
+    fun load(item: HomePackage) {
+        selectedId = item.id
+        title = item.title
+        description = item.description
+        imageUrl = item.imageUrl
+        targetUrl = item.targetUrl
+        parentId = item.parentId
+        aspect = item.aspect
+        enabled = item.enabled
+    }
+    fun clear() {
+        selectedId = ""
+        title = ""
+        description = ""
+        imageUrl = ""
+        targetUrl = ""
+        parentId = ""
+        aspect = "portrait"
+        enabled = true
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("عدد البطاقات في الصف: $columns", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            (2..4).forEach { count ->
+                FilterChip(selected = columns == count, onClick = { onColumns(count) }, label = { Text("$count بطاقات") })
+            }
+        }
+        Text("إضافة وتعديل الباقات", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
+        OutlinedTextField(title, { title = it }, label = { Text("اسم الباقة") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        OutlinedTextField(description, { description = it }, label = { Text("وصف مختصر") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        OutlinedTextField(imageUrl, { imageUrl = it }, label = { Text("رابط صورة البوستر (HTTPS)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        OutlinedTextField(targetUrl, { targetUrl = it }, label = { Text("رابط صفحة الويب") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        Text("شكل البطاقة", color = Color(0xFF0B3B36))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("portrait" to "بوستر", "square" to "مربع", "landscape" to "عريض").forEach { (key, label) ->
+                FilterChip(selected = aspect == key, onClick = { aspect = key }, label = { Text(label) })
+            }
+        }
+        Text("المستوى الأب (اختياري) — اختر باقة لإضافة باقة داخلية", color = Color(0xFF68736C), fontSize = 12.sp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FilterChip(selected = parentId.isBlank(), onClick = { parentId = "" }, label = { Text("رئيسية") })
+            packages.filter { it.id != selectedId }.take(5).forEach { item ->
+                FilterChip(selected = parentId == item.id, onClick = { parentId = item.id }, label = { Text(item.title, maxLines = 1) })
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("إظهار الباقة", modifier = Modifier.weight(1f), color = Color(0xFF0B3B36))
+            Switch(checked = enabled, onCheckedChange = { enabled = it })
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = {
+                if (title.isNotBlank()) {
+                    val item = HomePackage(
+                        id = selectedId.ifBlank { UUID.randomUUID().toString() },
+                        parentId = parentId, title = title.trim(), description = description.trim(),
+                        imageUrl = imageUrl.trim(), targetUrl = targetUrl.trim(), aspect = aspect, enabled = enabled
+                    )
+                    onPackages(if (selectedId.isBlank()) packages + item else packages.map { if (it.id == selectedId) item else it })
+                    clear()
+                }
+            }) { Text(if (selectedId.isBlank()) "إضافة الباقة" else "حفظ التعديلات") }
+            OutlinedButton(onClick = { clear() }) { Text("جديد") }
+        }
+        Text("الباقات المسجلة — اضغط على باقة لتعديلها", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
+        packages.forEach { item ->
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFFF1F0EA)).clickable { load(item) }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(item.title, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
+                    Text(if (item.parentId.isBlank()) "باقة رئيسية" else "باقة داخلية", color = Color(0xFF68736C), fontSize = 10.sp)
+                }
+                TextButton(onClick = { onPackages(packages.filterNot { it.id == item.id || it.parentId == item.id }); if (selectedId == item.id) clear() }) { Text("حذف") }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun PackageWebPage(url: String) {
+    if (!url.startsWith("https://")) {
+        Text("رابط الباقة غير مضبوط. يمكن للمدير إضافته من لوحة الإدارة.", color = Color(0xFF0B3B36))
+        return
+    }
+    AndroidView(
+        modifier = Modifier.fillMaxSize(),
+        factory = { context ->
+            WebView(context).apply {
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                webViewClient = WebViewClient()
+                loadUrl(url)
+            }
+        },
+        update = { view -> if (view.url != url) view.loadUrl(url) }
+    )
+}
