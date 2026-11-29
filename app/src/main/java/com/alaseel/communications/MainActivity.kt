@@ -663,12 +663,12 @@ private fun CurrencyMarketList(cardBorderWidth: Float, currencyCardHeight: Float
                                 if (row.flag.isNotBlank()) {
                                     AsyncImage(model = "https://flagcdn.com/w80/${row.flag.lowercase(java.util.Locale.ROOT)}.png", contentDescription = row.country, contentScale = ContentScale.Crop, modifier = Modifier.size(width = (36f * compactScale).dp, height = (24f * compactScale).dp))
                                 } else {
-                                    Text("💱", fontSize = 20.sp)
+                                    Text("💱", fontSize = (20f * compactScale).sp)
                                 }
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(row.country, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = (14f * compactScale).sp, maxLines = 1)
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Text(row.code, color = Color(0xFF68736C), fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                                        Text(row.code, color = Color(0xFF68736C), fontWeight = FontWeight.ExtraBold, fontSize = (12f * compactScale).sp)
                                         val changeValue = row.change.replace("%", "").replace("+", "").toDoubleOrNull()
                                         Text(
                                             row.change,
