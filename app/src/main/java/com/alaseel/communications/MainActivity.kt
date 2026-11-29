@@ -160,6 +160,10 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
     var rectangleImageSize by remember { mutableFloatStateOf(88f) }
     var rectangleTitleFontSize by remember { mutableFloatStateOf(17f) }
     var rectangleDescriptionFontSize by remember { mutableFloatStateOf(12f) }
+    var rectangleShowImage by remember { mutableStateOf(true) }
+    var rectangleTitleAlign by remember { mutableStateOf("وسط") }
+    var rectangleDescriptionAlign by remember { mutableStateOf("وسط") }
+    var rectangleClickable by remember { mutableStateOf(true) }
     var packageParentId by rememberSaveable { mutableStateOf("") }
     var packageWebUrl by rememberSaveable { mutableStateOf("") }
 
@@ -195,6 +199,10 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
         loaded.rectangleImageSize?.let { rectangleImageSize = it }
         loaded.rectangleTitleFontSize?.let { rectangleTitleFontSize = it }
         loaded.rectangleDescriptionFontSize?.let { rectangleDescriptionFontSize = it }
+        loaded.rectangleShowImage?.let { rectangleShowImage = it }
+        loaded.rectangleTitleAlign?.let { rectangleTitleAlign = it }
+        loaded.rectangleDescriptionAlign?.let { rectangleDescriptionAlign = it }
+        loaded.rectangleClickable?.let { rectangleClickable = it }
 
         // Recheck published settings periodically while the app remains open.
         while (true) {
@@ -228,6 +236,10 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
             refreshed.rectangleImageSize?.let { rectangleImageSize = it }
             refreshed.rectangleTitleFontSize?.let { rectangleTitleFontSize = it }
             refreshed.rectangleDescriptionFontSize?.let { rectangleDescriptionFontSize = it }
+            refreshed.rectangleShowImage?.let { rectangleShowImage = it }
+            refreshed.rectangleTitleAlign?.let { rectangleTitleAlign = it }
+            refreshed.rectangleDescriptionAlign?.let { rectangleDescriptionAlign = it }
+            refreshed.rectangleClickable?.let { rectangleClickable = it }
         }
     }
 
@@ -263,7 +275,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                     Column(Modifier.fillMaxSize().padding(16.dp)) {
                     when (page) {
                         "exchange" -> ExchangePage(cardBorderWidth, currencyCardHeight, marketRefreshSignal, onRefreshAll = { marketRefreshSignal++ })
-                        "home" -> HomePage(showIntro = showHomeIntro, greeting = homeGreeting, introTitle = homeIntroTitle, description = homeIntroDescription, titleSize = homeIntroTitleSize, descriptionSize = homeIntroDescriptionSize, packages = homePackages, packageColumns = homePackageColumns, packageTitleFontSize = packageTitleFontSize, packageDescriptionFontSize = packageDescriptionFontSize, rectangleHeight = rectangleHeight, rectangleImageSize = rectangleImageSize, rectangleTitleFontSize = rectangleTitleFontSize, rectangleDescriptionFontSize = rectangleDescriptionFontSize, onPackage = { item ->
+                        "home" -> HomePage(showIntro = showHomeIntro, greeting = homeGreeting, introTitle = homeIntroTitle, description = homeIntroDescription, titleSize = homeIntroTitleSize, descriptionSize = homeIntroDescriptionSize, packages = homePackages, packageColumns = homePackageColumns, packageTitleFontSize = packageTitleFontSize, packageDescriptionFontSize = packageDescriptionFontSize, rectangleHeight = rectangleHeight, rectangleImageSize = rectangleImageSize, rectangleTitleFontSize = rectangleTitleFontSize, rectangleDescriptionFontSize = rectangleDescriptionFontSize, rectangleShowImage = rectangleShowImage, rectangleTitleAlign = rectangleTitleAlign, rectangleDescriptionAlign = rectangleDescriptionAlign, rectangleClickable = rectangleClickable, onPackage = { item ->
                             val hasChildren = homePackages.any { it.enabled && it.parentId == item.id }
                             if (hasChildren || item.targetUrl.isBlank()) {
                                 packageParentId = item.id
@@ -282,7 +294,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                                 val hasChildren = homePackages.any { it.enabled && it.parentId == item.id }
                                 if (hasChildren || item.targetUrl.isBlank()) packageParentId = item.id
                                 else { packageWebUrl = item.targetUrl; page = "packageWeb" }
-                            }, titleFontSize = packageTitleFontSize, descriptionFontSize = packageDescriptionFontSize, rectangleHeight = rectangleHeight, rectangleImageSize = rectangleImageSize, rectangleTitleFontSize = rectangleTitleFontSize, rectangleDescriptionFontSize = rectangleDescriptionFontSize)
+                            }, titleFontSize = packageTitleFontSize, descriptionFontSize = packageDescriptionFontSize, rectangleHeight = rectangleHeight, rectangleImageSize = rectangleImageSize, rectangleTitleFontSize = rectangleTitleFontSize, rectangleDescriptionFontSize = rectangleDescriptionFontSize, rectangleShowImage = rectangleShowImage, rectangleTitleAlign = rectangleTitleAlign, rectangleDescriptionAlign = rectangleDescriptionAlign, rectangleClickable = rectangleClickable)
                         }
                         "packageWeb" -> Column(Modifier.fillMaxSize()) {
                             TextButton(onClick = { page = if (packageParentId.isBlank()) "home" else "packages" }) { Text("رجوع إلى الباقات", color = Gold) }
@@ -367,7 +379,8 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                                             appTitleBarHeight, appTitle, showTopHeader, showTicker, showHomeIntro,
                                             homeGreeting, homeIntroTitle, homeIntroDescription, homeIntroTitleSize, homeIntroDescriptionSize,
                                             homePackages, homePackageColumns,
-                                            packageTitleFontSize, packageDescriptionFontSize, rectangleHeight, rectangleImageSize, rectangleTitleFontSize, rectangleDescriptionFontSize
+                                            packageTitleFontSize, packageDescriptionFontSize, rectangleHeight, rectangleImageSize, rectangleTitleFontSize, rectangleDescriptionFontSize,
+                                            rectangleShowImage, rectangleTitleAlign, rectangleDescriptionAlign, rectangleClickable
                                         )
                                         val result = withContext(Dispatchers.IO) { RemoteAdmin.publish(token, config) }
                                         adminMessage = result
@@ -385,6 +398,10 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                             rectangleImageSize = rectangleImageSize, onRectangleImageSize = { rectangleImageSize = it.coerceIn(55f, 180f) },
                             rectangleTitleFontSize = rectangleTitleFontSize, onRectangleTitleFontSize = { rectangleTitleFontSize = it.coerceIn(10f, 28f) },
                             rectangleDescriptionFontSize = rectangleDescriptionFontSize, onRectangleDescriptionFontSize = { rectangleDescriptionFontSize = it.coerceIn(8f, 22f) },
+                            rectangleShowImage = rectangleShowImage, onRectangleShowImage = { rectangleShowImage = it },
+                            rectangleTitleAlign = rectangleTitleAlign, onRectangleTitleAlign = { rectangleTitleAlign = it },
+                            rectangleDescriptionAlign = rectangleDescriptionAlign, onRectangleDescriptionAlign = { rectangleDescriptionAlign = it },
+                            rectangleClickable = rectangleClickable, onRectangleClickable = { rectangleClickable = it },
                             products = products,
                             repairs = repairs,
                             exchange = exchange,
@@ -1394,7 +1411,7 @@ private fun MarketInfoCard(title: String, description: String) {
 }
 
 @Composable
-private fun HomePage(showIntro: Boolean, greeting: String, introTitle: String, description: String, titleSize: Float, descriptionSize: Float, packages: List<HomePackage>, packageColumns: Int, packageTitleFontSize: Float, packageDescriptionFontSize: Float, rectangleHeight: Float, rectangleImageSize: Float, rectangleTitleFontSize: Float, rectangleDescriptionFontSize: Float, onPackage: (HomePackage) -> Unit) {
+private fun HomePage(showIntro: Boolean, greeting: String, introTitle: String, description: String, titleSize: Float, descriptionSize: Float, packages: List<HomePackage>, packageColumns: Int, packageTitleFontSize: Float, packageDescriptionFontSize: Float, rectangleHeight: Float, rectangleImageSize: Float, rectangleTitleFontSize: Float, rectangleDescriptionFontSize: Float, rectangleShowImage: Boolean, rectangleTitleAlign: String, rectangleDescriptionAlign: String, rectangleClickable: Boolean, onPackage: (HomePackage) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
     if (showIntro) {
         Spacer(Modifier.height(22.dp))
@@ -1405,7 +1422,7 @@ private fun HomePage(showIntro: Boolean, greeting: String, introTitle: String, d
     }
     Spacer(Modifier.height(18.dp))
     Text("الباقات والخدمات", color = DeepGreen, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
-    HomePackagesGrid(packages, columns = packageColumns, onOpen = onPackage, titleFontSize = packageTitleFontSize, descriptionFontSize = packageDescriptionFontSize, rectangleHeight = rectangleHeight, rectangleImageSize = rectangleImageSize, rectangleTitleFontSize = rectangleTitleFontSize, rectangleDescriptionFontSize = rectangleDescriptionFontSize)
+    HomePackagesGrid(packages, columns = packageColumns, onOpen = onPackage, titleFontSize = packageTitleFontSize, descriptionFontSize = packageDescriptionFontSize, rectangleHeight = rectangleHeight, rectangleImageSize = rectangleImageSize, rectangleTitleFontSize = rectangleTitleFontSize, rectangleDescriptionFontSize = rectangleDescriptionFontSize, rectangleShowImage = rectangleShowImage, rectangleTitleAlign = rectangleTitleAlign, rectangleDescriptionAlign = rectangleDescriptionAlign, rectangleClickable = rectangleClickable)
     Spacer(Modifier.height(20.dp))
     Spacer(Modifier.height(28.dp))
     Text("نسخة تجريبية أولية — الأسعار والطلبات محفوظة محلياً أثناء تشغيل التطبيق", color = MutedText, fontSize = 11.sp)
