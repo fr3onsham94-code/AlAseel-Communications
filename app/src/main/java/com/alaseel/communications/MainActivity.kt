@@ -267,9 +267,26 @@ private fun ExchangePage() {
     var section by rememberSaveable { mutableStateOf("العملات") }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("البورصة", color = Gold, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("العملات", "الذهب", "طاقة").forEach { item ->
-                FilterChip(selected = section == item, onClick = { section = item }, label = { Text(item) }, modifier = Modifier.weight(1f))
+                Box(
+                    modifier = Modifier.weight(1f).height(48.dp)
+                        .background(
+                            if (section == item) Gold else Color(0xFF292929),
+                            RoundedCornerShape(12.dp)
+                        )
+                        .clickable { section = item },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        item,
+                        color = if (section == item) Black else Cream,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
         }
         when (section) {
