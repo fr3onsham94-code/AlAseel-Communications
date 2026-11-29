@@ -554,7 +554,7 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
                     // اقرأ العلم واسم الدولة من عناصر الصف نفسها في موقع SP-Today.
                     val imageTag = Regex("(?is)<img\\b[^>]*>").find(htmlRow)?.value.orEmpty()
                     fun imageAttribute(attribute: String): String? =
-                        Regex("(?is)\\\\b" + Regex.escape(attribute) + "\\\\s*=\\\\s*[\"']([^\"']+)[\"']")
+                        Regex("(?is)\\b" + Regex.escape(attribute) + "\\s*=\\s*[\"']([^\"']+)[\"']")
                             .find(imageTag)?.groupValues?.get(1)
                     val sourceImage = imageAttribute("src") ?: imageAttribute("data-src")
                     val sourceFlag = sourceImage?.let { image ->
