@@ -98,6 +98,7 @@ private fun AlAseelApp() {
     var backgroundOpacity by remember { mutableFloatStateOf(prefs.getFloat("background_opacity", 22f)) }
     var cardBorderWidth by remember { mutableFloatStateOf(prefs.getFloat("card_border_width", 1.5f)) }
     var currencyCardHeight by remember { mutableFloatStateOf(prefs.getFloat("currency_card_height", 60f).coerceIn(30f, 90f)) }
+    var marketRefreshSignal by remember { mutableIntStateOf(0) }
 
     MaterialTheme(colorScheme = lightColorScheme(primary = Gold, background = Black, surface = CardWhite, onPrimary = DeepGreen, onBackground = DeepGreen, onSurface = DeepGreen)) {
         CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) {
@@ -126,10 +127,10 @@ private fun AlAseelApp() {
                 }
             ) { padding ->
                 Column(Modifier.fillMaxSize().padding(padding)) {
-                    CurrencyTicker(tickerDuration.toInt(), tickerHeight, tickerFontSize, tickerDirection, tickerCurrencies, tickerLayout, onOpenExchange = { page = "exchange" })
+                    CurrencyTicker(tickerDuration.toInt(), tickerHeight, tickerFontSize, tickerDirection, tickerCurrencies, tickerLayout, marketRefreshSignal, onOpenExchange = { page = "exchange" })
                     Column(Modifier.fillMaxSize().padding(16.dp)) {
                     when (page) {
-                        "exchange" -> ExchangePage(cardBorderWidth, currencyCardHeight)
+                        "exchange" -> ExchangePage(cardBorderWidth, currencyCardHeight, marketRefreshSignal, onRefreshAll = { marketRefreshSignal++ })
                         "home" -> HomePage(onProducts = { page = "products" }, onRepair = { page = "repair" }, onAdmin = { page = "admin" })
                         "products" -> ProductsPage(products, exchange.toDoubleOrNull() ?: 0.0, currency, onCurrency = { currency = it })
                         "repair" -> RepairPage(repairs, onAdd = { c, p, d, i -> repairs = repairs + Repair(UUID.randomUUID().toString(), c, p, d, i, "تم استلام الجهاز") })
@@ -183,11 +184,11 @@ private fun AlAseelApp() {
 }
 
 @Composable
-private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float, direction: String, selectedCurrencies: Set<String>, layout: String, onOpenExchange: () -> Unit) {
+private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float, direction: String, selectedCurrencies: Set<String>, layout: String, refreshSignal: Int, onOpenExchange: () -> Unit) {
     var rates by remember { mutableStateOf(listOf<CurrencyMarketRow>()) }
     var loadingError by remember { mutableStateOf(false) }
 
-    LaunchedEffect(selectedCurrencies) {
+    LaunchedEffect(selectedCurrencies, refreshSignal) {
         while (true) {
             try {
                 val fresh = fetchSpTodayCurrencies().filter { it.code in selectedCurrencies }
@@ -283,10 +284,13 @@ private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float
 
 
 @Composable
-private fun ExchangePage(cardBorderWidth: Float, currencyCardHeight: Float) {
+private fun ExchangePage(cardBorderWidth: Float, currencyCardHeight: Float, refreshSignal: Int, onRefreshAll: () -> Unit) {
     var section by rememberSaveable { mutableStateOf("العملات") }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("البورصة", color = Gold, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("البورصة", color = Gold, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+            TextButton(onClick = onRefreshAll) { Text("تحديث كل الأسعار", color = Gold, fontWeight = FontWeight.Bold) }
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("العملات", "الذهب", "الطاقة").forEach { item ->
                 Box(
@@ -314,8 +318,8 @@ private fun ExchangePage(cardBorderWidth: Float, currencyCardHeight: Float) {
                 modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds()
             ) {
                 when (section) {
-                    "العملات" -> CurrencyMarketList(cardBorderWidth, currencyCardHeight)
-                    "الذهب" -> GoldMarketList()
+                    "العملات" -> CurrencyMarketList(cardBorderWidth, currencyCardHeight, refreshSignal)
+                    "الذهب" -> GoldMarketList(refreshSignal)
                     else -> EnergyPage()
                 }
             }
@@ -501,7 +505,9 @@ private suspend fun fetchSpTodayCurrencies(): List<CurrencyMarketRow> = withCont
             val anchorText = anchorPattern.find(htmlRow)?.groupValues?.get(1) ?: continue
             val label = Html.fromHtml(anchorText, Html.FROM_HTML_MODE_LEGACY).toString()
                 .replace(Regex("\\s+"), " ").trim()
-            val code = codePattern.find(label)?.groupValues?.get(1)?.uppercase(java.util.Locale.ROOT) ?: continue
+            val code = (codePattern.find(label)?.groupValues?.get(1)
+                ?: Regex("(?i)/currency/([A-Z]{3})(?:/|[?#]|$)").find(htmlRow)?.groupValues?.get(1))
+                ?.uppercase(java.util.Locale.ROOT) ?: continue
             val cells = cellPattern.findAll(htmlRow).map { cell ->
                 Html.fromHtml(cell.groupValues[1], Html.FROM_HTML_MODE_LEGACY).toString()
                     .replace('\u00A0', ' ').replace(Regex("\\s+"), " ").trim()
@@ -511,7 +517,8 @@ private suspend fun fetchSpTodayCurrencies(): List<CurrencyMarketRow> = withCont
                 ?.replace(",", "")?.toDoubleOrNull()
             val buy = price(cells[1]) ?: continue
             val sell = price(cells[2]) ?: continue
-            val changeText = cells.firstOrNull { it.contains("%") }.orEmpty()
+            val changeText = cells.firstOrNull { it.contains("%") }
+                ?: Html.fromHtml(htmlRow, Html.FROM_HTML_MODE_LEGACY).toString()
             val changeMatch = changePattern.find(changeText)
             val rawChange = changeMatch?.let { it.groupValues[1] + it.groupValues[2] }.orEmpty()
             val parsedChange = rawChange.replace("▲", "").replace("▼", "").replace("+", "").replace(" ", "").toDoubleOrNull()
@@ -547,7 +554,7 @@ private data class CurrencyMarketRow(
 )
 
 @Composable
-private fun CurrencyMarketList(cardBorderWidth: Float, currencyCardHeight: Float) {
+private fun CurrencyMarketList(cardBorderWidth: Float, currencyCardHeight: Float, refreshSignal: Int) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { context.getSharedPreferences("alaseel_local", android.content.Context.MODE_PRIVATE) }
     val listState = rememberLazyListState()
@@ -558,7 +565,7 @@ private fun CurrencyMarketList(cardBorderWidth: Float, currencyCardHeight: Float
     var failed by remember { mutableStateOf(false) }
     var lastUpdated by remember { mutableStateOf("لم يتم التحديث بعد") }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(refreshSignal) {
         while (true) {
             try {
                 val fresh = fetchSpTodayCurrencies()
@@ -674,17 +681,12 @@ private fun CurrencyMarketList(cardBorderWidth: Float, currencyCardHeight: Float
                                     Text("💱", fontSize = (20f * compactScale).sp)
                                 }
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(row.country, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = (14f * compactScale).sp, maxLines = 1)
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Text(row.code, color = Color(0xFF68736C), fontWeight = FontWeight.ExtraBold, fontSize = (12f * compactScale).sp)
+                                    Text(row.country, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = (if (currencyCardHeight <= 38f) 11f else 14f * compactScale).sp, maxLines = 1)
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(row.code, color = Color(0xFF0B3B36), fontWeight = FontWeight.ExtraBold, fontSize = (if (currencyCardHeight <= 38f) 9f else 12f * compactScale).sp, maxLines = 1)
                                         val changeValue = row.change.replace("%", "").replace("+", "").toDoubleOrNull()
-                                        Text(
-                                            row.change,
-                                            color = when { changeValue == null -> Color(0xFF68736C); changeValue >= 0 -> Color(0xFF23834E); else -> Color(0xFFB33B35) },
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = (12f * compactScale).sp
-                                        )
-                                        if (changeValue != null) Text(if (changeValue >= 0) "▲" else "▼", color = if (changeValue >= 0) Color(0xFF23834E) else Color(0xFFB33B35), fontSize = (10f * compactScale).sp)
+                                        Text(row.change, color = when { changeValue == null -> Color(0xFF68736C); changeValue >= 0 -> Color(0xFF23834E); else -> Color(0xFFB33B35) }, fontWeight = FontWeight.Bold, fontSize = (if (currencyCardHeight <= 38f) 9f else 12f * compactScale).sp, maxLines = 1)
+                                        if (changeValue != null) Text(if (changeValue >= 0) "▲" else "▼", color = if (changeValue >= 0) Color(0xFF23834E) else Color(0xFFB33B35), fontSize = (if (currencyCardHeight <= 38f) 8f else 10f * compactScale).sp)
                                     }
                                 }
                             }
@@ -775,9 +777,14 @@ private suspend fun fetchPmaGoldPrices(): GoldMarketData = withContext(Dispatche
         flatten(root, "", allValues)
 
         fun ouncePrice(metal: String): String {
+            val metalMatch: (String) -> Boolean = if (metal == "gold") {
+                { path -> path.contains("gold") || path.contains("xau") }
+            } else {
+                { path -> path.contains("silver") || path.contains("xag") }
+            }
             val candidates = allValues.entries.filter { (path, _) ->
-                path.contains("ounce") &&
-                    path.contains(metal) &&
+                metalMatch(path) &&
+                    (path.contains("ounce") || path.contains("global") || path.contains("/oz") || path.contains("troy")) &&
                     !path.contains("change") && !path.contains("percent") &&
                     !path.contains("high") && !path.contains("low")
             }
@@ -854,11 +861,15 @@ private suspend fun fetchPmaGoldPrices(): GoldMarketData = withContext(Dispatche
         }
 
         visit(root, "")
-        if (found.isEmpty()) throw IllegalStateException("لم يتم التعرف على بيانات المعادن من PMA")
+        val goldOunce = ouncePrice("gold")
+        val silverOunce = ouncePrice("silver")
+        if (found.isEmpty() && goldOunce.isBlank() && silverOunce.isBlank()) {
+            throw IllegalStateException("لم يتم التعرف على بيانات المعادن من PMA")
+        }
 
         val order = listOf("gold_21", "gold_18", "gold_24", "gold_22", "gold_14", "silver", "platinum")
         val orderedRows = found.values.sortedBy { row -> order.indexOf(row.id).let { if (it < 0) Int.MAX_VALUE else it } }
-        GoldMarketData(orderedRows, ouncePrice("gold"), ouncePrice("silver"))
+        GoldMarketData(orderedRows, goldOunce, silverOunce)
     } finally {
         connection.disconnect()
     }
@@ -866,8 +877,7 @@ private suspend fun fetchPmaGoldPrices(): GoldMarketData = withContext(Dispatche
 
 @Composable
 private fun GlobalOunceCard(title: String, price: String, symbol: String) {
-    if (price.isNotBlank()) {
-        Card(
+    Card(
             modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFFD8BD7A), RoundedCornerShape(15.dp)),
             shape = RoundedCornerShape(15.dp),
             colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -882,20 +892,19 @@ private fun GlobalOunceCard(title: String, price: String, symbol: String) {
                     Text(title, color = Color(0xFF0B3B36), fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
                     Text("السعر العالمي بالدولار", color = Color(0xFF68736C), fontSize = 11.sp)
                 }
-                Text("$symbol $price", color = Color(0xFF0B3B36), fontWeight = FontWeight.ExtraBold, fontSize = 19.sp)
+                Text("$symbol ${price.ifBlank { "غير متاح" }}", color = Color(0xFF0B3B36), fontWeight = FontWeight.ExtraBold, fontSize = 19.sp)
             }
-        }
     }
 }
 
 @Composable
-private fun GoldMarketList() {
+private fun GoldMarketList(refreshSignal: Int) {
     var market by remember { mutableStateOf(GoldMarketData(emptyList(), "", "")) }
     var loading by remember { mutableStateOf(true) }
     var failed by remember { mutableStateOf(false) }
     var lastUpdated by remember { mutableStateOf("لم يتم التحديث بعد") }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(refreshSignal) {
         while (true) {
             try {
                 market = fetchPmaGoldPrices()
@@ -918,7 +927,7 @@ private fun GoldMarketList() {
         Text("أسعار الذهب والمعادن الثمينة", color = Color(0xFF0B3B36), fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
         Text("آخر تحديث: $lastUpdated", color = Color(0xFF68736C), fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
 
-        if (market.rows.isEmpty()) {
+        if (market.rows.isEmpty() && market.goldOunceUsd.isBlank() && market.silverOunceUsd.isBlank()) {
             EmptyMessage(if (failed) "تعذر تحميل النشرة حالياً" else if (loading) "جاري تحميل الأسعار..." else "لا توجد بيانات متاحة")
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 10.dp)) {
