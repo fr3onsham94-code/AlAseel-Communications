@@ -483,7 +483,7 @@ private fun ExchangePage(cardBorderWidth: Float, currencyCardHeight: Float, refr
             when (section) {
                 "العملات" -> CurrencyMarketList(cardBorderWidth, currencyCardHeight, refreshSignal)
                 "الذهب" -> GoldMarketList(refreshSignal)
-                "الطاقة" -> EnergyPage()
+                "الطاقة" -> EnergyPage(refreshSignal)
                 else -> CurrencyMarketList(cardBorderWidth, currencyCardHeight, refreshSignal)
             }
         }
@@ -1175,47 +1175,148 @@ private fun GoldMarketList(refreshSignal: Int) {
     }
 }
 
+
+private data class EnergyPriceRow(
+    val name: String,
+    val unit: String,
+    val newPrice: String,
+    val oldPrice: String?,
+    val usdPrice: String?
+)
+
+private data class EnergyMarketData(
+    val fuel: List<EnergyPriceRow>,
+    val electricity: List<EnergyPriceRow>,
+    val updatedAt: String
+)
+
+private suspend fun fetchSpTodayEnergy(): EnergyMarketData = withContext(Dispatchers.IO) {
+    val connection = (URL("https://sp-today.com/energy").openConnection() as java.net.HttpURLConnection).apply {
+        connectTimeout = 20000
+        readTimeout = 20000
+        instanceFollowRedirects = true
+        requestMethod = "GET"
+        setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
+        setRequestProperty("Accept", "text/html,application/xhtml+xml")
+        setRequestProperty("Accept-Language", "ar,en;q=0.8")
+        setRequestProperty("Cache-Control", "no-cache")
+    }
+    try {
+        val status = connection.responseCode
+        if (status !in 200..299) throw IllegalStateException("SP-Today HTTP $status")
+        val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val anchors = Regex("(?is)<a\\b[^>]*>(.*?)</a>")
+        val rows = anchors.findAll(body).mapNotNull { match ->
+            val text = Html.fromHtml(match.groupValues[1], Html.FROM_HTML_MODE_LEGACY)
+                .toString().replace('\\u00A0', ' ').replace(Regex("\\s+"), " ").trim()
+            val category = when {
+                Regex("بنزين|مازوت|غاز").containsMatchIn(text) -> "fuel"
+                Regex("منازل|صناعي").containsMatchIn(text) -> "electricity"
+                else -> return@mapNotNull null
+            }
+            val perIndex = text.indexOf("لكل")
+            if (perIndex < 0) return@mapNotNull null
+            val name = text.substring(0, perIndex).replace(Regex("^[^\\p{L}\\p{N}]+"), "").trim()
+            val afterUnit = text.substring(perIndex + "لكل".length).trim()
+            val numberPattern = Regex("[0-9][0-9,]*(?:\\.[0-9]+)?")
+            val priceMatch = numberPattern.find(afterUnit) ?: return@mapNotNull null
+            val newPrice = priceMatch.value
+            val unit = afterUnit.substring(0, priceMatch.range.first).trim().ifBlank { if (category == "fuel") "لتر" else "ك.و.س" }
+            val remainder = afterUnit.substring(priceMatch.range.last + 1)
+            val oldPrice = Regex("([0-9][0-9,]*(?:\\.[0-9]+)?)\\s*قديمة").find(remainder)?.groupValues?.get(1)
+            val usdPrice = Regex("\\$\\s*([0-9][0-9,]*(?:\\.[0-9]+)?)").find(remainder)?.groupValues?.get(1)
+            category to EnergyPriceRow(name, unit, newPrice, oldPrice, usdPrice)
+        }.toList()
+        val updated = Regex("(?is)آخر تحديث\\s*:\\s*(?:<[^>]+>\\s*)*([^<]+)")
+            .find(body)?.groupValues?.get(1)?.trim()
+            ?.let { Html.fromHtml(it, Html.FROM_HTML_MODE_LEGACY).toString().trim() }
+            .orEmpty().ifBlank { "وقت جلب البيانات" }
+        val fuel = rows.filter { it.first == "fuel" }.map { it.second }.distinctBy { it.name }
+        val electricity = rows.filter { it.first == "electricity" }.map { it.second }.distinctBy { it.name }
+        if (fuel.isEmpty() || electricity.isEmpty()) throw IllegalStateException("تعذر قراءة بيانات الطاقة من الموقع")
+        EnergyMarketData(fuel, electricity, updated)
+    } finally {
+        connection.disconnect()
+    }
+}
+
 @Composable
-private fun EnergyPage() {
+private fun EnergyPage(refreshSignal: Int) {
     var category by rememberSaveable { mutableStateOf("الوقود") }
-    val count = if (category == "الوقود") 4 else 3
+    var data by remember { mutableStateOf<EnergyMarketData?>(null) }
+    var loading by remember { mutableStateOf(true) }
+    var failed by remember { mutableStateOf(false) }
+    var refreshKey by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(refreshSignal, refreshKey) {
+        while (true) {
+            try {
+                val fresh = fetchSpTodayEnergy()
+                data = fresh
+                failed = false
+                loading = false
+            } catch (_: Exception) {
+                failed = data == null
+                loading = false
+            }
+            delay(5 * 60 * 1000L)
+        }
+    }
+
+    val visibleRows = if (category == "الوقود") data?.fuel.orEmpty() else data?.electricity.orEmpty()
     Column(
         Modifier.fillMaxSize()
             .background(Color(0xFFF3F0E7), RoundedCornerShape(18.dp))
             .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("أسعار الطاقة الرسمية في سوريا", color = DeepGreen, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            TextButton(onClick = { loading = true; refreshKey++ }) { Text("تحديث", color = DeepGreen) }
+        }
+        data?.let {
+            Text("آخر تحديث من الموقع: ${it.updatedAt}", color = MutedText, fontSize = 11.sp)
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("الوقود", "الكهرباء").forEach { tab ->
                 Box(
                     Modifier.weight(1f).height(44.dp)
-                        .background(
-                            if (category == tab) Color(0xFFD8BD7A) else Color(0xFFE5DFD1),
-                            RoundedCornerShape(11.dp)
-                        )
+                        .background(if (category == tab) Color(0xFFD8BD7A) else Color(0xFFE5DFD1), RoundedCornerShape(11.dp))
                         .clickable { category = tab },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(tab, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
+                    Text(tab, color = DeepGreen, fontWeight = FontWeight.Bold)
                 }
             }
         }
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            repeat(count) {
-                Card(
-                    modifier = Modifier.fillMaxWidth().height(76.dp)
-                        .border(1.dp, Color(0xFFD8BD7A), RoundedCornerShape(14.dp)),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                ) { Box(Modifier.fillMaxSize()) }
+            if (visibleRows.isEmpty()) {
+                EmptyMessage(if (loading) "جاري تحميل أسعار الطاقة..." else if (failed) "تعذر تحميل الأسعار حالياً، حاول التحديث" else "لا توجد بيانات متاحة")
+            } else {
+                visibleRows.forEach { item ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFFD8BD7A), RoundedCornerShape(14.dp)),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(item.name, color = DeepGreen, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Text("السعر: ${item.newPrice} ل.س جديدة / ${item.unit}", color = Cream, fontWeight = FontWeight.SemiBold)
+                            item.oldPrice?.let { Text("بالليرة القديمة: $it", color = MutedText, fontSize = 12.sp) }
+                            item.usdPrice?.let { Text("تقريباً: $it دولار", color = MutedText, fontSize = 12.sp) }
+                        }
+                    }
+                }
             }
         }
+        Text("المصدر: SP-Today", color = MutedText, fontSize = 11.sp)
     }
 }
+
 
 @Composable
 private fun MarketInfoCard(title: String, description: String) {
