@@ -344,7 +344,7 @@ internal fun HomePackagesAdminSection(
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         TextButton(onClick = { load(item) }) { Text("تعديل") }
-                        TextButton(onClick = { clearForParent(item.id) }) { Text("＋ داخلية") }
+                        TextButton(onClick = { currentParentId = item.id; clearForParent(item.id) }) { Text("＋ داخلية") }
                         TextButton(onClick = {
                             val branch = packageBranchIds(packages, item.id)
                             onPackages(packages.filterNot { it.id in branch })
