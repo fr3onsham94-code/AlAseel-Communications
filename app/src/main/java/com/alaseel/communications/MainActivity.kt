@@ -278,11 +278,11 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                                 TextButton(onClick = { if (packageParentId.isBlank()) page = "home" else packageParentId = homePackages.firstOrNull { it.id == packageParentId }?.parentId.orEmpty() }) { Text("رجوع", color = Gold) }
                                 Text(homePackages.firstOrNull { it.id == packageParentId }?.title ?: "الباقات والخدمات", color = Gold, fontWeight = FontWeight.Bold)
                             }
-                            HomePackagesGrid(homePackages, packageParentId, homePackageColumns, titleFontSize = packageTitleFontSize, descriptionFontSize = packageDescriptionFontSize, rectangleHeight = rectangleHeight, rectangleImageSize = rectangleImageSize, rectangleTitleFontSize = rectangleTitleFontSize, rectangleDescriptionFontSize = rectangleDescriptionFontSize) { item ->
+                            HomePackagesGrid(homePackages, packageParentId, homePackageColumns, onOpen = { item ->
                                 val hasChildren = homePackages.any { it.enabled && it.parentId == item.id }
                                 if (hasChildren || item.targetUrl.isBlank()) packageParentId = item.id
                                 else { packageWebUrl = item.targetUrl; page = "packageWeb" }
-                            }
+                            }, titleFontSize = packageTitleFontSize, descriptionFontSize = packageDescriptionFontSize, rectangleHeight = rectangleHeight, rectangleImageSize = rectangleImageSize, rectangleTitleFontSize = rectangleTitleFontSize, rectangleDescriptionFontSize = rectangleDescriptionFontSize)
                         }
                         "packageWeb" -> Column(Modifier.fillMaxSize()) {
                             TextButton(onClick = { page = if (packageParentId.isBlank()) "home" else "packages" }) { Text("رجوع إلى الباقات", color = Gold) }
