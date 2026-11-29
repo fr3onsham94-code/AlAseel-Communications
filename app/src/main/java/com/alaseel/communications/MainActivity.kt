@@ -1,6 +1,7 @@
 package com.alaseel.communications
 
 import android.os.Bundle
+import android.text.Html
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -402,19 +403,23 @@ private fun GoldMarketList() {
     LaunchedEffect(Unit) {
         while (true) {
             try {
-                val body = withContext(Dispatchers.IO) {
-                    URL("https://pma.gov.sy/prices/bulletin.json").openConnection().apply {
+                val pageText = withContext(Dispatchers.IO) {
+                    val html = URL("https://sp-today.com/gold").openConnection().apply {
                         connectTimeout = 15000
                         readTimeout = 15000
-                        setRequestProperty("Accept", "application/json")
+                        setRequestProperty("User-Agent", "Mozilla/5.0")
                     }.getInputStream().bufferedReader().use { it.readText() }
+                    Html.fromHtml(html, Html.FROM_HTML_MODE_LEGACY).toString()
+                        .replace('\\u00a0', ' ').replace(Regex("\\s+"), " ")
                 }
-                val root = JSONObject(body)
                 val found = mutableListOf<PreciousMetalRate>()
-                collectPreciousRates(root, found)
-                if (found.isEmpty()) throw IllegalStateException("صيغة بيانات النشرة غير معروفة")
-                rates = found.distinctBy { it.title }
-                updatedAt = jsonValue(root, "updated_at", "updatedAt", "date", "published_at")
+                listOf(24, 22, 21, 18, 14).forEach { karat ->
+                    val match = Regex("(?is)${karat}K.*?\\$[0-9,.]+.*?([0-9,]+\\.[0-9]{2}).*?([0-9,]+\\.[0-9]{2})").find(pageText)
+                    if (match != null) found.add(PreciousMetalRate("ذهب عيار $karat", match.groupValues[1], match.groupValues[2], "", "", ""))
+                }
+                if (found.isEmpty()) throw IllegalStateException("لم يتم العثور على أسعار الذهب في الصفحة")
+                rates = found
+                updatedAt = Regex("آخر تحديث:\\s*([^|]+)").find(pageText)?.groupValues?.getOrNull(1)?.trim().orEmpty()
                 failed = false
                 loading = false
             } catch (_: Exception) {
@@ -482,9 +487,51 @@ private fun GoldMarketList() {
     }
 }
 
+private data class EnergyPrice(val name: String, val unit: String, val price: String)
+
 @Composable
 private fun EnergyPage() {
     var category by rememberSaveable { mutableStateOf("الوقود") }
+    var prices by remember { mutableStateOf(listOf<EnergyPrice>()) }
+    var sourceUpdated by remember { mutableStateOf("") }
+    var loading by remember { mutableStateOf(true) }
+    var failed by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            try {
+                val text = withContext(Dispatchers.IO) {
+                    val html = URL("https://sp-today.com/energy").openConnection().apply {
+                        connectTimeout = 15000
+                        readTimeout = 15000
+                        setRequestProperty("User-Agent", "Mozilla/5.0")
+                    }.getInputStream().bufferedReader().use { it.readText() }
+                    Html.fromHtml(html, Html.FROM_HTML_MODE_LEGACY).toString()
+                        .replace('\\u00a0', ' ').replace(Regex("\\s+"), " ")
+                }
+                fun readPrice(pattern: String): String = Regex(pattern, RegexOption.IGNORE_CASE).find(text)?.groupValues?.getOrNull(1).orEmpty()
+                val fresh = listOf(
+                    EnergyPrice("بنزين 95", "لتر", readPrice("بنزين\\s*95.*?([0-9,]+(?:\\.[0-9]+)?)\\s*ل\\.س")),
+                    EnergyPrice("بنزين 90", "لتر", readPrice("بنزين\\s*90.*?([0-9,]+(?:\\.[0-9]+)?)\\s*ل\\.س")),
+                    EnergyPrice("المازوت", "لتر", readPrice("مازوت.*?([0-9,]+(?:\\.[0-9]+)?)\\s*ل\\.س")),
+                    EnergyPrice("الغاز المنزلي", "أسطوانة 10 كيلو", readPrice("غاز.*?([0-9,]+(?:\\.[0-9]+)?)\\s*ل\\.س")),
+                    EnergyPrice("الكهرباء المنزلية حتى 300", "كيلوواط ساعي", readPrice("منازل.*?300.*?([0-9,]+(?:\\.[0-9]+)?)\\s*ل\\.س")),
+                    EnergyPrice("الكهرباء المنزلية فوق 300", "كيلوواط ساعي", readPrice("منازل.*?أكثر من 300.*?([0-9,]+(?:\\.[0-9]+)?)\\s*ل\\.س")),
+                    EnergyPrice("الكهرباء الصناعية", "كيلوواط ساعي", readPrice("صناعي.*?([0-9,]+(?:\\.[0-9]+)?)\\s*ل\\.س"))
+                ).filter { it.price.isNotBlank() }
+                if (fresh.isEmpty()) throw IllegalStateException("لم يتم العثور على أسعار الطاقة")
+                prices = fresh
+                sourceUpdated = Regex("آخر تحديث:\\s*([^|]+)").find(text)?.groupValues?.getOrNull(1)?.trim().orEmpty()
+                failed = false
+                loading = false
+            } catch (_: Exception) {
+                failed = true
+                loading = false
+            }
+            delay(10 * 60 * 1000L)
+        }
+    }
+
     val fuelItems = listOf(
         "بنزين 95" to "لتر",
         "بنزين 90" to "لتر",
@@ -497,6 +544,7 @@ private fun EnergyPage() {
         "الكهرباء الصناعية" to "كيلوواط ساعي"
     )
     val items = if (category == "الوقود") fuelItems else electricityItems
+    val visiblePrices = prices.filter { if (category == "الوقود") it.name.contains("بنزين") || it.name.contains("مازوت") || it.name.contains("غاز") else it.name.contains("الكهرباء") }
 
     Column(
         Modifier.fillMaxSize()
@@ -513,6 +561,7 @@ private fun EnergyPage() {
             Text("نشرة الطاقة", color = Color(0xFFD9BD79), fontSize = 12.sp)
             Text("أسعار المشتقات النفطية والكهرباء", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
             Text("متابعة أسعار الوقود والطاقة في سوريا", color = Color(0xFFE8E1D0), fontSize = 12.sp)
+            if (sourceUpdated.isNotBlank()) Text("آخر تحديث: $sourceUpdated", color = Color(0xFFD9BD79), fontSize = 11.sp)
         }
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -538,6 +587,7 @@ private fun EnergyPage() {
             verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             items(items) { item ->
+                val live = visiblePrices.firstOrNull { it.name == item.first || (item.first == "الكهرباء المنزلية" && it.name.startsWith("الكهرباء المنزلية")) }
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
@@ -554,15 +604,15 @@ private fun EnergyPage() {
                             Text("وحدة التسعير: ${item.second}", color = Color(0xFF77766F), fontSize = 11.sp)
                         }
                         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("—", color = Color(0xFF173D32), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-                            Text("السعر غير متاح", color = Color(0xFF9A6D32), fontSize = 10.sp)
+                            Text(live?.price?.plus(" ل.س") ?: "—", color = Color(0xFF173D32), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                            Text(if (live != null) "حسب آخر نشرة منشورة" else "السعر غير متاح حالياً", color = Color(0xFF9A6D32), fontSize = 10.sp)
                         }
                     }
                 }
             }
         }
         Text(
-            "سيتم عرض الأسعار عند توفر مصدر رسمي موثوق. لا يتم عرض أرقام تقديرية.",
+            when { prices.isNotEmpty() -> "المصدر: الليرة اليوم — الأسعار المنشورة. ${if (sourceUpdated.isNotBlank()) "آخر تحديث $sourceUpdated" else ""}"; loading -> "جاري جلب الأسعار من المصدر..."; failed -> "تعذر جلب الأسعار حالياً؛ حاول لاحقاً."; else -> "لا توجد أسعار منشورة حالياً." },
             color = Color(0xFF68736C),
             fontSize = 10.sp
         )
