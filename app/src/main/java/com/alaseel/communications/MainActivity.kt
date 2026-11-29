@@ -896,7 +896,9 @@ private fun GlobalOunceCard(title: String, price: String, symbol: String) {
             }
         }
     }
-}@Composable
+}
+
+@Composable
 private fun GoldMarketList(refreshSignal: Int) {
     var market by remember { mutableStateOf(GoldMarketData(emptyList(), "", "")) }
     var loading by remember { mutableStateOf(true) }
