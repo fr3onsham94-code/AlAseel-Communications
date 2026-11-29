@@ -338,6 +338,7 @@ private fun CurrencyMarketList() {
     val prefs = remember { context.getSharedPreferences("alaseel_local", android.content.Context.MODE_PRIVATE) }
     val listState = rememberLazyListState()
     var draggingIndex by remember { mutableIntStateOf(-1) }
+    var dragOffsetPx by remember { mutableFloatStateOf(0f) }
     var rows by remember { mutableStateOf(listOf<Triple<String, String, String>>()) }
     val currentRows by rememberUpdatedState(rows)
     var failed by remember { mutableStateOf(false) }
@@ -392,20 +393,22 @@ private fun CurrencyMarketList() {
             Card(
                 modifier = Modifier.fillMaxWidth().pointerInput(index) {
                     detectDragGesturesAfterLongPress(
-                        onDragStart = { draggingIndex = index },
+                        onDragStart = { draggingIndex = index; dragOffsetPx = 0f },
                         onDragEnd = { draggingIndex = -1 },
                         onDragCancel = { draggingIndex = -1 },
                         onDrag = { change, dragAmount ->
                             change.consume()
+                            dragOffsetPx += dragAmount.y
                             val from = draggingIndex
                             if (from >= 0 && currentRows.isNotEmpty()) {
                                 val info = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == from }
-                                val center = (info?.offset ?: 0) + (info?.size ?: 0) / 2 + dragAmount.y.roundToInt()
+                                val center = (info?.offset ?: 0) + (info?.size ?: 0) / 2 + dragOffsetPx.roundToInt()
                                 val target = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index != from && center >= it.offset && center <= it.offset + it.size }?.index
                                 if (target != null && target in currentRows.indices) {
                                     val reordered = currentRows.toMutableList().apply { add(target, removeAt(from)) }
                                     rows = reordered
                                     draggingIndex = target
+                                    dragOffsetPx = 0f
                                     prefs.edit().putString("currency_market_order", reordered.joinToString("|") { it.first }).apply()
                                 }
                             }
