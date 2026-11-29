@@ -313,10 +313,14 @@ private fun ExchangePage() {
                 }
             }
         }
-        when (section) {
-            "العملات" -> CurrencyMarketList()
-            "الذهب" -> GoldMarketList()
-            else -> EnergyPage()
+        Box(
+            modifier = Modifier.weight(1f).fillMaxWidth()
+        ) {
+            when (section) {
+                "العملات" -> CurrencyMarketList()
+                "الذهب" -> GoldMarketList()
+                else -> EnergyPage()
+            }
         }
     }
 }
@@ -490,7 +494,11 @@ private fun GoldMarketList() {
             }
         }
         when {
-            rates.isNotEmpty() -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            rates.isNotEmpty() -> LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(bottom = 8.dp)
+            ) {
                 items(rates) { rate ->
                     Card(
                         modifier = Modifier.fillMaxWidth(),
