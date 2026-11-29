@@ -72,7 +72,7 @@ internal object RemoteAdmin {
             readTimeout = 12_000
             doOutput = true
             setRequestProperty("apikey", PUBLISHABLE_KEY)
-            setRequestProperty("Authorization", "Bearer ${bearer ?: PUBLISHABLE_KEY}")
+            bearer?.let { setRequestProperty("Authorization", "Bearer $it") }
             setRequestProperty("Content-Type", "application/json")
             setRequestProperty("Accept", "application/json")
         }
@@ -81,7 +81,7 @@ internal object RemoteAdmin {
             val stream = if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream
             val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: "{}"
             if (connection.responseCode !in 200..299) {
-                val message = try { JSONObject(text).optString("msg").ifBlank { JSONObject(text).optString("message").ifBlank { JSONObject(text).optString("error") } } } catch (_: Exception) { "" }
+                val message = try { JSONObject(text).optString("msg").ifBlank { JSONObject(text).optString("message").ifBlank { JSONObject(text).optString("error_description").ifBlank { JSONObject(text).optString("error") } } } } catch (_: Exception) { "" }
                 throw IllegalStateException(message.ifBlank { "HTTP ${connection.responseCode}" })
             }
             text
