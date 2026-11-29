@@ -1319,13 +1319,14 @@ private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontS
     Text("نشر الإعدادات على جميع الأجهزة", color = DeepGreen, fontWeight = FontWeight.Bold)
     GoldButton("نشر التحديثات الآن", onPublish)
     Text(publishMessage, color = MutedText, fontSize = 12.sp)
+    AdminSection("بطاقات العملات", "حجم البطاقة وسماكة الإطار") {
     Text("إطار صفوف العملات فقط", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
     Text("سماكة إطار كل عملة بقسم العملات: %.1f dp".format(cardBorderWidth), color = Cream)
     Slider(value = cardBorderWidth, onValueChange = onCardBorderWidth, valueRange = 0.5f..4f)
     Text("ارتفاع بطاقة العملة: " + currencyCardHeight.toInt() + " dp", color = Cream)
     Slider(value = currencyCardHeight, onValueChange = onCurrencyCardHeight, valueRange = 30f..90f, steps = 59)
-AdminSection("الهوية والمقدمة", "اسم المركز، الشريط العلوي ومحتوى الصفحة الرئيسية") {
-        Text("حجم اسم المركز أعلى التطبيق", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+    }
+    AdminSection("الهوية والمقدمة", "اسم المركز، الشريط العلوي ومحتوى الصفحة الرئيسية") {
     Text("مظهر أعلى التطبيق", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("إظهار البطاقة الخضراء واسم المركز", modifier = Modifier.weight(1f), color = Cream)
