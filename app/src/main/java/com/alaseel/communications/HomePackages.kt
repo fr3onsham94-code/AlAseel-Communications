@@ -69,6 +69,18 @@ internal fun packagesToJson(packages: List<HomePackage>) = JSONArray().apply {
 internal fun packagesFromJson(array: JSONArray): List<HomePackage> =
     (0 until array.length()).mapNotNull { array.optJSONObject(it)?.let(HomePackage::fromJson) }
 
+private fun packageBranchIds(packages: List<HomePackage>, rootId: String): Set<String> {
+    val result = mutableSetOf(rootId)
+    var changed = true
+    while (changed) {
+        changed = false
+        packages.filter { it.parentId in result }.forEach {
+            if (result.add(it.id)) changed = true
+        }
+    }
+    return result
+}
+
 @Composable
 internal fun HomePackagesGrid(
     packages: List<HomePackage>,
@@ -192,7 +204,7 @@ internal fun HomePackagesAdminSection(
         Text("المستوى الأب (اختياري) — اختر باقة لإضافة باقة داخلية", color = Color(0xFF68736C), fontSize = 12.sp)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             item { FilterChip(selected = parentId.isBlank(), onClick = { parentId = "" }, label = { Text("رئيسية") }) }
-            items(packages.filter { it.id != selectedId }) { item ->
+            items(packages.filter { it.id !in unavailableParentIds }) { item ->
                 FilterChip(selected = parentId == item.id, onClick = { parentId = item.id }, label = { Text(item.title, maxLines = 1) })
             }
         }
@@ -221,7 +233,7 @@ internal fun HomePackagesAdminSection(
                     Text(item.title, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
                     Text(if (item.parentId.isBlank()) "باقة رئيسية" else "باقة داخلية", color = Color(0xFF68736C), fontSize = 10.sp)
                 }
-                TextButton(onClick = { onPackages(packages.filterNot { it.id == item.id || it.parentId == item.id }); if (selectedId == item.id) clear() }) { Text("حذف") }
+                TextButton(onClick = { onPackages(packages.filterNot { it.id in packageBranchIds(packages, item.id) }); if (selectedId in packageBranchIds(packages, item.id)) clear() }) { Text("حذف") }
             }
         }
     }
