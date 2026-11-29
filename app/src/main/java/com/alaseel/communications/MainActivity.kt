@@ -58,6 +58,7 @@ import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 import org.json.JSONObject
 import org.json.JSONArray
 
@@ -86,6 +87,9 @@ private fun AlAseelApp() {
     var remoteConfig by remember { mutableStateOf(RemoteAppConfig()) }
     var page by rememberSaveable { mutableStateOf("home") }
     var isAdmin by rememberSaveable { mutableStateOf(false) }
+    var adminAccessToken by remember { mutableStateOf<String?>(null) }
+    var adminMessage by remember { mutableStateOf("") }
+    val adminScope = rememberCoroutineScope()
     var products by remember { mutableStateOf(listOf<Product>()) }
     var repairs by remember { mutableStateOf(listOf<Repair>()) }
     var exchange by remember { mutableStateOf(prefs.getString("exchange", "15000") ?: "15000") }
@@ -186,13 +190,38 @@ private fun AlAseelApp() {
                             onTickerLayout = { tickerLayout = it; prefs.edit().putString("ticker_layout", it).apply() },
                             onToggleCurrency = { code -> if (code !in tickerCurrencies || tickerCurrencies.size > 1) { tickerCurrencies = if (code in tickerCurrencies) tickerCurrencies - code else tickerCurrencies + code; prefs.edit().putStringSet("ticker_currencies", tickerCurrencies).apply() } },
                             onAddCurrency = { code -> tickerCurrencies = tickerCurrencies + code.uppercase(); prefs.edit().putStringSet("ticker_currencies", tickerCurrencies).apply() },
-                            onLogin = { user, pass ->
-                                val saved = prefs.getString("admin_password", null)
-                                if (user == "اسلام" && (saved == null || pass == saved)) {
-                                    if (saved == null) prefs.edit().putString("admin_password", pass).apply()
-                                    isAdmin = true
+                            onLogin = { email, pass ->
+                                adminScope.launch {
+                                    adminMessage = "جارٍ التحقق من حساب المدير..."
+                                    val result = withContext(Dispatchers.IO) { RemoteAdmin.signIn(email, pass) }
+                                    if (result.accessToken != null) {
+                                        adminAccessToken = result.accessToken
+                                        isAdmin = true
+                                        adminMessage = "تم تسجيل الدخول بنجاح"
+                                    } else {
+                                        isAdmin = false
+                                        adminAccessToken = null
+                                        adminMessage = result.error ?: "تعذر تسجيل الدخول"
+                                    }
                                 }
                             },
+                            onPublish = {
+                                val token = adminAccessToken
+                                if (token == null) {
+                                    adminMessage = "سجّل الدخول أولاً"
+                                } else {
+                                    adminScope.launch {
+                                        adminMessage = "جارٍ نشر الإعدادات..."
+                                        val config = RemoteAdmin.buildConfig(
+                                            tickerDuration, tickerHeight, tickerFontSize, tickerDirection,
+                                            tickerLayout, backgroundOpacity, cardBorderWidth, currencyCardHeight
+                                        )
+                                        val result = withContext(Dispatchers.IO) { RemoteAdmin.publish(token, config) }
+                                        adminMessage = result
+                                    }
+                                }
+                            },
+                            publishMessage = adminMessage,
                             products = products,
                             repairs = repairs,
                             exchange = exchange,
@@ -203,7 +232,7 @@ private fun AlAseelApp() {
                                 products = products + Product(UUID.randomUUID().toString(), name, buy, usd, usd * rate)
                             },
                             onStatus = { id, status -> repairs = repairs.map { if (it.id == id) it.copy(status = status) else it } },
-                            onLogout = { isAdmin = false }
+                            onLogout = { isAdmin = false; adminAccessToken = null; adminMessage = "تم تسجيل الخروج" }
                         )
                     }
                     }
@@ -1128,16 +1157,16 @@ private fun RepairPage(repairs: List<Repair>, onAdd: (String, String, String, St
 }
 
 @Composable
-private fun AdminPage(isAdmin: Boolean, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, currencyCardHeight: Float, onCurrencyCardHeight: (Float) -> Unit, onLogin: (String, String) -> Unit, products: List<Product>, repairs: List<Repair>, exchange: String, onExchange: (String) -> Unit, onAddProduct: (String, Double, Double) -> Unit, onStatus: (String, String) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit) {
+private fun AdminPage(isAdmin: Boolean, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, currencyCardHeight: Float, onCurrencyCardHeight: (Float) -> Unit, onLogin: (String, String) -> Unit, products: List<Product>, repairs: List<Repair>, exchange: String, onExchange: (String) -> Unit, onAddProduct: (String, Double, Double) -> Unit, onStatus: (String, String) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit, onPublish: () -> Unit, publishMessage: String) {
     if (!isAdmin) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        var user by rememberSaveable { mutableStateOf("اسلام") }
+        var user by rememberSaveable { mutableStateOf("") }
         var pass by rememberSaveable { mutableStateOf("") }
         Text("دخول المدير", color = DeepGreen, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-        Text("اسم المستخدم: اسلام", color = Cream)
-        OutlinedTextField(pass, { pass = it }, label = { Text("كلمة المرور (أول دخول ينشئها المدير)") }, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-        GoldButton("دخول / إعداد كلمة المرور", { if (pass.isNotBlank()) onLogin(user, pass) })
-        Text("احفظ كلمة المرور ولا تشاركها. هذه الحماية محلية على هذا الجهاز فقط.", color = MutedText, fontSize = 11.sp)
+        OutlinedTextField(user, { user = it.trim() }, label = { Text("البريد الإلكتروني للمدير") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        OutlinedTextField(pass, { pass = it }, label = { Text("كلمة المرور") }, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), singleLine = true)
+        GoldButton("تسجيل الدخول الآمن", { if (user.isNotBlank() && pass.isNotBlank()) onLogin(user, pass) })
+        Text("الدخول محمي عبر Supabase Auth، ولا تُحفظ كلمة المرور داخل التطبيق.", color = MutedText, fontSize = 11.sp)
         }
         return
     }
@@ -1146,6 +1175,9 @@ private fun AdminPage(isAdmin: Boolean, backgroundOpacity: Float, onBackgroundOp
     var buy by rememberSaveable { mutableStateOf("") }
     var margin by rememberSaveable { mutableStateOf("20") }
     Text("لوحة الإدارة", color = DeepGreen, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+    Text("نشر الإعدادات على جميع الأجهزة", color = DeepGreen, fontWeight = FontWeight.Bold)
+    GoldButton("نشر التحديثات الآن", onPublish)
+    Text(publishMessage, color = MutedText, fontSize = 12.sp)
     Text("إطار صفوف العملات فقط", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
     Text("سماكة إطار كل عملة بقسم العملات: %.1f dp".format(cardBorderWidth), color = Cream)
     Slider(value = cardBorderWidth, onValueChange = onCardBorderWidth, valueRange = 0.5f..4f)
