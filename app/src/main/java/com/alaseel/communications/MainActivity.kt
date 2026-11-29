@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -90,16 +91,17 @@ private fun AlAseelApp() {
                 },
                 bottomBar = {
                     NavigationBar(containerColor = Color(0xFF1C1C1C)) {
-                        listOf(Triple("home", "الرئيسية", Icons.Default.Home), Triple("products", "المنتجات", Icons.Default.Inventory2), Triple("repair", "الصيانة", Icons.Default.Build), Triple("admin", "الإدارة", Icons.Default.Settings)).forEach { item ->
+                        listOf(Triple("home", "الرئيسية", Icons.Default.Home), Triple("exchange", "البورصة", Icons.Default.ShowChart), Triple("products", "المنتجات", Icons.Default.Inventory2), Triple("repair", "الصيانة", Icons.Default.Build), Triple("admin", "الإدارة", Icons.Default.Settings)).forEach { item ->
                             NavigationBarItem(selected = page == item.first, onClick = { page = item.first }, icon = { Icon(item.third, null) }, label = { Text(item.second) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = Gold, selectedTextColor = Gold, indicatorColor = Color(0xFF3A3020), unselectedIconColor = Cream, unselectedTextColor = Cream))
                         }
                     }
                 }
             ) { padding ->
                 Column(Modifier.fillMaxSize().padding(padding)) {
-                    CurrencyTicker(tickerDuration.toInt(), tickerHeight, tickerFontSize)
+                    CurrencyTicker(tickerDuration.toInt(), tickerHeight, tickerFontSize, onOpenExchange = { page = "exchange" })
                     Column(Modifier.fillMaxSize().padding(16.dp)) {
                     when (page) {
+                        "exchange" -> ExchangePage()
                         "home" -> HomePage(onProducts = { page = "products" }, onRepair = { page = "repair" }, onAdmin = { page = "admin" })
                         "products" -> ProductsPage(products, exchange.toDoubleOrNull() ?: 0.0, currency, onCurrency = { currency = it })
                         "repair" -> RepairPage(repairs, onAdd = { c, p, d, i -> repairs = repairs + Repair(UUID.randomUUID().toString(), c, p, d, i, "تم استلام الجهاز") })
@@ -139,7 +141,7 @@ private fun AlAseelApp() {
 }
 
 @Composable
-private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float) {
+private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float, onOpenExchange: () -> Unit) {
     var rates by remember { mutableStateOf(listOf<Triple<String, String, String>>()) }
     var loadingError by remember { mutableStateOf(false) }
 
@@ -206,7 +208,8 @@ private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float
         Box(
             modifier = Modifier.fillMaxWidth().height(heightDp.dp)
                 .background(Color(0xFF075B3A))
-                .clipToBounds(),
+                .clipToBounds()
+                .clickable { onOpenExchange() },
             contentAlignment = Alignment.CenterStart
         ) {
             if (rates.isEmpty()) {
@@ -252,6 +255,100 @@ private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float
                     }
                 }
             }
+        }
+    }
+}
+
+
+@Composable
+private fun ExchangePage() {
+    var section by rememberSaveable { mutableStateOf("العملات") }
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("البورصة", color = Gold, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("العملات", "الذهب", "البترول").forEach { item ->
+                FilterChip(selected = section == item, onClick = { section = item }, label = { Text(item) }, modifier = Modifier.weight(1f))
+            }
+        }
+        when (section) {
+            "العملات" -> CurrencyMarketList()
+            "الذهب" -> GoldMarketList()
+            else -> MarketInfoCard("أسعار البترول", "لم أجد في واجهة LiraScope العامة نقطة بيانات موثقة للبترول، لذلك لن أعرض أرقاماً غير مؤكدة.")
+        }
+    }
+}
+
+@Composable
+private fun CurrencyMarketList() {
+    var rows by remember { mutableStateOf(listOf<Triple<String, String, String>>()) }
+    var failed by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            try {
+                val body = withContext(Dispatchers.IO) {
+                    URL("https://lirascope.syria-cloud.sy/api/v1/rates/latest?lang=ar").openConnection()
+                        .apply { connectTimeout = 12000; readTimeout = 12000 }
+                        .getInputStream().bufferedReader().use { it.readText() }
+                }
+                val root = JSONObject(body)
+                val array = root.optJSONArray("effectiveRates") ?: root.optJSONArray("marketRates") ?: root.optJSONArray("cbsRates")
+                val names = mapOf("USD" to "الدولار الأمريكي", "EUR" to "اليورو", "TRY" to "الليرة التركية", "SAR" to "الريال السعودي", "AED" to "الدرهم الإماراتي", "GBP" to "الجنيه الإسترليني", "JOD" to "الدينار الأردني", "KWD" to "الدينار الكويتي", "EGP" to "الجنيه المصري", "QAR" to "الريال القطري", "CHF" to "الفرنك السويسري")
+                val fresh = mutableListOf<Triple<String, String, String>>()
+                if (array != null) for (i in 0 until array.length()) {
+                    val obj = array.optJSONObject(i) ?: continue
+                    val code = obj.optString("currency")
+                    val buy = obj.optDouble("buy", Double.NaN)
+                    val sell = obj.optDouble("sell", Double.NaN)
+                    if (code.isNotBlank() && !buy.isNaN() && !sell.isNaN()) fresh.add(Triple(names[code] ?: code, "%.2f".format(buy), "%.2f".format(sell)))
+                }
+                if (fresh.isEmpty()) throw IllegalStateException("لا توجد بيانات")
+                rows = fresh
+                failed = false
+            } catch (_: Exception) { if (rows.isEmpty()) failed = true }
+            delay(60_000)
+        }
+    }
+    Text("أسعار العملات مقابل الليرة السورية", color = Cream, fontWeight = FontWeight.Bold)
+    if (rows.isEmpty()) EmptyMessage(if (failed) "تعذر تحميل الأسعار حالياً" else "جاري تحميل الأسعار...")
+    else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(rows) { row ->
+            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF242424))) {
+                Column(Modifier.padding(14.dp)) {
+                    Text(row.first, color = Gold, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column { Text("شراء", color = Color.LightGray, fontSize = 12.sp); Text(row.second, color = Cream, fontWeight = FontWeight.Bold) }
+                        Column(horizontalAlignment = Alignment.End) { Text("مبيع", color = Color.LightGray, fontSize = 12.sp); Text(row.third, color = Cream, fontWeight = FontWeight.Bold) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GoldMarketList() {
+    var content by remember { mutableStateOf("جاري تحميل أسعار الذهب...") }
+    LaunchedEffect(Unit) {
+        try {
+            val body = withContext(Dispatchers.IO) {
+                URL("https://lirascope.syria-cloud.sy/api/v1/gold/latest?lang=ar").openConnection()
+                    .apply { connectTimeout = 12000; readTimeout = 12000 }
+                    .getInputStream().bufferedReader().use { it.readText() }
+            }
+            val json = JSONObject(body)
+            val data = json.optJSONArray("prices") ?: json.optJSONArray("goldPrices")
+            content = if (data != null && data.length() > 0) data.toString(2) else json.toString(2)
+        } catch (_: Exception) { content = "تعذر تحميل أسعار الذهب حالياً" }
+    }
+    MarketInfoCard("أسعار الذهب", content)
+}
+
+@Composable
+private fun MarketInfoCard(title: String, description: String) {
+    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF242424))) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(description, color = Cream)
         }
     }
 }
