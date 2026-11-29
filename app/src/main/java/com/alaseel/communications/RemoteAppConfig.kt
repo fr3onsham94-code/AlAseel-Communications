@@ -19,6 +19,7 @@ internal data class RemoteAppConfig(
     val backgroundOpacity: Float? = null,
     val cardBorderWidth: Float? = null,
     val currencyCardHeight: Float? = null,
+    val appTitleFontSize: Float? = null,
     val backgroundImageUrl: String? = null
 ) {
     companion object {
@@ -128,6 +129,7 @@ internal data class RemoteAppConfig(
                     ?: number(market, "card_border_width_dp", 0.5f, 4f),
                 currencyCardHeight = number(appearance, "currency_card_height_dp", 30f, 90f)
                     ?: number(market, "currency_card_height_dp", 30f, 90f),
+                appTitleFontSize = number(appearance, "app_title_font_size_sp", 14f, 32f),
                 backgroundImageUrl = backgroundUrl
             )
         }
@@ -136,6 +138,6 @@ internal data class RemoteAppConfig(
             tickerDuration != null || tickerHeight != null || tickerFontSize != null ||
                 tickerDirection != null || tickerLayout != null ||
                 backgroundOpacity != null || cardBorderWidth != null ||
-                currencyCardHeight != null || backgroundImageUrl != null
+                currencyCardHeight != null || appTitleFontSize != null || backgroundImageUrl != null
     }
 }
