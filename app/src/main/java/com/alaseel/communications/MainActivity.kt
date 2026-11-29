@@ -59,6 +59,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import org.json.JSONArray
 
 private val Black = Color(0xFFF3F0E7)
 private val Gold = Color(0xFFD8BD7A)
@@ -96,6 +97,7 @@ private fun AlAseelApp() {
     var tickerLayout by remember { mutableStateOf(prefs.getString("ticker_layout", "العلم ثم السعرين") ?: "العلم ثم السعرين") }
     var backgroundOpacity by remember { mutableFloatStateOf(prefs.getFloat("background_opacity", 22f)) }
     var cardBorderWidth by remember { mutableFloatStateOf(prefs.getFloat("card_border_width", 1.5f)) }
+    var currencyCardHeight by remember { mutableFloatStateOf(prefs.getFloat("currency_card_height", 60f).coerceIn(30f, 90f)) }
 
     MaterialTheme(colorScheme = lightColorScheme(primary = Gold, background = Black, surface = CardWhite, onPrimary = DeepGreen, onBackground = DeepGreen, onSurface = DeepGreen)) {
         CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) {
@@ -127,7 +129,7 @@ private fun AlAseelApp() {
                     CurrencyTicker(tickerDuration.toInt(), tickerHeight, tickerFontSize, tickerDirection, tickerCurrencies, tickerLayout, onOpenExchange = { page = "exchange" })
                     Column(Modifier.fillMaxSize().padding(16.dp)) {
                     when (page) {
-                        "exchange" -> ExchangePage(cardBorderWidth)
+                        "exchange" -> ExchangePage(cardBorderWidth, currencyCardHeight)
                         "home" -> HomePage(onProducts = { page = "products" }, onRepair = { page = "repair" }, onAdmin = { page = "admin" })
                         "products" -> ProductsPage(products, exchange.toDoubleOrNull() ?: 0.0, currency, onCurrency = { currency = it })
                         "repair" -> RepairPage(repairs, onAdd = { c, p, d, i -> repairs = repairs + Repair(UUID.randomUUID().toString(), c, p, d, i, "تم استلام الجهاز") })
@@ -136,6 +138,8 @@ private fun AlAseelApp() {
                             backgroundOpacity = backgroundOpacity,
                             cardBorderWidth = cardBorderWidth,
                             onCardBorderWidth = { cardBorderWidth = it; prefs.edit().putFloat("card_border_width", it).apply() },
+                            currencyCardHeight = currencyCardHeight,
+                            onCurrencyCardHeight = { currencyCardHeight = it.coerceIn(30f, 90f); prefs.edit().putFloat("currency_card_height", currencyCardHeight).apply() },
                             onBackgroundOpacity = { backgroundOpacity = it; prefs.edit().putFloat("background_opacity", it).apply() },
                             tickerDuration = tickerDuration,
                             onTickerDuration = { tickerDuration = it; prefs.edit().putFloat("ticker_duration", it).apply() },
@@ -279,7 +283,7 @@ private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float
 
 
 @Composable
-private fun ExchangePage(cardBorderWidth: Float) {
+private fun ExchangePage(cardBorderWidth: Float, currencyCardHeight: Float) {
     var section by rememberSaveable { mutableStateOf("العملات") }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("البورصة", color = Gold, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
@@ -310,7 +314,7 @@ private fun ExchangePage(cardBorderWidth: Float) {
                 modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds()
             ) {
                 when (section) {
-                    "العملات" -> CurrencyMarketList(cardBorderWidth)
+                    "العملات" -> CurrencyMarketList(cardBorderWidth, currencyCardHeight)
                     "الذهب" -> GoldMarketList()
                     else -> EnergyPage()
                 }
@@ -535,7 +539,7 @@ private data class CurrencyMarketRow(
 )
 
 @Composable
-private fun CurrencyMarketList(cardBorderWidth: Float) {
+private fun CurrencyMarketList(cardBorderWidth: Float, currencyCardHeight: Float) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { context.getSharedPreferences("alaseel_local", android.content.Context.MODE_PRIVATE) }
     val listState = rememberLazyListState()
@@ -598,8 +602,9 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
             ) {
                 items(rows, key = { it.code }) { row ->
                     val isDragging = draggingCurrency == row.code
+                    val compactScale = (currencyCardHeight / 60f).coerceIn(0.7f, 1.2f)
                     Card(
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().height(currencyCardHeight.dp)
                             .border(cardBorderWidth.dp, Color(0xFF0B3B36), RoundedCornerShape(12.dp))
                             .graphicsLayer {
                                 translationY = if (isDragging) dragOffsetPx else 0f
@@ -646,7 +651,7 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
                         elevation = CardDefaults.cardElevation(defaultElevation = if (isDragging) 8.dp else 1.dp)
                     ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 13.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = ((currencyCardHeight - 22f).coerceAtLeast(2f) / 2f).dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
@@ -656,12 +661,12 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 if (row.flag.isNotBlank()) {
-                                    AsyncImage(model = "https://flagcdn.com/w80/${row.flag.lowercase(java.util.Locale.ROOT)}.png", contentDescription = row.country, contentScale = ContentScale.Crop, modifier = Modifier.size(width = 36.dp, height = 24.dp))
+                                    AsyncImage(model = "https://flagcdn.com/w80/${row.flag.lowercase(java.util.Locale.ROOT)}.png", contentDescription = row.country, contentScale = ContentScale.Crop, modifier = Modifier.size(width = (36f * compactScale).dp, height = (24f * compactScale).dp))
                                 } else {
                                     Text("💱", fontSize = 20.sp)
                                 }
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(row.country, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                    Text(row.country, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = (14f * compactScale).sp, maxLines = 1)
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                         Text(row.code, color = Color(0xFF68736C), fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
                                         val changeValue = row.change.replace("%", "").replace("+", "").toDoubleOrNull()
@@ -829,7 +834,7 @@ private fun RepairPage(repairs: List<Repair>, onAdd: (String, String, String, St
 }
 
 @Composable
-private fun AdminPage(isAdmin: Boolean, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, onLogin: (String, String) -> Unit, products: List<Product>, repairs: List<Repair>, exchange: String, onExchange: (String) -> Unit, onAddProduct: (String, Double, Double) -> Unit, onStatus: (String, String) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit) {
+private fun AdminPage(isAdmin: Boolean, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, currencyCardHeight: Float, onCurrencyCardHeight: (Float) -> Unit, onLogin: (String, String) -> Unit, products: List<Product>, repairs: List<Repair>, exchange: String, onExchange: (String) -> Unit, onAddProduct: (String, Double, Double) -> Unit, onStatus: (String, String) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit) {
     if (!isAdmin) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         var user by rememberSaveable { mutableStateOf("اسلام") }
@@ -850,6 +855,8 @@ private fun AdminPage(isAdmin: Boolean, backgroundOpacity: Float, onBackgroundOp
     Text("إطار صفوف العملات فقط", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
     Text("سماكة إطار كل عملة بقسم العملات: %.1f dp".format(cardBorderWidth), color = Cream)
     Slider(value = cardBorderWidth, onValueChange = onCardBorderWidth, valueRange = 0.5f..4f)
+    Text("ارتفاع بطاقة العملة: " + currencyCardHeight.toInt() + " dp", color = Cream)
+    Slider(value = currencyCardHeight, onValueChange = onCurrencyCardHeight, valueRange = 30f..90f, steps = 59)
     Text("التحكم بالخلفية", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
     Text("شفافية الخلفية: ${backgroundOpacity.toInt()}%", color = Cream)
     Slider(value = backgroundOpacity, onValueChange = onBackgroundOpacity, valueRange = 0f..100f)
