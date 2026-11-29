@@ -123,7 +123,7 @@ private fun AlAseelApp() {
                     CurrencyTicker(tickerDuration.toInt(), tickerHeight, tickerFontSize, tickerDirection, tickerCurrencies, onOpenExchange = { page = "exchange" })
                     Column(Modifier.fillMaxSize().padding(16.dp)) {
                     when (page) {
-                        "exchange" -> ExchangePage()
+                        "exchange" -> ExchangePage(cardBorderWidth)
                         "home" -> HomePage(onProducts = { page = "products" }, onRepair = { page = "repair" }, onAdmin = { page = "admin" })
                         "products" -> ProductsPage(products, exchange.toDoubleOrNull() ?: 0.0, currency, onCurrency = { currency = it })
                         "repair" -> RepairPage(repairs, onAdd = { c, p, d, i -> repairs = repairs + Repair(UUID.randomUUID().toString(), c, p, d, i, "تم استلام الجهاز") })
@@ -294,7 +294,7 @@ private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float
 
 
 @Composable
-private fun ExchangePage() {
+private fun ExchangePage(cardBorderWidth: Float) {
     var section by rememberSaveable { mutableStateOf("العملات") }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("البورصة", color = Gold, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
@@ -324,7 +324,7 @@ private fun ExchangePage() {
             modifier = Modifier.weight(1f).fillMaxWidth()
         ) {
             when (section) {
-                "العملات" -> CurrencyMarketList()
+                "العملات" -> CurrencyMarketList(cardBorderWidth)
                 "الذهب" -> GoldMarketList()
                 else -> EnergyPage()
             }
@@ -333,7 +333,7 @@ private fun ExchangePage() {
 }
 
 @Composable
-private fun CurrencyMarketList() {
+private fun CurrencyMarketList(cardBorderWidth: Float) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { context.getSharedPreferences("alaseel_local", android.content.Context.MODE_PRIVATE) }
     val listState = rememberLazyListState()
