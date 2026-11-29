@@ -1,0 +1,88 @@
+package com.alaseel.communications
+
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+
+internal data class AdminSignInResult(val accessToken: String? = null, val error: String? = null)
+
+internal object RemoteAdmin {
+    private const val PROJECT_URL = "https://dthlgsygegtuisnnfhpa.supabase.co"
+    private const val PUBLISHABLE_KEY = "sb_publishable_MJfXGdXyx4cM_qOUX2sCcA__mR8VFiZ"
+
+    fun signIn(email: String, password: String): AdminSignInResult {
+        val response = request(
+            "$PROJECT_URL/auth/v1/token?grant_type=password",
+            "POST",
+            JSONObject().put("email", email).put("password", password).toString(),
+            null
+        )
+        val json = JSONObject(response)
+        val token = json.optString("access_token").takeIf { it.isNotBlank() }
+            ?: return AdminSignInResult(error = json.optString("msg").ifBlank { json.optString("error_description", "بيانات الدخول غير صحيحة") })
+        val user = json.optJSONObject("user")
+        val role = user?.optJSONObject("app_metadata")?.optString("role")
+        if (role != "admin") return AdminSignInResult(error = "هذا الحساب غير مخوّل كمدير. يجب تفعيل صلاحية المدير من Supabase.")
+        return AdminSignInResult(accessToken = token)
+    }
+
+    fun buildConfig(
+        tickerDuration: Float, tickerHeight: Float, tickerFontSize: Float,
+        tickerDirection: String, tickerLayout: String, backgroundOpacity: Float,
+        cardBorderWidth: Float, currencyCardHeight: Float
+    ): JSONObject = JSONObject()
+        .put("ticker", JSONObject()
+            .put("duration_seconds", tickerDuration.toInt())
+            .put("height_dp", tickerHeight.toInt())
+            .put("font_size_sp", tickerFontSize.toInt())
+            .put("direction", tickerDirection)
+            .put("layout", tickerLayout))
+        .put("appearance", JSONObject()
+            .put("background_opacity", backgroundOpacity.toInt())
+            .put("card_border_width_dp", cardBorderWidth.toDouble())
+            .put("currency_card_height_dp", currencyCardHeight.toInt()))
+
+    fun publish(accessToken: String, config: JSONObject): String {
+        return try {
+            val response = request(
+                "$PROJECT_URL/functions/v1/publish-app-config",
+                "POST",
+                JSONObject().put("config", config).toString(),
+                accessToken
+            )
+            val json = JSONObject(response)
+            if (json.optBoolean("ok")) {
+                "تم النشر بنجاح — رقم الإصدار ${json.optLong("version")}"
+            } else {
+                json.optString("error").ifBlank { "فشل نشر الإعدادات" }
+            }
+        } catch (e: Exception) {
+            "تعذر النشر: ${e.message ?: "تحقق من الاتصال"}"
+        }
+    }
+
+    private fun request(url: String, method: String, body: String, bearer: String?): String {
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            requestMethod = method
+            connectTimeout = 12_000
+            readTimeout = 12_000
+            doOutput = true
+            setRequestProperty("apikey", PUBLISHABLE_KEY)
+            setRequestProperty("Authorization", "Bearer ${bearer ?: PUBLISHABLE_KEY}")
+            setRequestProperty("Content-Type", "application/json")
+            setRequestProperty("Accept", "application/json")
+        }
+        return try {
+            connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            val stream = if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream
+            val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: "{}"
+            if (connection.responseCode !in 200..299) {
+                val message = try { JSONObject(text).optString("msg").ifBlank { JSONObject(text).optString("message").ifBlank { JSONObject(text).optString("error") } } } catch (_: Exception) { "" }
+                throw IllegalStateException(message.ifBlank { "HTTP ${connection.responseCode}" })
+            }
+            text
+        } finally {
+            connection.disconnect()
+        }
+    }
+}
