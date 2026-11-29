@@ -177,7 +177,7 @@ private fun extractEpub(file: File, cache: File): EpubBook {
     for (i in 0 until spine.length) {
         val id = spine.item(i).attributes.getNamedItem("idref")?.nodeValue ?: continue
         val href = manifest[id] ?: continue
-        val chapterFile = File(baseDir, java.net.URLDecoder.decode(href, "UTF-8")).canonicalFile
+        val chapterFile = File(baseDir, java.net.URLDecoder.decode(href.substringBefore("#").substringBefore("?"), "UTF-8")).canonicalFile
         if (!chapterFile.path.startsWith(destination.canonicalPath + File.separator) || !chapterFile.isFile) continue
         val html = chapterFile.readText(Charsets.UTF_8)
         val title = Regex("<title[^>]*>(.*?)</title>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
