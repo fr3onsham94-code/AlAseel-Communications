@@ -22,6 +22,14 @@ internal data class RemoteAppConfig(
     val appTitleFontSize: Float? = null,
     val appTitleBarHeight: Float? = null,
     val appTitle: String? = null,
+    val showTopHeader: Boolean? = null,
+    val showTicker: Boolean? = null,
+    val showHomeIntro: Boolean? = null,
+    val homeGreeting: String? = null,
+    val homeIntroTitle: String? = null,
+    val homeIntroDescription: String? = null,
+    val homeIntroTitleSize: Float? = null,
+    val homeIntroDescriptionSize: Float? = null,
     val backgroundImageUrl: String? = null
 ) {
     companion object {
@@ -134,6 +142,14 @@ internal data class RemoteAppConfig(
                 appTitleFontSize = number(appearance, "app_title_font_size_sp", 14f, 32f),
                 appTitleBarHeight = number(appearance, "app_title_bar_height_dp", 56f, 100f),
                 appTitle = appearance.optString("app_title").trim().takeIf { it.isNotBlank() }?.take(50),
+                showTopHeader = appearance.optBoolean("show_top_header").takeIf { appearance.has("show_top_header") },
+                showTicker = ticker.optBoolean("visible").takeIf { ticker.has("visible") },
+                showHomeIntro = appearance.optBoolean("show_home_intro").takeIf { appearance.has("show_home_intro") },
+                homeGreeting = appearance.optString("home_greeting").takeIf { appearance.has("home_greeting") }?.take(80),
+                homeIntroTitle = appearance.optString("home_intro_title").takeIf { appearance.has("home_intro_title") }?.take(80),
+                homeIntroDescription = appearance.optString("home_intro_description").takeIf { appearance.has("home_intro_description") }?.take(180),
+                homeIntroTitleSize = number(appearance, "home_intro_title_size_sp", 18f, 40f),
+                homeIntroDescriptionSize = number(appearance, "home_intro_description_size_sp", 12f, 24f),
                 backgroundImageUrl = backgroundUrl
             )
         }
@@ -142,6 +158,6 @@ internal data class RemoteAppConfig(
             tickerDuration != null || tickerHeight != null || tickerFontSize != null ||
                 tickerDirection != null || tickerLayout != null ||
                 backgroundOpacity != null || cardBorderWidth != null ||
-                currencyCardHeight != null || appTitleFontSize != null || appTitleBarHeight != null || appTitle != null || backgroundImageUrl != null
+                currencyCardHeight != null || appTitleFontSize != null || appTitleBarHeight != null || appTitle != null || showTopHeader != null || showTicker != null || showHomeIntro != null || homeGreeting != null || homeIntroTitle != null || homeIntroDescription != null || homeIntroTitleSize != null || homeIntroDescriptionSize != null || backgroundImageUrl != null
     }
 }
