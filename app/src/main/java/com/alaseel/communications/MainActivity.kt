@@ -551,8 +551,27 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
                     val rawChange = changePattern.find(changeCell)?.groupValues?.get(1).orEmpty()
                     val changeNumber = rawChange.replace("▲", "").replace("▼", "").replace("+", "").replace(" ", "").toDoubleOrNull()
                     val change = changeNumber?.let { (if (it > 0) "+" else "") + "%.2f%%".format(java.util.Locale.US, it) } ?: "0.00%"
-                    val info = names[code] ?: ("un" to "دولة غير محددة")
-                    fresh.add(CurrencyMarketRow(code, info.first, info.second, change,
+                    // اقرأ العلم واسم الدولة من عناصر الصف نفسها في موقع SP-Today.
+                    val imageTag = Regex("(?is)<img\\b[^>]*>").find(htmlRow)?.value.orEmpty()
+                    fun imageAttribute(attribute: String): String? =
+                        Regex("""(?is)\\b$attribute\\s*=\\s*["']([^"']+)["']""")
+                            .find(imageTag)?.groupValues?.get(1)
+                    val sourceImage = imageAttribute("src") ?: imageAttribute("data-src")
+                    val sourceFlag = sourceImage?.let { image ->
+                        when {
+                            image.startsWith("https://") || image.startsWith("http://") -> image
+                            image.startsWith("//") -> "https:$image"
+                            image.startsWith("/") -> "https://sp-today.com$image"
+                            else -> "https://sp-today.com/$image"
+                        }
+                    }
+                    val arabicCountry = sequenceOf(imageAttribute("alt"), imageAttribute("title"))
+                        .filterNotNull()
+                        .firstOrNull { value -> value.any { it in '\\u0600'..'\\u06FF' } }
+                    val fallbackInfo = names[code] ?: ("un" to "دولة غير محددة")
+                    val flagValue = sourceFlag ?: fallbackInfo.first
+                    val countryValue = arabicCountry ?: fallbackInfo.second
+                    fresh.add(CurrencyMarketRow(code, flagValue, countryValue, change,
                         "%.2f".format(java.util.Locale.US, buy), "%.2f".format(java.util.Locale.US, sell), "", ""))
                 }
                 if (fresh.isEmpty()) throw IllegalStateException("لم نتمكن من قراءة جدول العملات من المصدر")
@@ -661,7 +680,7 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                AsyncImage(model = "https://flagcdn.com/w80/${row.flag.lowercase(java.util.Locale.ROOT)}.png", contentDescription = row.country, contentScale = ContentScale.Crop, modifier = Modifier.size(width = 36.dp, height = 24.dp))
+                                AsyncImage(model = if (row.flag.startsWith("http")) row.flag else "https://flagcdn.com/w80/${row.flag.lowercase(java.util.Locale.ROOT)}.png", contentDescription = row.country, contentScale = ContentScale.Crop, modifier = Modifier.size(width = 36.dp, height = 24.dp))
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(row.country, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
