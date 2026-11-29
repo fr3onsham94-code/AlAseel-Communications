@@ -674,18 +674,18 @@ private fun CurrencyMarketList(cardBorderWidth: Float, currencyCardHeight: Float
                                             row.change,
                                             color = when { changeValue == null -> Color(0xFF68736C); changeValue >= 0 -> Color(0xFF23834E); else -> Color(0xFFB33B35) },
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 12.sp
+                                            fontSize = (12f * compactScale).sp
                                         )
-                                        if (changeValue != null) Text(if (changeValue >= 0) "▲" else "▼", color = if (changeValue >= 0) Color(0xFF23834E) else Color(0xFFB33B35), fontSize = 10.sp)
+                                        if (changeValue != null) Text(if (changeValue >= 0) "▲" else "▼", color = if (changeValue >= 0) Color(0xFF23834E) else Color(0xFFB33B35), fontSize = (10f * compactScale).sp)
                                     }
                                 }
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.width(70.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text(row.buy, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    Text(row.buy, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = (13f * compactScale).sp, maxLines = 1)
                                 }
                                 Column(Modifier.width(70.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text(row.sell, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    Text(row.sell, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = (13f * compactScale).sp, maxLines = 1)
                                 }
                             }
                         }
@@ -696,22 +696,177 @@ private fun CurrencyMarketList(cardBorderWidth: Float, currencyCardHeight: Float
     }
 }
 
+private data class GoldPriceRow(
+    val karat: String,
+    val buySyp: String,
+    val sellSyp: String,
+    val buyUsd: String,
+    val sellUsd: String
+)
+
+private suspend fun fetchPmaGoldPrices(): List<GoldPriceRow> = withContext(Dispatchers.IO) {
+    val connection = (URL("https://pma.sy/prices/bulletin.json").openConnection() as java.net.HttpURLConnection).apply {
+        connectTimeout = 20000
+        readTimeout = 20000
+        instanceFollowRedirects = true
+        requestMethod = "GET"
+        setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
+        setRequestProperty("Accept", "application/json,text/plain,*/*")
+        setRequestProperty("Cache-Control", "no-cache")
+    }
+    try {
+        val status = connection.responseCode
+        if (status !in 200..299) throw IllegalStateException("PMA HTTP " + status)
+        val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val root = JSONObject(body)
+        val found = linkedMapOf<String, GoldPriceRow>()
+        val karats = listOf("24", "22", "21", "18", "14")
+        fun number(value: Any?): String? {
+            val raw = when (value) {
+                is Number -> value.toString()
+                is String -> value
+                is JSONObject -> {
+                    var result: String? = null
+                    for (key in listOf("value", "price", "amount", "syp", "usd")) {
+                        if (value.has(key)) {
+                            result = number(value.opt(key))
+                            if (result != null) break
+                        }
+                    }
+                    result
+                }
+                else -> null
+            } ?: return null
+            return Regex("""[0-9][0-9,]*(?:\.[0-9]+)?""").find(raw)?.value?.replace(",", "")
+        }
+        fun flatten(value: Any?, path: String, output: MutableMap<String, String>) {
+            when (value) {
+                is JSONObject -> {
+                    val keys = value.keys()
+                    while (keys.hasNext()) {
+                        val key = keys.next()
+                        flatten(value.opt(key), path + "/" + key.lowercase(java.util.Locale.ROOT), output)
+                    }
+                }
+                is JSONArray -> for (i in 0 until value.length()) flatten(value.opt(i), path + "/" + i, output)
+                else -> number(value)?.let { output[path] = it }
+            }
+        }
+        fun visit(value: Any?, path: String) {
+            when (value) {
+                is JSONObject -> {
+                    val descriptor = buildString {
+                        append(path).append(" ")
+                        for (key in listOf("karat", "purity", "name", "title", "label", "type", "عيار")) {
+                            if (value.has(key)) append(value.opt(key).toString()).append(" ")
+                        }
+                    }
+                    val karat = karats.firstOrNull { Regex("(^|[^0-9])" + it + "([^0-9]|$)").containsMatchIn(descriptor) }
+                    if (karat != null) {
+                        val flat = linkedMapOf<String, String>()
+                        flatten(value, "", flat)
+                        fun pick(side: String, currency: String): String? {
+                            val sideTokens = if (side == "buy") listOf("buy", "purchase", "bid", "شراء") else listOf("sell", "sale", "ask", "مبيع")
+                            val currencyTokens = if (currency == "syp") listOf("syp", "syr", "ليرة", "ل.س") else listOf("usd", "dollar", "دولار")
+                            val matches = flat.entries.filter { entry ->
+                                val key = entry.key
+                                sideTokens.any { key.contains(it) } &&
+                                    (currencyTokens.any { key.contains(it) } || (currency == "syp" && !listOf("usd", "dollar", "دولار").any { key.contains(it) }))
+                            }
+                            return matches.firstOrNull()?.value
+                        }
+                        val buySyp = pick("buy", "syp")
+                        val sellSyp = pick("sell", "syp")
+                        if (buySyp != null && sellSyp != null && !found.containsKey(karat)) {
+                            found[karat] = GoldPriceRow(karat, buySyp, sellSyp, pick("buy", "usd").orEmpty(), pick("sell", "usd").orEmpty())
+                        }
+                    }
+                    val keys = value.keys()
+                    while (keys.hasNext()) {
+                        val key = keys.next()
+                        visit(value.opt(key), path + "/" + key)
+                    }
+                }
+                is JSONArray -> for (i in 0 until value.length()) visit(value.opt(i), path + "/" + i)
+            }
+        }
+        visit(root, "")
+        if (found.isEmpty()) throw IllegalStateException("لم يتم التعرف على بنية نشرة الذهب من PMA")
+        found.values.sortedByDescending { it.karat.toInt() }
+    } finally {
+        connection.disconnect()
+    }
+}
+
 @Composable
 private fun GoldMarketList() {
+    var rows by remember { mutableStateOf(listOf<GoldPriceRow>()) }
+    var loading by remember { mutableStateOf(true) }
+    var failed by remember { mutableStateOf(false) }
+    var lastUpdated by remember { mutableStateOf("لم يتم التحديث بعد") }
+    LaunchedEffect(Unit) {
+        while (true) {
+            try {
+                rows = fetchPmaGoldPrices()
+                lastUpdated = java.text.SimpleDateFormat("yyyy/MM/dd  HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date())
+                failed = false
+            } catch (_: Exception) {
+                if (rows.isEmpty()) failed = true
+            } finally {
+                loading = false
+            }
+            delay(60_000)
+        }
+    }
     Column(
         Modifier.fillMaxSize()
             .background(Color(0xFFF4F1E8), RoundedCornerShape(18.dp))
-            .padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(10.dp)
     ) {
-        repeat(5) {
-            Card(
-                modifier = Modifier.fillMaxWidth().height(76.dp)
-                    .border(1.dp, Color(0xFFD8BD7A), RoundedCornerShape(15.dp)),
-                shape = RoundedCornerShape(15.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-            ) { Box(Modifier.fillMaxSize()) }
+        Text("أسعار الذهب — الهيئة العامة لإدارة المعادن الثمينة", color = Color(0xFF0B3B36), fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+        Text("المصدر: pma.sy  •  آخر جلب: " + lastUpdated, color = Color(0xFF68736C), fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
+        if (rows.isEmpty()) {
+            EmptyMessage(if (failed) "تعذر تحميل نشرة الذهب من المصدر حالياً" else if (loading) "جاري تحميل أسعار الذهب..." else "لا توجد بيانات متاحة")
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 10.dp)) {
+                items(rows, key = { it.karat }) { row ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFFD8BD7A), RoundedCornerShape(15.dp)),
+                        shape = RoundedCornerShape(15.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                                Text("ذهب عيار " + row.karat, color = Color(0xFF0B3B36), fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+                                Text("غرام", color = Color(0xFF68736C), fontSize = 12.sp)
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Column(Modifier.weight(1f).background(Color(0xFFF3F0E7), RoundedCornerShape(10.dp)).padding(9.dp)) {
+                                    Text("شراء (ل.س)", color = Color(0xFF68736C), fontSize = 11.sp)
+                                    Text(row.buySyp, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                                }
+                                Column(Modifier.weight(1f).background(Color(0xFFF3F0E7), RoundedCornerShape(10.dp)).padding(9.dp)) {
+                                    Text("مبيع (ل.س)", color = Color(0xFF68736C), fontSize = 11.sp)
+                                    Text(row.sellSyp, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                                }
+                            }
+                            if (row.buyUsd.isNotBlank() || row.sellUsd.isNotBlank()) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("شراء بالدولار", color = Color(0xFF68736C), fontSize = 10.sp)
+                                        Text(row.buyUsd.ifBlank { "—" }, color = Color(0xFF0B3B36), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                    }
+                                    Column(Modifier.weight(1f)) {
+                                        Text("مبيع بالدولار", color = Color(0xFF68736C), fontSize = 10.sp)
+                                        Text(row.sellUsd.ifBlank { "—" }, color = Color(0xFF0B3B36), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
