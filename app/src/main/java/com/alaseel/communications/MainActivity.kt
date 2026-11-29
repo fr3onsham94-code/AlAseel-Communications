@@ -254,7 +254,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                                 packageWebUrl = item.targetUrl
                                 page = "packageWeb"
                             }
-                        }, onProducts = { page = "products" }, onRepair = { page = "repair" }, onAdmin = { page = "admin" })
+                        })
                         "packages" -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 TextButton(onClick = { if (packageParentId.isBlank()) page = "home" else packageParentId = homePackages.firstOrNull { it.id == packageParentId }?.parentId.orEmpty() }) { Text("رجوع", color = Gold) }
@@ -1366,7 +1366,7 @@ private fun MarketInfoCard(title: String, description: String) {
 }
 
 @Composable
-private fun HomePage(showIntro: Boolean, greeting: String, introTitle: String, description: String, titleSize: Float, descriptionSize: Float, packages: List<HomePackage>, packageColumns: Int, onPackage: (HomePackage) -> Unit, onProducts: () -> Unit, onRepair: () -> Unit, onAdmin: () -> Unit) {
+private fun HomePage(showIntro: Boolean, greeting: String, introTitle: String, description: String, titleSize: Float, descriptionSize: Float, packages: List<HomePackage>, packageColumns: Int, onPackage: (HomePackage) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
     if (showIntro) {
         Spacer(Modifier.height(22.dp))
@@ -1379,9 +1379,6 @@ private fun HomePage(showIntro: Boolean, greeting: String, introTitle: String, d
     Text("الباقات والخدمات", color = DeepGreen, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
     HomePackagesGrid(packages, columns = packageColumns, onOpen = onPackage)
     Spacer(Modifier.height(20.dp))
-    GoldButton("تصفح المنتجات", onProducts)
-    GoldButton("طلب صيانة ومتابعة الجهاز", onRepair)
-    GoldButton("دخول الإدارة", onAdmin)
     Spacer(Modifier.height(28.dp))
     Text("نسخة تجريبية أولية — الأسعار والطلبات محفوظة محلياً أثناء تشغيل التطبيق", color = MutedText, fontSize = 11.sp)
     }
