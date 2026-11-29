@@ -93,6 +93,7 @@ private fun AlAseelApp() {
     var tickerFontSize by remember { mutableFloatStateOf(prefs.getFloat("ticker_font_size", 13f)) }
     var tickerDirection by remember { mutableStateOf(prefs.getString("ticker_direction", "من اليسار لليمين") ?: "من اليسار لليمين") }
     var tickerCurrencies by remember { mutableStateOf((prefs.getStringSet("ticker_currencies", setOf("USD", "EUR", "TRY")) ?: setOf("USD", "EUR", "TRY")).toSet()) }
+    var tickerLayout by remember { mutableStateOf(prefs.getString("ticker_layout", "العلم ثم السعرين") ?: "العلم ثم السعرين") }
     var backgroundOpacity by remember { mutableFloatStateOf(prefs.getFloat("background_opacity", 22f)) }
     var cardBorderWidth by remember { mutableFloatStateOf(prefs.getFloat("card_border_width", 1.5f)) }
 
@@ -123,7 +124,7 @@ private fun AlAseelApp() {
                 }
             ) { padding ->
                 Column(Modifier.fillMaxSize().padding(padding)) {
-                    CurrencyTicker(tickerDuration.toInt(), tickerHeight, tickerFontSize, tickerDirection, tickerCurrencies, onOpenExchange = { page = "exchange" })
+                    CurrencyTicker(tickerDuration.toInt(), tickerHeight, tickerFontSize, tickerDirection, tickerCurrencies, tickerLayout, onOpenExchange = { page = "exchange" })
                     Column(Modifier.fillMaxSize().padding(16.dp)) {
                     when (page) {
                         "exchange" -> ExchangePage(cardBorderWidth)
@@ -145,6 +146,8 @@ private fun AlAseelApp() {
                             tickerDirection = tickerDirection,
                             onTickerDirection = { tickerDirection = it; prefs.edit().putString("ticker_direction", it).apply() },
                             tickerCurrencies = tickerCurrencies,
+                            tickerLayout = tickerLayout,
+                            onTickerLayout = { tickerLayout = it; prefs.edit().putString("ticker_layout", it).apply() },
                             onToggleCurrency = { code -> if (code !in tickerCurrencies || tickerCurrencies.size > 1) { tickerCurrencies = if (code in tickerCurrencies) tickerCurrencies - code else tickerCurrencies + code; prefs.edit().putStringSet("ticker_currencies", tickerCurrencies).apply() } },
                             onAddCurrency = { code -> tickerCurrencies = tickerCurrencies + code.uppercase(); prefs.edit().putStringSet("ticker_currencies", tickerCurrencies).apply() },
                             onLogin = { user, pass ->
@@ -176,7 +179,7 @@ private fun AlAseelApp() {
 }
 
 @Composable
-private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float, direction: String, selectedCurrencies: Set<String>, onOpenExchange: () -> Unit) {
+private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float, direction: String, selectedCurrencies: Set<String>, layout: String, onOpenExchange: () -> Unit) {
     var rates by remember { mutableStateOf(listOf<Triple<String, String, String>>()) }
     var loadingError by remember { mutableStateOf(false) }
 
@@ -281,16 +284,20 @@ private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float
                                     if (index > 0) {
                                         Text("   🦅   ", color = Gold, fontSize = fontSizeSp.sp, fontWeight = FontWeight.ExtraBold)
                                     }
-                                    // ترتيب العملة في الشريط: العلم أولاً ثم سعر الشراء ثم سعر البيع.
-                                    Text(rate.first, fontSize = (fontSizeSp + 3f).sp, maxLines = 1)
-                                    Spacer(Modifier.width(7.dp))
-                                    Text("شراء", color = Color(0xFF9EDDB8), fontSize = (fontSizeSp - 2f).coerceAtLeast(9f).sp, fontWeight = FontWeight.Bold)
-                                    Spacer(Modifier.width(3.dp))
-                                    Text(rate.second, color = Color.White, fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                                    Spacer(Modifier.width(7.dp))
-                                    Text("بيع", color = Color(0xFFFFB4A9), fontSize = (fontSizeSp - 2f).coerceAtLeast(9f).sp, fontWeight = FontWeight.Bold)
-                                    Spacer(Modifier.width(3.dp))
-                                    Text(rate.third, color = Color.White, fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                    val flag = @Composable { Text(rate.first, fontSize = (fontSizeSp + 3f).sp, maxLines = 1) }
+                                    val buyPrice = @Composable { Text(rate.second, color = Color(0xFF9EDDB8), fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+                                    val sellPrice = @Composable { Text(rate.third, color = Color(0xFFFFB4A9), fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+                                    when (layout) {
+                                        "السعرين ثم العلم" -> {
+                                            buyPrice(); Spacer(Modifier.width(5.dp)); sellPrice(); Spacer(Modifier.width(7.dp)); flag()
+                                        }
+                                        "سعر ثم العلم ثم سعر" -> {
+                                            buyPrice(); Spacer(Modifier.width(7.dp)); flag(); Spacer(Modifier.width(7.dp)); sellPrice()
+                                        }
+                                        else -> {
+                                            flag(); Spacer(Modifier.width(7.dp)); buyPrice(); Spacer(Modifier.width(5.dp)); sellPrice()
+                                        }
+                                    }
                                 }
                                 // عقاب في نهاية كل دورة للشريط.
                                 Spacer(Modifier.width(12.dp))
@@ -760,7 +767,7 @@ private fun RepairPage(repairs: List<Repair>, onAdd: (String, String, String, St
 }
 
 @Composable
-private fun AdminPage(isAdmin: Boolean, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, onLogin: (String, String) -> Unit, products: List<Product>, repairs: List<Repair>, exchange: String, onExchange: (String) -> Unit, onAddProduct: (String, Double, Double) -> Unit, onStatus: (String, String) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit) {
+private fun AdminPage(isAdmin: Boolean, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, onLogin: (String, String) -> Unit, products: List<Product>, repairs: List<Repair>, exchange: String, onExchange: (String) -> Unit, onAddProduct: (String, Double, Double) -> Unit, onStatus: (String, String) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit) {
     if (!isAdmin) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         var user by rememberSaveable { mutableStateOf("اسلام") }
@@ -791,6 +798,25 @@ private fun AdminPage(isAdmin: Boolean, backgroundOpacity: Float, onBackgroundOp
     Slider(value = tickerHeight, onValueChange = onTickerHeight, valueRange = 36f..70f)
     Text("حجم الكتابة: ${tickerFontSize.toInt()}", color = DeepGreen)
     Slider(value = tickerFontSize, onValueChange = onTickerFontSize, valueRange = 10f..20f)
+    Text("طريقة عرض العملة في الشريط", color = DeepGreen, fontWeight = FontWeight.Bold)
+    Text("اختر مكان العلم بالنسبة لسعري العملة", color = MutedText, fontSize = 12.sp)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        listOf("العلم ثم السعرين", "السعرين ثم العلم", "سعر ثم العلم ثم سعر").forEach { style ->
+            FilterChip(
+                selected = tickerLayout == style,
+                onClick = { onTickerLayout(style) },
+                label = {
+                    Text(
+                        when (style) {
+                            "العلم ثم السعرين" -> "🇸🇾  15000.00  15100.00"
+                            "السعرين ثم العلم" -> "15000.00  15100.00  🇸🇾"
+                            else -> "15000.00  🇸🇾  15100.00"
+                        }
+                    )
+                }
+            )
+        }
+    }
     Text("اتجاه حركة الشريط", color = DeepGreen, fontWeight = FontWeight.Bold)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf("من اليسار لليمين", "من اليمين لليسار").forEach { dir ->
