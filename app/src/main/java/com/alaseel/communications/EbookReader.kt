@@ -1,0 +1,236 @@
+package com.alaseel.communications
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color as AndroidColor
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.pdf.PdfRenderer
+import android.os.ParcelFileDescriptor
+import android.view.View
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileOutputStream
+import java.net.URL
+import java.util.zip.ZipFile
+import javax.xml.parsers.DocumentBuilderFactory
+
+private data class EpubChapter(val title: String, val html: String, val baseUrl: String)
+private data class EpubBook(val title: String, val chapters: List<EpubChapter>)
+
+@Composable
+internal fun EbookReaderPage(url: String) {
+    val path = remember(url) { runCatching { java.net.URI(url).path.orEmpty().lowercase() }.getOrDefault("") }
+    val type = when {
+        path.endsWith(".pdf") -> "pdf"
+        path.endsWith(".epub") -> "epub"
+        else -> "web"
+    }
+    var localFile by remember(url) { mutableStateOf<File?>(null) }
+    var epub by remember(url) { mutableStateOf<EpubBook?>(null) }
+    var error by remember(url) { mutableStateOf("") }
+    var loading by remember(url) { mutableStateOf(true) }
+    var pageIndex by remember(url) { mutableIntStateOf(0) }
+
+    LaunchedEffect(url, type) {
+        if (type == "web") {
+            loading = false
+        } else {
+            loading = true
+            error = ""
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    val cache = File(androidx.compose.ui.platform.LocalContext.current.cacheDir, "ebooks")
+                    cache.mkdirs()
+                    val file = downloadEbook(url, cache)
+                    if (type == "pdf") file to null else file to extractEpub(file, cache)
+                }
+                localFile = result.first
+                epub = result.second
+            } catch (e: Exception) {
+                error = "تعذر فتح الكتاب: ${e.message ?: "تحقق من الرابط"}"
+            } finally {
+                loading = false
+            }
+        }
+    }
+
+    when {
+        type == "web" -> PackageWebPage(url)
+        loading -> Text("جارٍ تحميل الكتاب...", color = Color(0xFF0B3B36))
+        error.isNotBlank() -> Text(error, color = Color(0xFFB3261E))
+        type == "pdf" && localFile != null -> {
+            val file = localFile!!
+            Column(Modifier.fillMaxSize()) {
+                var totalPages by remember(file) { mutableIntStateOf(0) }
+                AndroidView(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    factory = { context -> PdfPageView(context, file).also { totalPages = it.pageCount } },
+                    update = { it.showPage(pageIndex) }
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = { pageIndex = (pageIndex - 1).coerceAtLeast(0) }, enabled = pageIndex > 0) { Text("السابقة") }
+                    Text("${pageIndex + 1} / ${totalPages.coerceAtLeast(1)}", color = Color(0xFF0B3B36))
+                    TextButton(onClick = { pageIndex = (pageIndex + 1).coerceAtMost(totalPages - 1) }, enabled = pageIndex < totalPages - 1) { Text("التالية") }
+                }
+            }
+        }
+        type == "epub" && epub != null -> {
+            val book = epub!!
+            Column(Modifier.fillMaxSize()) {
+                Text(book.title, color = Color(0xFF0B3B36), style = MaterialTheme.typography.titleMedium)
+                AndroidView(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    factory = { context ->
+                        WebView(context).apply {
+                            settings.javaScriptEnabled = false
+                            settings.domStorageEnabled = false
+                            settings.allowFileAccess = true
+                            settings.allowContentAccess = false
+                            webViewClient = WebViewClient()
+                            val chapter = book.chapters.getOrNull(pageIndex) ?: book.chapters.first()
+                            loadDataWithBaseURL(chapter.baseUrl, chapter.html, "text/html", "UTF-8", null)
+                        }
+                    },
+                    update = { view ->
+                        val chapter = book.chapters.getOrNull(pageIndex)
+                        if (chapter != null && view.tag != pageIndex) {
+                            view.tag = pageIndex
+                            view.loadDataWithBaseURL(chapter.baseUrl, chapter.html, "text/html", "UTF-8", null)
+                        }
+                    }
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = { pageIndex = (pageIndex - 1).coerceAtLeast(0) }, enabled = pageIndex > 0) { Text("الفصل السابق") }
+                    Text("${pageIndex + 1} / ${book.chapters.size}", color = Color(0xFF0B3B36))
+                    TextButton(onClick = { pageIndex = (pageIndex + 1).coerceAtMost(book.chapters.lastIndex) }, enabled = pageIndex < book.chapters.lastIndex) { Text("الفصل التالي") }
+                }
+            }
+        }
+    }
+}
+
+private fun downloadEbook(url: String, cache: File): File {
+    require(url.startsWith("https://")) { "يجب أن يكون رابط الكتاب آمناً HTTPS" }
+    val name = Integer.toHexString(url.hashCode()) + if (url.substringBefore('?').lowercase().endsWith(".pdf")) ".pdf" else ".epub"
+    val destination = File(cache, name)
+    if (destination.exists() && destination.length() > 0) return destination
+    val connection = URL(url).openConnection().apply {
+        connectTimeout = 20000
+        readTimeout = 45000
+        setRequestProperty("User-Agent", "AlAseelAndroid/1.0")
+    }
+    connection.getInputStream().use { input ->
+        FileOutputStream(destination).use { output -> input.copyTo(output) }
+    }
+    require(destination.length() > 0) { "الملف فارغ" }
+    return destination
+}
+
+private fun extractEpub(file: File, cache: File): EpubBook {
+    val destination = File(cache, "epub_${file.nameWithoutExtension}")
+    if (!File(destination, ".ready").exists()) {
+        destination.deleteRecursively()
+        destination.mkdirs()
+        ZipFile(file).use { zip ->
+            val entries = zip.entries()
+            while (entries.hasMoreElements()) {
+                val entry = entries.nextElement()
+                val out = File(destination, entry.name).canonicalFile
+                require(out.path.startsWith(destination.canonicalPath + File.separator) || out == destination.canonicalFile) { "ملف EPUB غير صالح" }
+                if (entry.isDirectory) out.mkdirs() else {
+                    out.parentFile?.mkdirs()
+                    zip.getInputStream(entry).use { input -> FileOutputStream(out).use { output -> input.copyTo(output) } }
+                }
+            }
+        }
+        File(destination, ".ready").writeText("ok")
+    }
+    val factory = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
+    val container = factory.newDocumentBuilder().parse(File(destination, "META-INF/container.xml"))
+    val opfPath = container.getElementsByTagNameNS("*", "rootfile").item(0).attributes.getNamedItem("full-path").nodeValue
+    val opfFile = File(destination, opfPath)
+    val opf = factory.newDocumentBuilder().parse(opfFile)
+    val manifest = mutableMapOf<String, String>()
+    val items = opf.getElementsByTagNameNS("*", "item")
+    for (i in 0 until items.length) {
+        val item = items.item(i)
+        val id = item.attributes.getNamedItem("id")?.nodeValue ?: continue
+        val href = item.attributes.getNamedItem("href")?.nodeValue ?: continue
+        manifest[id] = href
+    }
+    val spine = opf.getElementsByTagNameNS("*", "itemref")
+    val baseDir = opfFile.parentFile ?: destination
+    val chapters = mutableListOf<EpubChapter>()
+    for (i in 0 until spine.length) {
+        val id = spine.item(i).attributes.getNamedItem("idref")?.nodeValue ?: continue
+        val href = manifest[id] ?: continue
+        val chapterFile = File(baseDir, java.net.URLDecoder.decode(href, "UTF-8")).canonicalFile
+        if (!chapterFile.path.startsWith(destination.canonicalPath + File.separator) || !chapterFile.isFile) continue
+        val html = chapterFile.readText(Charsets.UTF_8)
+        val title = Regex("<title[^>]*>(.*?)</title>", RegexOption.IGNORE_CASE or RegexOption.DOT_MATCHES_ALL)
+            .find(html)?.groupValues?.getOrNull(1)?.replace(Regex("<[^>]+>"), "")?.trim()
+            ?.takeIf { it.isNotBlank() } ?: "الفصل ${i + 1}"
+        chapters += EpubChapter(title, html, "file://${chapterFile.parentFile?.absolutePath}/")
+    }
+    require(chapters.isNotEmpty()) { "لم يتم العثور على فصول قابلة للقراءة" }
+    val title = opf.getElementsByTagNameNS("*", "title").item(0)?.textContent?.trim().orEmpty().ifBlank { file.nameWithoutExtension }
+    return EpubBook(title, chapters)
+}
+
+private class PdfPageView(context: Context, file: File) : View(context) {
+    private val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+    private val renderer = PdfRenderer(descriptor)
+    private var bitmap: Bitmap? = null
+    private var currentPage = -1
+    val pageCount: Int get() = renderer.pageCount
+
+    fun showPage(index: Int) {
+        if (index !in 0 until renderer.pageCount || index == currentPage || width <= 0 || height <= 0) return
+        val page = renderer.openPage(index)
+        val scale = minOf(width.toFloat() / page.width, height.toFloat() / page.height)
+        val w = (page.width * scale).toInt().coerceAtLeast(1)
+        val h = (page.height * scale).toInt().coerceAtLeast(1)
+        val next = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        next.eraseColor(AndroidColor.WHITE)
+        page.render(next, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+        page.close()
+        bitmap?.recycle()
+        bitmap = next
+        currentPage = index
+        invalidate()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        canvas.drawColor(AndroidColor.LTGRAY)
+        bitmap?.let {
+            val left = (width - it.width) / 2f
+            val top = (height - it.height) / 2f
+            canvas.drawBitmap(it, left, top, Paint(Paint.ANTI_ALIAS_FLAG))
+        }
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        currentPage = -1
+        showPage(0)
+    }
+
+    override fun onDetachedFromWindow() {
+        bitmap?.recycle()
+        renderer.close()
+        descriptor.close()
+        super.onDetachedFromWindow()
+    }
+}
