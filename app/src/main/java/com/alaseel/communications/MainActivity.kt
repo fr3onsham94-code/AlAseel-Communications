@@ -341,7 +341,9 @@ private data class CurrencyMarketRow(
     val country: String,
     val change: String,
     val buy: String,
-    val sell: String
+    val sell: String,
+    val buyOld: String,
+    val sellOld: String
 )
 
 @Composable
@@ -354,6 +356,7 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
     var rows by remember { mutableStateOf(listOf<CurrencyMarketRow>()) }
     val currentRows by rememberUpdatedState(rows)
     var failed by remember { mutableStateOf(false) }
+    var currencyAge by rememberSaveable { mutableStateOf(prefs.getString("currency_age", "كلاهما") ?: "كلاهما") }
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -403,6 +406,7 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
                 val rowPattern = Regex("(?is)<tr[^>]*>(.*?)</tr>")
                 val codePattern = Regex("(?i)\\b([A-Z]{3})\\b")
                 val pricePattern = Regex("(?<![\\w])([0-9][0-9,]*\\.[0-9]+)")
+                val oldPricePattern = Regex("([0-9][0-9,]*)\\s*قديمة")
                 val changePattern = Regex("([▲▼]\\s*[+-]?\\s*[0-9]+(?:\\.[0-9]+)?|[+-]\\s*[0-9]+(?:\\.[0-9]+)?)\\s*%")
                 for (match in rowPattern.findAll(body)) {
                     val htmlRow = match.groupValues[1]
@@ -411,7 +415,8 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
                         .replace('\u00A0', ' ').replace(Regex("\\s+"), " ").trim()
                     val code = codePattern.find(plain)?.groupValues?.get(1)?.uppercase() ?: continue
                     val prices = pricePattern.findAll(plain).mapNotNull { it.groupValues[1].replace(",", "").toDoubleOrNull() }.toList()
-                    if (prices.size < 2) continue
+                    val oldPrices = oldPricePattern.findAll(plain).mapNotNull { it.groupValues[1].replace(",", "").toLongOrNull() }.toList()
+                    if (prices.size < 2 || oldPrices.size < 2) continue
                     val changeMatch = changePattern.find(plain)
                     val rawChange = changeMatch?.groupValues?.get(1).orEmpty()
                     val changeNumber = rawChange.replace("▲", "").replace("▼", "").replace("+", "").replace(" ", "").toDoubleOrNull()
@@ -421,7 +426,9 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
                         CurrencyMarketRow(
                             code, info.first, info.second, change,
                             "%.2f".format(java.util.Locale.US, prices[0]),
-                            "%.2f".format(java.util.Locale.US, prices[1])
+                            "%.2f".format(java.util.Locale.US, prices[1]),
+                            "%,d".format(java.util.Locale.US, oldPrices[0]),
+                            "%,d".format(java.util.Locale.US, oldPrices[1])
                         )
                     )
                 }
@@ -447,6 +454,11 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
             fontWeight = FontWeight.Bold,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp)
         )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("كلاهما", "جديدة", "قديمة").forEach { option ->
+                FilterChip(selected = currencyAge == option, onClick = { currencyAge = option; prefs.edit().putString("currency_age", option).apply() }, label = { Text(option) }, modifier = Modifier.weight(1f))
+            }
+        }
         if (rows.isEmpty()) {
             EmptyMessage(if (failed) "تعذر تحميل الأسعار حالياً" else "جاري تحميل الأسعار...")
         } else {
@@ -532,8 +544,14 @@ private fun CurrencyMarketList(cardBorderWidth: Float) {
                                 }
                             }
                             Column(horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text("شراء  " + row.buy, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                Text("مبيع  " + row.sell, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                if (currencyAge != "قديمة") {
+                                    Text("شراء  " + row.buy, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    Text("مبيع  " + row.sell, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                }
+                                if (currencyAge != "جديدة") {
+                                    Text("شراء قديمة  " + row.buyOld, color = Color(0xFF68736C), fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                    Text("مبيع قديمة  " + row.sellOld, color = Color(0xFF68736C), fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                }
                             }
                         }
                     }
