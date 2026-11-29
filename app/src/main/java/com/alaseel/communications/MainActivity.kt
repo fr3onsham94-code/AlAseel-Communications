@@ -155,7 +155,7 @@ private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float
     var rates by remember { mutableStateOf(listOf<Triple<String, String, String>>()) }
     var loadingError by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(selectedCurrencies) {
         while (true) {
             try {
                 val response = withContext(Dispatchers.IO) {
@@ -410,7 +410,7 @@ private fun GoldMarketList() {
                         setRequestProperty("User-Agent", "Mozilla/5.0")
                     }.getInputStream().bufferedReader().use { it.readText() }
                     Html.fromHtml(html, Html.FROM_HTML_MODE_LEGACY).toString()
-                        .replace('\\u00a0', ' ').replace(Regex("\\s+"), " ")
+                        .replace(160.toChar(), ' ').replace(Regex("\\s+"), " ")
                 }
                 val found = mutableListOf<PreciousMetalRate>()
                 listOf(24, 22, 21, 18, 14).forEach { karat ->
@@ -507,7 +507,7 @@ private fun EnergyPage() {
                         setRequestProperty("User-Agent", "Mozilla/5.0")
                     }.getInputStream().bufferedReader().use { it.readText() }
                     Html.fromHtml(html, Html.FROM_HTML_MODE_LEGACY).toString()
-                        .replace('\\u00a0', ' ').replace(Regex("\\s+"), " ")
+                        .replace(160.toChar(), ' ').replace(Regex("\\s+"), " ")
                 }
                 fun readPrice(pattern: String): String = Regex(pattern, RegexOption.IGNORE_CASE).find(text)?.groupValues?.getOrNull(1).orEmpty()
                 val fresh = listOf(
