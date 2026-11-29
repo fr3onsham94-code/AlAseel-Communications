@@ -70,9 +70,18 @@ private val CardWhite = Color(0xFFFFFFFF)
 private val MutedText = Color(0xFF68736C)
 
 class MainActivity : ComponentActivity() {
+    private var recoveryUri by mutableStateOf<android.net.Uri?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { AlAseelApp() }
+        recoveryUri = intent?.data
+        setContent { AlAseelApp(recoveryUri) }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        recoveryUri = intent.data
     }
 }
 
@@ -81,7 +90,35 @@ private data class Repair(val id: String, val customer: String, val phone: Strin
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AlAseelApp() {
+private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
+    val recoveryToken = remember(recoveryUri) {
+        val fragment = recoveryUri?.fragment.orEmpty()
+        Regex("(?:^|&)access_token=([^&]+)").find(fragment)?.groupValues?.getOrNull(1)
+            ?.let { java.net.URLDecoder.decode(it, "UTF-8") }
+    }
+    var recoveryPassword by rememberSaveable(recoveryToken) { mutableStateOf("") }
+    var recoveryMessage by rememberSaveable(recoveryToken) { mutableStateOf("") }
+    var recoveryBusy by rememberSaveable(recoveryToken) { mutableStateOf(false) }
+    val recoveryScope = rememberCoroutineScope()
+    if (recoveryToken != null) {
+        MaterialTheme(colorScheme = lightColorScheme(primary = Gold, background = Black, surface = CardWhite, onPrimary = DeepGreen, onBackground = DeepGreen, onSurface = DeepGreen)) {
+            Column(Modifier.fillMaxSize().background(Black).padding(22.dp), verticalArrangement = Arrangement.Center) {
+                Text("تعيين كلمة مرور جديدة", color = DeepGreen, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                OutlinedTextField(recoveryPassword, { recoveryPassword = it }, label = { Text("كلمة المرور الجديدة") }, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), singleLine = true)
+                GoldButton(if (recoveryBusy) "جارٍ الحفظ..." else "حفظ كلمة المرور", {
+                    if (!recoveryBusy && recoveryPassword.length >= 8) {
+                        recoveryBusy = true
+                        recoveryScope.launch {
+                            recoveryMessage = withContext(Dispatchers.IO) { RemoteAdmin.updatePassword(recoveryToken, recoveryPassword) }
+                            recoveryBusy = false
+                        }
+                    } else if (recoveryPassword.length < 8) recoveryMessage = "كلمة المرور يجب أن تكون 8 أحرف على الأقل"
+                })
+                Text(recoveryMessage, color = MutedText, fontSize = 13.sp)
+            }
+        }
+        return
+    }
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { context.getSharedPreferences("alaseel_local", android.content.Context.MODE_PRIVATE) }
     var remoteConfig by remember { mutableStateOf(RemoteAppConfig()) }
