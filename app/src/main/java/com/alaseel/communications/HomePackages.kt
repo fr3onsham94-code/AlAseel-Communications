@@ -617,7 +617,16 @@ internal fun SmartRechargePage(
     onBack: () -> Unit
 ) {
     var quantityText by rememberSaveable(item.id) { mutableStateOf("") }
-    val quantity = runCatching { java.math.BigDecimal(quantityText.trim().replace(",", "")) }.getOrNull()?.takeIf { it >= java.math.BigDecimal.ZERO } ?: java.math.BigDecimal.ZERO
+    val normalizedQuantityText = quantityText.trim().let { raw ->
+        when {
+            raw.contains(".") && raw.contains(",") -> raw.replace(",", "")
+            raw.count { it == ',' } > 1 -> raw.replace(",", "")
+            raw.count { it == ',' } == 1 && raw.substringAfter(",").length == 3 -> raw.replace(",", "")
+            raw.contains(",") -> raw.replace(',', '.')
+            else -> raw
+        }
+    }
+    val quantity = runCatching { java.math.BigDecimal(normalizedQuantityText) }.getOrNull()?.takeIf { it >= java.math.BigDecimal.ZERO } ?: java.math.BigDecimal.ZERO
     val unitQuantity = java.math.BigDecimal.valueOf(item.rechargeUnitQuantity)
     val usdPerUnit = java.math.BigDecimal.valueOf(item.rechargeUsdPerUnit ?: 1.0)
     val usd = quantity.multiply(usdPerUnit).divide(unitQuantity, java.math.MathContext.DECIMAL128).stripTrailingZeros()
