@@ -32,6 +32,15 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 
+internal data class BookCatalogItem(val id: String, val title: String, val description: String = "", val imageUrl: String = "", val fileUrl: String = "", val enabled: Boolean = true) {
+    fun toJson() = JSONObject().put("id", id).put("title", title).put("description", description).put("image_url", imageUrl).put("file_url", fileUrl).put("enabled", enabled)
+    companion object {
+        fun fromJson(json: JSONObject) = BookCatalogItem(json.optString("id").ifBlank { UUID.randomUUID().toString() }, json.optString("title"), json.optString("description"), json.optString("image_url"), json.optString("file_url"), json.optBoolean("enabled", true))
+    }
+}
+internal fun booksToJson(books: List<BookCatalogItem>) = JSONArray().apply { books.forEach { put(it.toJson()) } }
+internal fun booksFromJson(array: JSONArray) = (0 until array.length()).mapNotNull { array.optJSONObject(it)?.let(BookCatalogItem::fromJson) }
+
 internal data class AppCatalogItem(val id: String, val title: String, val description: String = "", val imageUrl: String = "", val targetUrl: String = "", val enabled: Boolean = true, val cardType: String = "normal", val rechargeUnitLabel: String = "كونزة", val rechargeUnitQuantity: Double = 1000.0, val rechargeUsdPerUnit: Double? = null) {
     fun toJson() = JSONObject().put("id", id).put("title", title).put("description", description).put("image_url", imageUrl).put("target_url", targetUrl).put("enabled", enabled).put("card_type", cardType).put("recharge_unit_label", rechargeUnitLabel).put("recharge_unit_quantity", rechargeUnitQuantity).put("recharge_usd_per_unit", rechargeUsdPerUnit)
     companion object {
@@ -66,7 +75,8 @@ internal data class HomePackage(
     val cardClickable: Boolean = true,
     val rectangleOrderPosition: String = "bottom",
     val showOrderButton: Boolean = true,
-    val catalogAppId: String = ""
+    val catalogAppId: String = "",
+    val catalogBookId: String = ""
 ) {
     fun toJson() = JSONObject()
         .put("id", id).put("parent_id", parentId)
@@ -83,7 +93,7 @@ internal data class HomePackage(
         .put("rectangle_description_align", rectangleDescriptionAlign).put("rectangle_clickable", rectangleClickable)
         .put("card_clickable", cardClickable)
         .put("rectangle_order_position", rectangleOrderPosition)
-        .put("show_order_button", showOrderButton).put("catalog_app_id", catalogAppId)
+        .put("show_order_button", showOrderButton).put("catalog_app_id", catalogAppId).put("catalog_book_id", catalogBookId)
 
     companion object {
         fun fromJson(json: JSONObject) = HomePackage(
@@ -112,7 +122,8 @@ internal data class HomePackage(
             cardClickable = if (json.has("card_clickable")) json.optBoolean("card_clickable", true) else json.optBoolean("rectangle_clickable", true),
             rectangleOrderPosition = json.optString("rectangle_order_position", "bottom").takeIf { it in setOf("bottom", "right", "left") } ?: "bottom",
             showOrderButton = json.optBoolean("show_order_button", true),
-            catalogAppId = json.optString("catalog_app_id")
+            catalogAppId = json.optString("catalog_app_id"),
+            catalogBookId = json.optString("catalog_book_id")
         )
     }
 }
@@ -239,7 +250,8 @@ internal fun HomePackagesAdminSection(
     rectangleDescriptionFontSize: Float = 12f, onRectangleDescriptionFontSize: (Float) -> Unit = {},
     rectangleShowImage: Boolean = true, onRectangleShowImage: (Boolean) -> Unit = {}, rectangleTitleAlign: String = "وسط", onRectangleTitleAlign: (String) -> Unit = {}, rectangleDescriptionAlign: String = "وسط", onRectangleDescriptionAlign: (String) -> Unit = {}, rectangleClickable: Boolean = true, onRectangleClickable: (Boolean) -> Unit = {},
     adminAccessToken: String? = null,
-    applications: List<AppCatalogItem> = emptyList()
+    applications: List<AppCatalogItem> = emptyList(),
+    books: List<BookCatalogItem> = emptyList()
 ) {
     var selectedId by remember { mutableStateOf("") }
     var title by remember { mutableStateOf("") }
@@ -269,6 +281,7 @@ internal fun HomePackagesAdminSection(
     var editorExpanded by rememberSaveable { mutableStateOf(false) }
     var settingsPage by rememberSaveable { mutableStateOf("") }
     var showAppsPicker by remember { mutableStateOf(false) }
+    var showBooksPicker by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
     val uploadScope = rememberCoroutineScope()
@@ -509,6 +522,37 @@ internal fun HomePackagesAdminSection(
                             confirmButton = { TextButton(onClick = { showAppsPicker = false }) { Text("تم") } }
                         )
                     }
+                    OutlinedButton(onClick = { showBooksPicker = true }, modifier = Modifier.fillMaxWidth()) { Text("إضافة كتب من المكتبة") }
+                    if (showBooksPicker) {
+                        AlertDialog(
+                            onDismissRequest = { showBooksPicker = false },
+                            title = { Text("اختيار كتب") },
+                            text = {
+                                Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    if (books.none { it.enabled }) Text("ما في كتب مضافة بقسم إدارة الكتب بعد.")
+                                    books.filter { it.enabled }.forEach { book ->
+                                        val alreadyAdded = packages.any { it.parentId == currentParentId && it.catalogBookId == book.id }
+                                        Row(Modifier.fillMaxWidth().clickable {
+                                            if (!alreadyAdded) onPackages(packages + HomePackage(id = UUID.randomUUID().toString(), parentId = currentParentId, title = book.title, description = book.description, imageUrl = book.imageUrl, targetUrl = book.fileUrl, catalogBookId = book.id))
+                                        }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Checkbox(checked = alreadyAdded, onCheckedChange = { checked ->
+                                                if (checked && !alreadyAdded) onPackages(packages + HomePackage(id = UUID.randomUUID().toString(), parentId = currentParentId, title = book.title, description = book.description, imageUrl = book.imageUrl, targetUrl = book.fileUrl, catalogBookId = book.id))
+                                                else if (!checked && alreadyAdded) onPackages(packages.filterNot { it.parentId == currentParentId && it.catalogBookId == book.id })
+                                            })
+                                            if (book.imageUrl.isNotBlank()) AsyncImage(model = book.imageUrl, contentDescription = null, modifier = Modifier.size(42.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
+                                            Column(Modifier.weight(1f).padding(start = 8.dp)) {
+                                                Text(book.title, fontWeight = FontWeight.Bold)
+                                                Text(if (book.fileUrl.endsWith(".epub", true)) "كتاب EPUB" else "كتاب PDF", fontSize = 10.sp, color = Color(0xFF9A742B))
+                                                if (book.description.isNotBlank()) Text(book.description, fontSize = 11.sp, color = Color.Gray)
+                                            }
+                                            if (alreadyAdded) Text("مضاف ✓", color = Color(0xFF16834A), fontSize = 11.sp)
+                                        }
+                                    }
+                                }
+                            },
+                            confirmButton = { TextButton(onClick = { showBooksPicker = false }) { Text("تم") } }
+                        )
+                    }
                     OutlinedTextField(title, { title = it }, label = { Text("اسم الباقة") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     OutlinedTextField(description, { description = it }, label = { Text("وصف مختصر") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     OutlinedTextField(imageUrl, { imageUrl = it }, label = { Text("رابط صورة البوستر (HTTPS)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -706,6 +750,72 @@ internal fun HomePackagesAdminSection(
                             if (selectedId in branchIds) clearEditor()
                         }) { Text("حذف") }
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun BookCatalogAdminSection(books: List<BookCatalogItem>, onBooks: (List<BookCatalogItem>) -> Unit, adminAccessToken: String?) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var editId by rememberSaveable { mutableStateOf("") }
+    var bookTitle by rememberSaveable { mutableStateOf("") }
+    var bookDescription by rememberSaveable { mutableStateOf("") }
+    var bookImage by rememberSaveable { mutableStateOf("") }
+    var bookFileUrl by rememberSaveable { mutableStateOf("") }
+    var uploadBusy by remember { mutableStateOf(false) }
+    var uploadMessage by remember { mutableStateOf("") }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val token = adminAccessToken
+            if (token.isNullOrBlank()) uploadMessage = "سجّل الدخول كمدير أولاً"
+            else {
+                uploadBusy = true
+                uploadMessage = "جارٍ رفع الكتاب إلى التخزين السحابي..."
+                scope.launch {
+                    val result = withContext(kotlinx.coroutines.Dispatchers.IO) { RemoteAdmin.uploadBook(context, uri, token, "catalog") }
+                    if (!result.url.isNullOrBlank()) {
+                        bookFileUrl = result.url
+                        uploadMessage = "تم رفع الكتاب. أكمل بياناته ثم احفظه"
+                    } else uploadMessage = result.error ?: "تعذر رفع الكتاب"
+                    uploadBusy = false
+                }
+            }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Text("أضف الكتاب وارفع ملفه مرة واحدة، ثم اختره من داخل إدارة الباقات", color = MutedText, fontSize = 12.sp)
+        OutlinedTextField(bookTitle, { bookTitle = it }, label = { Text("اسم الكتاب") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        OutlinedTextField(bookDescription, { bookDescription = it }, label = { Text("وصف مختصر اختياري") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+        OutlinedTextField(bookImage, { bookImage = it }, label = { Text("رابط صورة غلاف الكتاب HTTPS") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        OutlinedButton(onClick = { picker.launch(arrayOf("application/pdf", "application/epub+zip")) }, enabled = !uploadBusy, modifier = Modifier.fillMaxWidth()) {
+            Text(if (uploadBusy) "جارٍ الرفع..." else if (bookFileUrl.isBlank()) "اختيار ملف PDF أو EPUB ورفعه" else "تغيير ملف الكتاب")
+        }
+        if (bookFileUrl.isNotBlank()) Text("تم تجهيز ملف الكتاب ✓", color = Color(0xFF16834A), fontSize = 12.sp)
+        if (uploadMessage.isNotBlank()) Text(uploadMessage, color = MutedText, fontSize = 11.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = {
+                if (bookTitle.isNotBlank() && bookFileUrl.startsWith("https://")) {
+                    val item = BookCatalogItem(editId.ifBlank { UUID.randomUUID().toString() }, bookTitle.trim(), bookDescription.trim(), bookImage.trim(), bookFileUrl.trim(), true)
+                    onBooks(if (editId.isBlank()) books + item else books.map { if (it.id == editId) item else it })
+                    editId = ""; bookTitle = ""; bookDescription = ""; bookImage = ""; bookFileUrl = ""; uploadMessage = ""
+                } else uploadMessage = "أدخل اسم الكتاب وارفع ملف PDF أو EPUB أولاً"
+            }, modifier = Modifier.weight(1f)) { Text(if (editId.isBlank()) "حفظ الكتاب" else "حفظ التعديل") }
+            OutlinedButton(onClick = { editId = ""; bookTitle = ""; bookDescription = ""; bookImage = ""; bookFileUrl = ""; uploadMessage = "" }) { Text("كتاب جديد") }
+        }
+        if (books.isEmpty()) Text("لم تتم إضافة كتب بعد.", color = MutedText)
+        books.forEach { book ->
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFF8F7F2))) {
+                Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (book.imageUrl.isNotBlank()) AsyncImage(model = book.imageUrl, contentDescription = book.title, modifier = Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)))
+                    Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
+                        Text(book.title, color = DeepGreen, fontWeight = FontWeight.Bold)
+                        Text(if (book.fileUrl.endsWith(".epub", true)) "EPUB" else "PDF", color = Gold, fontSize = 11.sp)
+                    }
+                    TextButton(onClick = { editId = book.id; bookTitle = book.title; bookDescription = book.description; bookImage = book.imageUrl; bookFileUrl = book.fileUrl }) { Text("تعديل") }
+                    TextButton(onClick = { onBooks(books.filterNot { it.id == book.id }) }) { Text("حذف") }
                 }
             }
         }
