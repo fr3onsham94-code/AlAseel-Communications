@@ -1484,171 +1484,181 @@ private fun RepairPage(repairs: List<Repair>, onAdd: (String, String, String, St
 private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontSize: (Float) -> Unit, appTitleBarHeight: Float, onAppTitleBarHeight: (Float) -> Unit, appTitle: String, onAppTitle: (String) -> Unit, showTopHeader: Boolean, onShowTopHeader: (Boolean) -> Unit, showTicker: Boolean, onShowTicker: (Boolean) -> Unit, showHomeIntro: Boolean, onShowHomeIntro: (Boolean) -> Unit, homeGreeting: String, onHomeGreeting: (String) -> Unit, homeIntroTitle: String, onHomeIntroTitle: (String) -> Unit, homeIntroDescription: String, onHomeIntroDescription: (String) -> Unit, homeIntroTitleSize: Float, onHomeIntroTitleSize: (Float) -> Unit, homeIntroDescriptionSize: Float, onHomeIntroDescriptionSize: (Float) -> Unit, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, currencyCardHeight: Float, onCurrencyCardHeight: (Float) -> Unit, onLogin: (String, String) -> Unit, onForgotPassword: (String) -> Unit, products: List<Product>, repairs: List<Repair>, exchange: String, onExchange: (String) -> Unit, onAddProduct: (String, Double, Double) -> Unit, onStatus: (String, String) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit, onPublish: () -> Unit, publishMessage: String, homePackages: List<HomePackage>, homePackageColumns: Int, onHomePackages: (List<HomePackage>) -> Unit, onHomePackageColumns: (Int) -> Unit, packageTitleFontSize: Float, onPackageTitleFontSize: (Float) -> Unit, packageDescriptionFontSize: Float, onPackageDescriptionFontSize: (Float) -> Unit, rectangleHeight: Float, onRectangleHeight: (Float) -> Unit, rectangleImageSize: Float, onRectangleImageSize: (Float) -> Unit, rectangleTitleFontSize: Float, onRectangleTitleFontSize: (Float) -> Unit, rectangleDescriptionFontSize: Float, onRectangleDescriptionFontSize: (Float) -> Unit, rectangleShowImage: Boolean, onRectangleShowImage: (Boolean) -> Unit, rectangleTitleAlign: String, onRectangleTitleAlign: (String) -> Unit, rectangleDescriptionAlign: String, onRectangleDescriptionAlign: (String) -> Unit, rectangleClickable: Boolean, onRectangleClickable: (Boolean) -> Unit, onAddAdmin: (String, String) -> Unit) {
     if (!isAdmin) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        var user by rememberSaveable { mutableStateOf("") }
-        var pass by rememberSaveable { mutableStateOf("") }
-        var adminMessage by rememberSaveable { mutableStateOf("") }
-        Text("دخول المدير", color = DeepGreen, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-        OutlinedTextField(user, { user = it.trim() }, label = { Text("البريد الإلكتروني للمدير") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-        OutlinedTextField(pass, { pass = it }, label = { Text("كلمة المرور") }, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), singleLine = true)
-        GoldButton("تسجيل الدخول الآمن", { if (user.isNotBlank() && pass.isNotBlank()) onLogin(user, pass) })
-        Text("نسيت كلمة المرور؟ إرسال رابط استعادة", color = Gold, modifier = Modifier.fillMaxWidth().clickable { if (user.isNotBlank()) onForgotPassword(user.trim()) else adminMessage = "اكتب البريد الإلكتروني أولاً" }.padding(8.dp))
-        Text(adminMessage.ifBlank { publishMessage }, color = MutedText, fontSize = 12.sp)
-        Text("الدخول محمي عبر Supabase Auth، ولا تُحفظ كلمة المرور داخل التطبيق.", color = MutedText, fontSize = 11.sp)
+            var user by rememberSaveable { mutableStateOf("") }
+            var pass by rememberSaveable { mutableStateOf("") }
+            var adminMessage by rememberSaveable { mutableStateOf("") }
+            Text("دخول المدير", color = DeepGreen, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+            OutlinedTextField(user, { user = it.trim() }, label = { Text("البريد الإلكتروني للمدير") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            OutlinedTextField(pass, { pass = it }, label = { Text("كلمة المرور") }, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), singleLine = true)
+            GoldButton("تسجيل الدخول الآمن", { if (user.isNotBlank() && pass.isNotBlank()) onLogin(user, pass) })
+            Text("نسيت كلمة المرور؟ إرسال رابط استعادة", color = Gold, modifier = Modifier.fillMaxWidth().clickable { if (user.isNotBlank()) onForgotPassword(user.trim()) else adminMessage = "اكتب البريد الإلكتروني أولاً" }.padding(8.dp))
+            Text(adminMessage.ifBlank { publishMessage }, color = MutedText, fontSize = 12.sp)
+            Text("الدخول محمي عبر Supabase Auth، ولا تُحفظ كلمة المرور داخل التطبيق.", color = MutedText, fontSize = 11.sp)
         }
         return
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+
+    var section by rememberSaveable { mutableStateOf("الرئيسية") }
     var name by rememberSaveable { mutableStateOf("") }
     var buy by rememberSaveable { mutableStateOf("") }
     var margin by rememberSaveable { mutableStateOf("20") }
-    Text("لوحة الإدارة", color = DeepGreen, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-    Text("نشر الإعدادات على جميع الأجهزة", color = DeepGreen, fontWeight = FontWeight.Bold)
     var newAdminEmail by rememberSaveable { mutableStateOf("") }
     var newAdminPassword by rememberSaveable { mutableStateOf("") }
-    AdminSection("إضافة مدير جديد", "إنشاء حساب مدير إضافي بشكل آمن") {
-        OutlinedTextField(newAdminEmail, { newAdminEmail = it.trim() }, label = { Text("البريد الإلكتروني") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-        OutlinedTextField(newAdminPassword, { newAdminPassword = it }, label = { Text("كلمة المرور (8 أحرف على الأقل)") }, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), singleLine = true)
-        GoldButton("إنشاء المدير", { if (newAdminEmail.contains("@") && newAdminPassword.length >= 8) { onAddAdmin(newAdminEmail, newAdminPassword); newAdminPassword = "" } })
-    }
-    GoldButton("نشر التحديثات الآن", onPublish)
-    Text(publishMessage, color = MutedText, fontSize = 12.sp)
-    AdminSection("بطاقات العملات", "حجم البطاقة وسماكة الإطار") {
-    Text("إطار صفوف العملات فقط", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-    Text("سماكة إطار كل عملة بقسم العملات: %.1f dp".format(cardBorderWidth), color = Cream)
-    Slider(value = cardBorderWidth, onValueChange = onCardBorderWidth, valueRange = 0.5f..4f)
-    Text("ارتفاع بطاقة العملة: " + currencyCardHeight.toInt() + " dp", color = Cream)
-    Slider(value = currencyCardHeight, onValueChange = onCurrencyCardHeight, valueRange = 30f..90f, steps = 59)
-    }
-    AdminSection("الهوية والمقدمة", "اسم المركز، الشريط العلوي ومحتوى الصفحة الرئيسية") {
-    Text("مظهر أعلى التطبيق", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("إظهار البطاقة الخضراء واسم المركز", modifier = Modifier.weight(1f), color = Cream)
-        Switch(checked = showTopHeader, onCheckedChange = onShowTopHeader)
-    }
-    Text("اسم المركز الظاهر أعلى التطبيق", color = DeepGreen, fontWeight = FontWeight.Bold)
-    OutlinedTextField(value = appTitle, onValueChange = onAppTitle, label = { Text("اسم المركز") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-    Text("مقدمة الصفحة الرئيسية", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("إظهار المقدمة ومعلومات المركز", modifier = Modifier.weight(1f), color = Cream)
-        Switch(checked = showHomeIntro, onCheckedChange = onShowHomeIntro)
-    }
-    OutlinedTextField(value = homeGreeting, onValueChange = onHomeGreeting, label = { Text("عبارة الترحيب") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-    OutlinedTextField(value = homeIntroTitle, onValueChange = onHomeIntroTitle, label = { Text("عنوان المقدمة") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-    Text("حجم عنوان المقدمة: ${homeIntroTitleSize.toInt()} sp", color = Cream)
-    Slider(value = homeIntroTitleSize, onValueChange = onHomeIntroTitleSize, valueRange = 18f..40f)
-    OutlinedTextField(value = homeIntroDescription, onValueChange = onHomeIntroDescription, label = { Text("معلومات المركز") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
-    Text("حجم معلومات المركز: ${homeIntroDescriptionSize.toInt()} sp", color = Cream)
-    Slider(value = homeIntroDescriptionSize, onValueChange = onHomeIntroDescriptionSize, valueRange = 12f..24f)
-    Text("الشريط المتحرك", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("إظهار شريط أسعار العملات", modifier = Modifier.weight(1f), color = Cream)
-        Switch(checked = showTicker, onCheckedChange = onShowTicker)
-    }
-    Text("ارتفاع الشريط: ${appTitleBarHeight.toInt()} dp", color = Cream)
-    Slider(value = appTitleBarHeight, onValueChange = onAppTitleBarHeight, valueRange = 56f..100f, steps = 43)
-    Text("حجم الخط: ${appTitleFontSize.toInt()} sp", color = Cream)
-    Slider(value = appTitleFontSize, onValueChange = onAppTitleFontSize, valueRange = 14f..32f, steps = 17)
 
-    }
-    AdminSection("إدارة الباقات", "إضافة وتعديل الباقات والروابط والبوسترات والباقات الداخلية") {
-        HomePackagesAdminSection(homePackages, homePackageColumns, onHomePackageColumns, onHomePackages, packageTitleFontSize, onPackageTitleFontSize, packageDescriptionFontSize, onPackageDescriptionFontSize, rectangleHeight, onRectangleHeight, rectangleImageSize, onRectangleImageSize, rectangleTitleFontSize, onRectangleTitleFontSize, rectangleDescriptionFontSize, onRectangleDescriptionFontSize, rectangleShowImage, onRectangleShowImage, rectangleTitleAlign, onRectangleTitleAlign, rectangleDescriptionAlign, onRectangleDescriptionAlign, rectangleClickable, onRectangleClickable)
-    }
-    AdminSection("الخلفية والمظهر", "التحكم بشفافية خلفية التطبيق") {
-        Text("التحكم بالخلفية", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-    Text("شفافية الخلفية: ${backgroundOpacity.toInt()}%", color = Cream)
-    Slider(value = backgroundOpacity, onValueChange = onBackgroundOpacity, valueRange = 0f..100f)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (section == "الرئيسية") {
+            Text("لوحة الإدارة", color = DeepGreen, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+            Text("اختر القسم الذي تريد إدارته. كل قسم يفتح بصفحة مستقلة لتسهيل العمل.", color = MutedText, fontSize = 12.sp)
+            AdminNavigationCard("إدارة الباقات", "إضافة وتعديل ونسخ وترتيب الباقات والبطاقات", "layers") { section = "إدارة الباقات" }
+            AdminNavigationCard("الهوية والمقدمة", "اسم المركز ومقدمة الصفحة الرئيسية", "badge") { section = "الهوية والمقدمة" }
+            AdminNavigationCard("الخلفية والمظهر", "الخلفية والإطارات وأحجام البطاقات", "palette") { section = "الخلفية والمظهر" }
+            AdminNavigationCard("شريط أسعار العملات", "السرعة والاتجاه والعملات وطريقة العرض", "trending_up") { section = "شريط أسعار العملات" }
+            AdminNavigationCard("الأسعار والمنتجات", "سعر الصرف وإضافة المنتجات", "inventory") { section = "الأسعار والمنتجات" }
+            AdminNavigationCard("طلبات الصيانة", "متابعة الطلبات وتحديث حالتها", "build") { section = "طلبات الصيانة" }
+            AdminNavigationCard("إدارة المديرين", "إضافة حساب مدير جديد", "admin") { section = "إدارة المديرين" }
+            AdminNavigationCard("النشر", "حفظ الإعدادات ونشرها على جميع الأجهزة", "cloud_upload") { section = "النشر" }
+            GoldButton("تسجيل الخروج", onLogout)
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { section = "الرئيسية" }) { Text("رجوع للإدارة", color = Gold) }
+                Text(section, color = DeepGreen, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            }
 
-    }
-    AdminSection("شريط أسعار العملات", "إظهار الشريط وطريقة عرضه وحركته والعملات المختارة") {
-        Text("التحكم بشريط العملات", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-    Text("سرعة الشريط: ${tickerDuration.toInt()} ثانية للدورة (الأقل أسرع)", color = Cream)
-    Slider(value = tickerDuration, onValueChange = onTickerDuration, valueRange = 8f..40f)
-    Text("ارتفاع الشريط: ${tickerHeight.toInt()} dp", color = Cream)
-    Slider(value = tickerHeight, onValueChange = onTickerHeight, valueRange = 36f..70f)
-    Text("حجم الكتابة: ${tickerFontSize.toInt()}", color = DeepGreen)
-    Slider(value = tickerFontSize, onValueChange = onTickerFontSize, valueRange = 10f..20f)
-    Text("طريقة عرض العملة في الشريط", color = DeepGreen, fontWeight = FontWeight.Bold)
-    Text("اختر مكان العلم بالنسبة لسعري العملة", color = MutedText, fontSize = 12.sp)
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        listOf("العلم ثم السعرين", "السعرين ثم العلم", "سعر ثم العلم ثم سعر").forEach { style ->
-            FilterChip(
-                selected = tickerLayout == style,
-                onClick = { onTickerLayout(style) },
-                label = {
-                    Text(
-                        when (style) {
-                            "العلم ثم السعرين" -> "🇸🇾  15000.00  15100.00"
-                            "السعرين ثم العلم" -> "15000.00  15100.00  🇸🇾"
-                            else -> "15000.00  🇸🇾  15100.00"
-                        }
-                    )
+            when (section) {
+                "إدارة الباقات" -> {
+                    Text("إدارة الباقات", color = MutedText, fontSize = 12.sp)
+                    HomePackagesAdminSection(homePackages, homePackageColumns, onHomePackageColumns, onHomePackages, packageTitleFontSize, onPackageTitleFontSize, packageDescriptionFontSize, onPackageDescriptionFontSize, rectangleHeight, onRectangleHeight, rectangleImageSize, onRectangleImageSize, rectangleTitleFontSize, onRectangleTitleFontSize, rectangleDescriptionFontSize, onRectangleDescriptionFontSize, rectangleShowImage, onRectangleShowImage, rectangleTitleAlign, onRectangleTitleAlign, rectangleDescriptionAlign, onRectangleDescriptionAlign, rectangleClickable, onRectangleClickable)
                 }
-            )
-        }
-    }
-    Text("اتجاه حركة الشريط", color = DeepGreen, fontWeight = FontWeight.Bold)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf("من اليسار لليمين", "من اليمين لليسار").forEach { dir ->
-            FilterChip(selected = tickerDirection == dir, onClick = { onTickerDirection(dir) }, label = { Text(dir) })
-        }
-    }
-    Text("العملات الظاهرة في الشريط", color = DeepGreen, fontWeight = FontWeight.Bold)
-    val availableCurrencies = listOf("USD" to "🇺🇸 الدولار", "EUR" to "🇪🇺 اليورو", "TRY" to "🇹🇷 التركي", "SAR" to "🇸🇦 السعودي", "AED" to "🇦🇪 الإماراتي", "GBP" to "🇬🇧 الإسترليني", "JOD" to "🇯🇴 الأردني", "KWD" to "🇰🇼 الكويتي", "EGP" to "🇪🇬 المصري", "QAR" to "🇶🇦 القطري", "CHF" to "🇨🇭 السويسري", "CAD" to "🇨🇦 الكندي", "AUD" to "🇦🇺 الأسترالي")
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        items(availableCurrencies) { item ->
-            FilterChip(selected = item.first in tickerCurrencies, onClick = { onToggleCurrency(item.first) }, label = { Text(item.second) })
-        }
-    }
-    var extraCurrency by rememberSaveable { mutableStateOf("") }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(extraCurrency, { extraCurrency = it.uppercase().take(3) }, label = { Text("رمز عملة إضافية مثل CAD") }, modifier = Modifier.weight(1f), singleLine = true)
-        Spacer(Modifier.width(8.dp))
-        Button(onClick = { if (extraCurrency.length == 3) { onAddCurrency(extraCurrency); extraCurrency = "" } }) { Text("إضافة") }
-    }
-
-    }
-        Divider(color = Color(0xFFD8D1C3))
-
-AdminSection("الأسعار والمنتجات", "سعر الصرف وإضافة المنتجات وإدارة أسعارها") {
-        OutlinedTextField(exchange, onExchange, label = { Text("سعر صرف الدولار بالليرة") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
-    Text("إضافة منتج", color = DeepGreen, fontWeight = FontWeight.Bold)
-    OutlinedTextField(name, { name = it }, label = { Text("اسم المنتج") }, modifier = Modifier.fillMaxWidth())
-    OutlinedTextField(buy, { buy = it }, label = { Text("سعر الشراء بالدولار") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
-    OutlinedTextField(margin, { margin = it }, label = { Text("نسبة الربح %") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
-    GoldButton("حفظ المنتج", {
-        val b = buy.toDoubleOrNull(); val m = margin.toDoubleOrNull()
-        if (name.isNotBlank() && b != null && m != null && b >= 0 && m >= 0) { onAddProduct(name, b, m); name = ""; buy = "" }
-    })
-    Text("المنتجات المسجلة: ${products.size}", color = Cream)
-
-    }
-    AdminSection("طلبات الصيانة", "متابعة حالة الأجهزة وتحديثها") {
-        Text("طلبات الصيانة", color = DeepGreen, fontWeight = FontWeight.Bold)
-    LazyColumn(Modifier.fillMaxWidth().heightIn(max = 260.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(repairs) { r ->
-            Card(colors = CardDefaults.cardColors(containerColor = CardWhite)) {
-                Column(Modifier.padding(10.dp)) {
-                    Text("${r.customer} — ${r.device}", color = Cream)
-                    Text("الحالة الحالية: ${r.status}", color = Gold)
-                    var expanded by remember { mutableStateOf(false) }
-                    Box {
-                        Text("تغيير الحالة ▼", color = Gold, modifier = Modifier.clickable { expanded = true }.padding(6.dp))
-                        DropdownMenu(expanded, { expanded = false }) {
-                            listOf("تم استلام الجهاز", "قيد الفحص", "قيد الإصلاح", "جاهز للاستلام", "تم التسليم").forEach { s ->
-                                DropdownMenuItem(text = { Text(s) }, onClick = { onStatus(r.id, s); expanded = false })
+                "الهوية والمقدمة" -> AdminSection("الهوية والمقدمة", "اسم المركز ومحتوى الصفحة الرئيسية", true) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("إظهار البطاقة الخضراء واسم المركز", modifier = Modifier.weight(1f), color = Cream)
+                        Switch(checked = showTopHeader, onCheckedChange = onShowTopHeader)
+                    }
+                    OutlinedTextField(appTitle, onAppTitle, label = { Text("اسم المركز") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("إظهار المقدمة ومعلومات المركز", modifier = Modifier.weight(1f), color = Cream)
+                        Switch(checked = showHomeIntro, onCheckedChange = onShowHomeIntro)
+                    }
+                    OutlinedTextField(homeGreeting, onHomeGreeting, label = { Text("عبارة الترحيب") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(homeIntroTitle, onHomeIntroTitle, label = { Text("عنوان المقدمة") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    Text("حجم عنوان المقدمة: \${homeIntroTitleSize.toInt()} sp", color = Cream)
+                    Slider(value = homeIntroTitleSize, onValueChange = onHomeIntroTitleSize, valueRange = 18f..40f)
+                    OutlinedTextField(homeIntroDescription, onHomeIntroDescription, label = { Text("معلومات المركز") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                    Text("حجم معلومات المركز: \${homeIntroDescriptionSize.toInt()} sp", color = Cream)
+                    Slider(value = homeIntroDescriptionSize, onValueChange = onHomeIntroDescriptionSize, valueRange = 12f..24f)
+                    Text("ارتفاع الشريط العلوي: \${appTitleBarHeight.toInt()} dp")
+                    Slider(value = appTitleBarHeight, onValueChange = onAppTitleBarHeight, valueRange = 56f..100f)
+                    Text("حجم اسم المركز: \${appTitleFontSize.toInt()} sp")
+                    Slider(value = appTitleFontSize, onValueChange = onAppTitleFontSize, valueRange = 14f..32f)
+                }
+                "الخلفية والمظهر" -> AdminSection("الخلفية والمظهر", "إعدادات المظهر", true) {
+                    Text("شفافية الخلفية: \${backgroundOpacity.toInt()}%", color = Cream)
+                    Slider(value = backgroundOpacity, onValueChange = onBackgroundOpacity, valueRange = 0f..100f)
+                    Divider(color = Color(0xFFD8D1C3))
+                    Text("إطار بطاقات العملات: \${cardBorderWidth} dp", color = Cream)
+                    Slider(value = cardBorderWidth, onValueChange = onCardBorderWidth, valueRange = 0.5f..4f)
+                    Text("ارتفاع بطاقة العملة: \${currencyCardHeight.toInt()} dp", color = Cream)
+                    Slider(value = currencyCardHeight, onValueChange = onCurrencyCardHeight, valueRange = 30f..90f, steps = 59)
+                }
+                "شريط أسعار العملات" -> AdminSection("شريط أسعار العملات", "إعدادات الشريط", true) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("إظهار شريط أسعار العملات", modifier = Modifier.weight(1f), color = Cream)
+                        Switch(checked = showTicker, onCheckedChange = onShowTicker)
+                    }
+                    Text("سرعة الشريط: \${tickerDuration.toInt()} ثانية للدورة", color = Cream)
+                    Slider(value = tickerDuration, onValueChange = onTickerDuration, valueRange = 8f..40f)
+                    Text("ارتفاع الشريط: \${tickerHeight.toInt()} dp", color = Cream)
+                    Slider(value = tickerHeight, onValueChange = onTickerHeight, valueRange = 36f..70f)
+                    Text("حجم الكتابة: \${tickerFontSize.toInt()} sp", color = Cream)
+                    Slider(value = tickerFontSize, onValueChange = onTickerFontSize, valueRange = 10f..20f)
+                    Text("طريقة عرض العملة")
+                    listOf("العلم ثم السعرين", "السعرين ثم العلم", "سعر ثم العلم ثم سعر").forEach { style ->
+                        FilterChip(selected = tickerLayout == style, onClick = { onTickerLayout(style) }, label = { Text(style) })
+                    }
+                    Text("اتجاه حركة الشريط")
+                    listOf("من اليسار لليمين", "من اليمين لليسار").forEach { dir ->
+                        FilterChip(selected = tickerDirection == dir, onClick = { onTickerDirection(dir) }, label = { Text(dir) })
+                    }
+                    Text("العملات الظاهرة في الشريط")
+                    val availableCurrencies = listOf("USD" to "🇺🇸 الدولار", "EUR" to "🇪🇺 اليورو", "TRY" to "🇹🇷 التركي", "SAR" to "🇸🇦 السعودي", "AED" to "🇦🇪 الإماراتي", "GBP" to "🇬🇧 الإسترليني", "JOD" to "🇯🇴 الأردني", "KWD" to "🇰🇼 الكويتي", "EGP" to "🇪🇬 المصري", "QAR" to "🇶🇦 القطري", "CHF" to "🇨🇭 السويسري", "CAD" to "🇨🇦 الكندي", "AUD" to "🇦🇺 الأسترالي")
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(availableCurrencies) { item ->
+                            FilterChip(selected = item.first in tickerCurrencies, onClick = { onToggleCurrency(item.first) }, label = { Text(item.second) })
+                        }
+                    }
+                    var extraCurrency by rememberSaveable { mutableStateOf("") }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(extraCurrency, { extraCurrency = it.uppercase().take(3) }, label = { Text("رمز عملة إضافية مثل CAD") }, modifier = Modifier.weight(1f), singleLine = true)
+                        Spacer(Modifier.width(8.dp))
+                        Button(onClick = { if (extraCurrency.length == 3) { onAddCurrency(extraCurrency); extraCurrency = "" } }) { Text("إضافة") }
+                    }
+                }
+                "الأسعار والمنتجات" -> AdminSection("الأسعار والمنتجات", "سعر الصرف وإضافة المنتجات", true) {
+                    OutlinedTextField(exchange, onExchange, label = { Text("سعر صرف الدولار بالليرة") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+                    Text("إضافة منتج", color = DeepGreen, fontWeight = FontWeight.Bold)
+                    OutlinedTextField(name, { name = it }, label = { Text("اسم المنتج") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(buy, { buy = it }, label = { Text("سعر الشراء بالدولار") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(margin, { margin = it }, label = { Text("نسبة الربح %") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+                    GoldButton("حفظ المنتج", {
+                        val b = buy.toDoubleOrNull(); val m = margin.toDoubleOrNull()
+                        if (name.isNotBlank() && b != null && m != null && b >= 0 && m >= 0) { onAddProduct(name, b, m); name = ""; buy = "" }
+                    })
+                    Text("المنتجات المسجلة: \${products.size}", color = Cream)
+                }
+                "طلبات الصيانة" -> AdminSection("طلبات الصيانة", "متابعة حالة الأجهزة", true) {
+                    if (repairs.isEmpty()) EmptyMessage("لا توجد طلبات صيانة حالياً")
+                    LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(repairs) { repair ->
+                            Card(colors = CardDefaults.cardColors(containerColor = CardWhite)) {
+                                Column(Modifier.padding(10.dp)) {
+                                    Text("\${repair.customer} — \${repair.device}", color = Cream)
+                                    Text("الحالة الحالية: \${repair.status}", color = Gold)
+                                    var expanded by remember { mutableStateOf(false) }
+                                    Box {
+                                        Text("تغيير الحالة ▼", color = Gold, modifier = Modifier.clickable { expanded = true }.padding(6.dp))
+                                        DropdownMenu(expanded, { expanded = false }) {
+                                            listOf("تم استلام الجهاز", "قيد الفحص", "قيد الإصلاح", "جاهز للاستلام", "تم التسليم").forEach { status ->
+                                                DropdownMenuItem(text = { Text(status) }, onClick = { onStatus(repair.id, status); expanded = false })
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
                 }
+                "إدارة المديرين" -> AdminSection("إضافة مدير جديد", "إنشاء حساب مدير إضافي بشكل آمن", true) {
+                    OutlinedTextField(newAdminEmail, { newAdminEmail = it.trim() }, label = { Text("البريد الإلكتروني") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(newAdminPassword, { newAdminPassword = it }, label = { Text("كلمة المرور (8 أحرف على الأقل)") }, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    GoldButton("إنشاء المدير", { if (newAdminEmail.contains("@") && newAdminPassword.length >= 8) { onAddAdmin(newAdminEmail, newAdminPassword); newAdminPassword = "" } })
+                }
+                "النشر" -> AdminSection("نشر الإعدادات", "تطبيق التعديلات على جميع الأجهزة", true) {
+                    Text("انشر بعد الانتهاء من التعديلات حتى تصل إلى الأجهزة الأخرى.", color = MutedText)
+                    GoldButton("نشر التحديثات الآن", onPublish)
+                    Text(publishMessage, color = MutedText, fontSize = 12.sp)
+                }
             }
         }
     }
-
-    }
-        GoldButton("تسجيل الخروج", onLogout)
-    }
 }
 
+@Composable
+private fun AdminNavigationCard(title: String, subtitle: String, iconName: String, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        shape = RoundedCornerShape(15.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFF8F7F2)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(title, color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(subtitle, color = MutedText, fontSize = 11.sp)
+            }
+            Text("‹", color = Gold, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
 
 @Composable
 private fun AdminSection(
