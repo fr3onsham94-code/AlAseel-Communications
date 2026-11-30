@@ -703,7 +703,6 @@ internal fun SmartRechargePage(
                 Text("${numberFormat.format(usd)} $", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 22.sp)
                 Text("السعر بالليرة السورية", color = Color(0xFF68736C), fontSize = 12.sp)
                 Text("${numberFormat.format(local)} ل.س", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 25.sp)
-                Text("سعر دولار الشحن: ${numberFormat.format(dollarRate)} ل.س", color = Color(0xFF68736C), fontSize = 11.sp)
                 if (item.showOrderButton) Button(
                     onClick = {
                         val phone = whatsappNumber.filter { it.isDigit() }
