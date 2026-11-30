@@ -1814,6 +1814,7 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, appTitleFontS
                     var unitLabel by rememberSaveable { mutableStateOf("كونزة") }
                     var unitQuantity by rememberSaveable { mutableStateOf("1000") }
                     var usdRate by rememberSaveable { mutableStateOf("") }
+                    var appToDelete by remember { mutableStateOf<AppCatalogItem?>(null) }
                     OutlinedTextField(appTitle, { appTitle = it }, label = { Text("اسم التطبيق") }, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(appDescription, { appDescription = it }, label = { Text("وصف اختياري") }, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(appImage, { appImage = it }, label = { Text("رابط صورة التطبيق HTTPS") }, modifier = Modifier.fillMaxWidth())
@@ -1850,10 +1851,34 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, appTitleFontS
                                     Text(if (app.cardType == "recharge") "بطاقة شحن ذكية" else "بطاقة عادية", color = Gold, fontSize = 11.sp)
                                 }
                                 TextButton(onClick = { editId = app.id; appTitle = app.title; appDescription = app.description; appImage = app.imageUrl; appTarget = app.targetUrl; appType = app.cardType; unitLabel = app.rechargeUnitLabel; unitQuantity = app.rechargeUnitQuantity.toString(); usdRate = app.rechargeUsdPerUnit?.toString().orEmpty() }) { Text("تعديل") }
-                                TextButton(onClick = { onApplications(applications.filterNot { it.id == app.id }) }) { Text("حذف") }
+                                TextButton(onClick = { appToDelete = app }) { Text("حذف", color = Color(0xFFB3261E)) }
                             }
                         }
                     }
+                    appToDelete?.let { app ->
+                        AlertDialog(
+                            onDismissRequest = { appToDelete = null },
+                            title = { Text("تأكيد حذف التطبيق") },
+                            text = { Text("سيتم حذف «${app.title}» من مكتبة التطبيقات، وحذف بطاقاته المرتبطة من جميع الأقسام مع محتوياتها الفرعية. هل تريد المتابعة؟") },
+                            confirmButton = {
+                                TextButton(onClick = {
+                                    val linkedIds = homePackages.filter { it.catalogAppId == app.id }.map { it.id }.toMutableSet()
+                                    var changed: Boolean
+                                    do {
+                                        changed = false
+                                        homePackages.filter { it.parentId in linkedIds }.forEach { child ->
+                                            if (linkedIds.add(child.id)) changed = true
+                                        }
+                                    } while (changed)
+                                    if (linkedIds.isNotEmpty()) onHomePackages(homePackages.filterNot { it.id in linkedIds })
+                                    onApplications(applications.filterNot { it.id == app.id })
+                                    appToDelete = null
+                                }) { Text("حذف نهائياً", color = Color(0xFFB3261E)) }
+                            },
+                            dismissButton = { TextButton(onClick = { appToDelete = null }) { Text("إلغاء") } }
+                        )
+                    }
+
                 }
                 "إدارة الكتب" -> AdminSection("إدارة الكتب", "إدارة مكتبة الكتب بشكل مستقل ثم اختيار الكتب داخل الأقسام", true) {
                     BookCatalogAdminSection(books, onBooks, adminAccessToken)
