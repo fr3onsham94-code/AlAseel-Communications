@@ -69,6 +69,7 @@ internal fun CustomerSupportOverlay(context:Context,settings:SupportUiSettings) 
     var name by remember{mutableStateOf(prefs.getString("customer_name","")?: "")}
     var customerNo by remember{mutableLongStateOf(0L)}
     var blocked by remember{mutableStateOf(false)}
+    var hasUnread by remember{mutableStateOf(false)}
     var messages by remember{mutableStateOf(listOf<SupportMessage>())}
     var draft by remember{mutableStateOf("")}
     var error by remember{mutableStateOf("")}
@@ -76,9 +77,9 @@ internal fun CustomerSupportOverlay(context:Context,settings:SupportUiSettings) 
     fun refresh(){scope.launch{try{
         val j=withContext(Dispatchers.IO){SupportChatApi.call("customer_state",JSONObject().put("device_id",device))}
         j.optJSONObject("customer")?.let{customerNo=it.optLong("customer_number");name=it.optString("customer_name");blocked=it.optBoolean("is_blocked")}
-        messages=SupportChatApi.messages(j)
+        messages=SupportChatApi.messages(j).also{if(!opened && it.lastOrNull()?.sender=="admin")hasUnread=true}
     }catch(e:Exception){error=e.message?: "تعذر الاتصال"}}}
-    LaunchedEffect(Unit){if(name.isNotBlank())refresh();while(true){delay(5000);if(opened&&name.isNotBlank())refresh()}}
+    LaunchedEffect(Unit){if(name.isNotBlank())refresh();while(true){delay(5000);if(name.isNotBlank())refresh()}}
     val left=settings.position.contains("اليسار");val top=settings.position.contains("أعلى")
     Box(Modifier.fillMaxSize().padding(top=if(top) 12.dp else 0.dp,bottom=if(top) 0.dp else 76.dp),contentAlignment=when{top&&left->Alignment.TopStart;top->Alignment.TopEnd;left->Alignment.BottomStart;else->Alignment.BottomEnd}){
         if(opened){
@@ -120,7 +121,7 @@ internal fun CustomerSupportOverlay(context:Context,settings:SupportUiSettings) 
             }
         }else{
             Surface(Modifier.padding(14.dp).size(settings.sizeDp.dp.coerceIn(40f,100f)).clickable{opened=true},shape=RoundedCornerShape(50),color=Color(0xFF0B3B36),shadowElevation=8.dp){
-                Box(contentAlignment=Alignment.Center){if(settings.iconUrl.startsWith("https://")) AsyncImage(model=settings.iconUrl,contentDescription="الدعم الفني",modifier=Modifier.fillMaxSize().padding(4.dp)) else Text("؟",color=Color(0xFFD8BD7A),fontSize=28.sp,fontWeight=FontWeight.Bold); if(messages.lastOrNull()?.sender=="admin") Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(11.dp).background(Color.Red,RoundedCornerShape(50)))}
+                Box(contentAlignment=Alignment.Center){if(settings.iconUrl.startsWith("https://")) AsyncImage(model=settings.iconUrl,contentDescription="الدعم الفني",modifier=Modifier.fillMaxSize().padding(4.dp)) else Text("؟",color=Color(0xFFD8BD7A),fontSize=28.sp,fontWeight=FontWeight.Bold); if(hasUnread) Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(11.dp).background(Color.Red,RoundedCornerShape(50)))}
             }
         }
     }
