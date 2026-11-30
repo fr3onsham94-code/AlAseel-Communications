@@ -852,6 +852,7 @@ private suspend fun fetchSpTodayCurrencies(): List<CurrencyMarketRow> = withCont
         val jsonText = fallbackConnection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
         val payload = JSONObject(jsonText)
         val marketRates = payload.optJSONArray("marketRates")
+            ?.takeIf { it.length() > 0 }
             ?: payload.optJSONArray("effectiveRates")
             ?: JSONArray()
         val result = mutableListOf<CurrencyMarketRow>()
