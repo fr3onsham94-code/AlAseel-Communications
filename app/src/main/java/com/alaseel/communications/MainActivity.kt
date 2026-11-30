@@ -413,14 +413,14 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                                             homePackages, homePackageColumns,
                                             packageTitleFontSize, packageDescriptionFontSize, rectangleHeight, rectangleImageSize, rectangleTitleFontSize, rectangleDescriptionFontSize,
                                             rectangleShowImage, rectangleTitleAlign, rectangleDescriptionAlign, rectangleClickable,
-                                            rechargeDollarRate, orderWhatsapp, orderMessage, showOrderButton
+                                            rechargeDollarRate, orderWhatsapp, orderMessage, showOrderButton, supportSettings
                                         )
                                         val result = withContext(Dispatchers.IO) { RemoteAdmin.publish(token, config) }
                                         adminMessage = result
                                     }
                                 }
                             },
-                            publishMessage = adminMessage,
+                            publishMessage = adminMessage,\n                            supportSettings = supportSettings,\n                            onSupportSettings = { supportSettings = it },\n                            onSupportAdmin = { page = "supportAdmin" },
                             homePackages = homePackages,
                             homePackageColumns = homePackageColumns,
                             onHomePackages = { homePackages = it },
