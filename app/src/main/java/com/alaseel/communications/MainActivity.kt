@@ -131,11 +131,11 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
     var adminMessage by remember { mutableStateOf("") }
     val adminScope = rememberCoroutineScope()
     var adminSessionJob by remember { mutableStateOf<Job?>(null) }
-    fun beginAdminSession(initialRefreshToken: String, refreshImmediately: Boolean = true) {
+    fun beginAdminSession(initialRefreshToken: String, refreshImmediately: Boolean = true, initialWaitSeconds: Long = 45L * 60L) {
         adminSessionJob?.cancel()
         adminSessionJob = adminScope.launch {
             var currentRefreshToken = initialRefreshToken
-            var waitSeconds = if (refreshImmediately) 0L else 45L * 60L
+            var waitSeconds = if (refreshImmediately) 0L else initialWaitSeconds.coerceAtLeast(1L)
             while (isActive) {
                 if (waitSeconds > 0) delay(waitSeconds * 1000L)
                 val refreshed = withContext(Dispatchers.IO) { RemoteAdmin.refreshSession(currentRefreshToken) }
@@ -153,7 +153,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                     break
                 } else {
                     // Keep the encrypted refresh token and retry later; temporary network errors are not logout.
-                    waitSeconds = 60L
+                    waitSeconds = 5L
                 }
             }
         }
@@ -463,7 +463,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                                         AdminSessionStore.save(context, result.refreshToken)
                                         adminAccessToken = result.accessToken
                                         isAdmin = true
-                                        beginAdminSession(result.refreshToken, refreshImmediately = false)
+                                        beginAdminSession(result.refreshToken, refreshImmediately = false, initialWaitSeconds = (result.expiresInSeconds - 300).coerceAtLeast(60).toLong())
                                         adminMessage = "تم تسجيل الدخول بنجاح"
                                     } else {
                                         adminMessage = result.error ?: "تعذر تسجيل الدخول"
