@@ -48,7 +48,8 @@ internal data class HomePackage(
     val rectangleShowImage: Boolean? = null,
     val rectangleTitleAlign: String? = null,
     val rectangleDescriptionAlign: String? = null,
-    val rectangleClickable: Boolean? = null
+    val rectangleClickable: Boolean? = null,
+    val showOrderButton: Boolean = true
 ) {
     fun toJson() = JSONObject()
         .put("id", id).put("parent_id", parentId)
@@ -63,6 +64,7 @@ internal data class HomePackage(
         .put("rectangle_title_font_size_sp", rectangleTitleFontSize).put("rectangle_description_font_size_sp", rectangleDescriptionFontSize)
         .put("rectangle_show_image", rectangleShowImage).put("rectangle_title_align", rectangleTitleAlign)
         .put("rectangle_description_align", rectangleDescriptionAlign).put("rectangle_clickable", rectangleClickable)
+        .put("show_order_button", showOrderButton)
 
     companion object {
         fun fromJson(json: JSONObject) = HomePackage(
@@ -87,7 +89,8 @@ internal data class HomePackage(
             rectangleShowImage = if (json.has("rectangle_show_image") && !json.isNull("rectangle_show_image")) json.optBoolean("rectangle_show_image") else null,
             rectangleTitleAlign = json.optString("rectangle_title_align").takeIf { it in setOf("يمين", "وسط", "يسار") },
             rectangleDescriptionAlign = json.optString("rectangle_description_align").takeIf { it in setOf("يمين", "وسط", "يسار") },
-            rectangleClickable = if (json.has("rectangle_clickable") && !json.isNull("rectangle_clickable")) json.optBoolean("rectangle_clickable") else null
+            rectangleClickable = if (json.has("rectangle_clickable") && !json.isNull("rectangle_clickable")) json.optBoolean("rectangle_clickable") else null,
+            showOrderButton = json.optBoolean("show_order_button", true)
         )
     }
 }
@@ -143,7 +146,7 @@ internal fun HomePackagesGrid(
                 line.forEach { item ->
                     val hasChildren = packages.any { it.enabled && it.parentId == item.id }
                     Box(Modifier.weight(1f)) {
-                        HomePackageCard(item, onClick = { onOpen(item) }, onOrder = if (showOrderButton && item.cardType == "normal" && !hasChildren) ({ onOrder(item) }) else null, titleSize = titleFontSize, descriptionSize = descriptionFontSize)
+                        HomePackageCard(item, onClick = { onOpen(item) }, onOrder = if (item.showOrderButton && item.cardType == "normal" && !hasChildren) ({ onOrder(item) }) else null, titleSize = titleFontSize, descriptionSize = descriptionFontSize)
                     }
                 }
                 repeat((columns.coerceIn(2, 4) - line.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
@@ -151,7 +154,7 @@ internal fun HomePackagesGrid(
         }
         visible.filter { it.aspect == "rectangle" }.forEach { item ->
             val hasChildren = packages.any { it.enabled && it.parentId == item.id }
-            HomePackageCard(item, onClick = { onOpen(item) }, onOrder = if (item.cardType == "normal" && !hasChildren) ({ onOrder(item) }) else null, rectangleHeight = item.rectangleHeight ?: rectangleHeight, rectangleImageSize = item.rectangleImageSize ?: rectangleImageSize, titleSize = item.rectangleTitleFontSize ?: rectangleTitleFontSize, descriptionSize = item.rectangleDescriptionFontSize ?: rectangleDescriptionFontSize, showRectangleImage = item.rectangleShowImage ?: rectangleShowImage, titleAlign = item.rectangleTitleAlign ?: rectangleTitleAlign, descriptionAlign = item.rectangleDescriptionAlign ?: rectangleDescriptionAlign, clickable = item.rectangleClickable ?: rectangleClickable)
+            HomePackageCard(item, onClick = { onOpen(item) }, onOrder = if (item.showOrderButton && item.cardType == "normal" && !hasChildren) ({ onOrder(item) }) else null, rectangleHeight = item.rectangleHeight ?: rectangleHeight, rectangleImageSize = item.rectangleImageSize ?: rectangleImageSize, titleSize = item.rectangleTitleFontSize ?: rectangleTitleFontSize, descriptionSize = item.rectangleDescriptionFontSize ?: rectangleDescriptionFontSize, showRectangleImage = item.rectangleShowImage ?: rectangleShowImage, titleAlign = item.rectangleTitleAlign ?: rectangleTitleAlign, descriptionAlign = item.rectangleDescriptionAlign ?: rectangleDescriptionAlign, clickable = item.rectangleClickable ?: rectangleClickable)
         }
     }
 }
@@ -223,6 +226,7 @@ internal fun HomePackagesAdminSection(
     var parentId by remember { mutableStateOf("") }
     var aspect by remember { mutableStateOf("portrait") }
     var enabled by remember { mutableStateOf(true) }
+    var itemShowOrderButton by remember { mutableStateOf(true) }
     var itemRectangleHeight by remember { mutableFloatStateOf(rectangleHeight) }
     var itemRectangleImageSize by remember { mutableFloatStateOf(rectangleImageSize) }
     var itemRectangleTitleFontSize by remember { mutableFloatStateOf(rectangleTitleFontSize) }
@@ -249,6 +253,7 @@ internal fun HomePackagesAdminSection(
         parentId = parent
         aspect = "portrait"
         enabled = true
+        itemShowOrderButton = true
         itemRectangleHeight = rectangleHeight
         itemRectangleImageSize = rectangleImageSize
         itemRectangleTitleFontSize = rectangleTitleFontSize
@@ -274,6 +279,7 @@ internal fun HomePackagesAdminSection(
         parentId = item.parentId
         aspect = item.aspect
         enabled = item.enabled
+        itemShowOrderButton = item.showOrderButton
         itemRectangleHeight = item.rectangleHeight ?: rectangleHeight
         itemRectangleImageSize = item.rectangleImageSize ?: rectangleImageSize
         itemRectangleTitleFontSize = item.rectangleTitleFontSize ?: rectangleTitleFontSize
@@ -282,6 +288,7 @@ internal fun HomePackagesAdminSection(
         itemRectangleTitleAlign = item.rectangleTitleAlign ?: rectangleTitleAlign
         itemRectangleDescriptionAlign = item.rectangleDescriptionAlign ?: rectangleDescriptionAlign
         itemRectangleClickable = item.rectangleClickable ?: rectangleClickable
+        itemShowOrderButton = item.showOrderButton
         editorExpanded = true
     }
 
@@ -447,6 +454,10 @@ internal fun HomePackagesAdminSection(
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("يمين", "وسط", "يسار").forEach { v -> FilterChip(selected = itemRectangleDescriptionAlign == v, onClick = { itemRectangleDescriptionAlign = v }, label = { Text(v) }) } }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("إظهار زر اطلب الآن لهذه البطاقة", modifier = Modifier.weight(1f), color = Color(0xFF0B3B36))
+                        Switch(checked = itemShowOrderButton, onCheckedChange = { itemShowOrderButton = it })
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("إظهار الباقة", modifier = Modifier.weight(1f), color = Color(0xFF0B3B36))
                         Switch(checked = enabled, onCheckedChange = { enabled = it })
                     }
@@ -474,7 +485,8 @@ internal fun HomePackagesAdminSection(
                                     rectangleShowImage = if (aspect == "rectangle") itemRectangleShowImage else null,
                                     rectangleTitleAlign = if (aspect == "rectangle") itemRectangleTitleAlign else null,
                                     rectangleDescriptionAlign = if (aspect == "rectangle") itemRectangleDescriptionAlign else null,
-                                    rectangleClickable = if (aspect == "rectangle") itemRectangleClickable else null
+                                    rectangleClickable = if (aspect == "rectangle") itemRectangleClickable else null,
+                                    showOrderButton = itemShowOrderButton
                                 )
                                 onPackages(if (selectedId.isBlank()) packages + item else packages.map { if (it.id == selectedId) item else it })
                                 clearEditor()
