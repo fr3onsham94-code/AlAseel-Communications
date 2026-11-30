@@ -431,7 +431,7 @@ internal fun HomePackagesAdminSection(
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = {
-                            if (title.isNotBlank()) {
+                            if (title.isNotBlank() && (cardType != "recharge" || rechargeRate.toDoubleOrNull()?.let { it.isFinite() && it > 0.0 } == true)) {
                                 val item = HomePackage(
                                     id = selectedId.ifBlank { UUID.randomUUID().toString() },
                                     parentId = if (selectedId.isBlank()) parentId else packages.firstOrNull { it.id == selectedId }?.parentId ?: parentId,
@@ -444,7 +444,7 @@ internal fun HomePackagesAdminSection(
                                     price = price.trim(),
                                     cardType = cardType,
                                     rechargeUnitLabel = rechargeUnitLabel.trim().ifBlank { "وحدة" },
-                                    rechargeUsdPer1000 = if (cardType == "recharge") rechargeRate.toDoubleOrNull()?.takeIf { it > 0.0 } else null,
+                                    rechargeUsdPer1000 = if (cardType == "recharge") rechargeRate.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 } else null,
                                     rectangleHeight = if (aspect == "rectangle") itemRectangleHeight else null,
                                     rectangleImageSize = if (aspect == "rectangle") itemRectangleImageSize else null,
                                     rectangleTitleFontSize = if (aspect == "rectangle") itemRectangleTitleFontSize else null,
