@@ -694,6 +694,17 @@ internal fun HomePackagesAdminSection(
                 val childCount = (branchIds.size - 1).coerceAtLeast(0)
                 var moveExpanded by remember(item.id) { mutableStateOf(false) }
                 var optionsExpanded by remember(item.id) { mutableStateOf(false) }
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFF1F0EA)).padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Row(Modifier.fillMaxWidth().clickable { currentParentId = item.id; clearEditor() }, verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(item.title, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
+                            Text("$childCount باقة ضمن هذا القسم  •  " + if (item.enabled) "ظاهرة" else "مخفية", color = Color(0xFF68736C), fontSize = 10.sp)
+                        }
+                        Text("فتح  ←", color = Color(0xFF9A742B), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = { currentParentId = item.id; clearForParent(item.id) }) { Text("＋ داخلية") }
                         Box {
@@ -701,34 +712,32 @@ internal fun HomePackagesAdminSection(
                             DropdownMenu(expanded = optionsExpanded, onDismissRequest = { optionsExpanded = false }) {
                                 DropdownMenuItem(text = { Text("تعديل") }, onClick = { optionsExpanded = false; load(item) })
                                 DropdownMenuItem(text = { Text("نسخ") }, onClick = {
-                                    val branch = packageBranchIds(packages, item.id)
-                                    val originals = packages.filter { it.id in branch }
+                                    val originals = packages.filter { it.id in branchIds }
                                     val idMap = originals.associate { it.id to UUID.randomUUID().toString() }
-                                    val copies = originals.map { original ->
-                                        original.copy(id = idMap.getValue(original.id), parentId = if (original.id == item.id) currentParentId else idMap[original.parentId] ?: original.parentId, title = if (original.id == item.id) original.title + " - نسخة" else original.title)
-                                    }
+                                    val copies = originals.map { original -> original.copy(
+                                        id = idMap.getValue(original.id),
+                                        parentId = if (original.id == item.id) currentParentId else idMap[original.parentId] ?: original.parentId,
+                                        title = if (original.id == item.id) original.title + " - نسخة" else original.title
+                                    ) }
                                     onPackages(packages + copies)
                                     optionsExpanded = false
                                 })
                                 DropdownMenuItem(text = { Text("نقل إلى") }, onClick = { optionsExpanded = false; moveExpanded = true })
                                 DropdownMenuItem(text = { Text("حذف", color = Color(0xFFB3261E)) }, onClick = { optionsExpanded = false; packageToDelete = item })
                             }
-                        }
-                    }
-                        DropdownMenu(expanded = moveExpanded, onDismissRequest = { moveExpanded = false }) {
-                            DropdownMenuItem(text = { Text("الباقات الرئيسية") }, onClick = {
-                                onPackages(packages.map { if (it.id == item.id) it.copy(parentId = "") else it })
-                                moveExpanded = false
-                            })
-                            packages.filter { it.id !in branchIds }.forEach { destination ->
-                                DropdownMenuItem(text = { Text(destination.title) }, onClick = {
-                                    onPackages(packages.map { if (it.id == item.id) it.copy(parentId = destination.id) else it })
+                            DropdownMenu(expanded = moveExpanded, onDismissRequest = { moveExpanded = false }) {
+                                DropdownMenuItem(text = { Text("الباقات الرئيسية") }, onClick = {
+                                    onPackages(packages.map { if (it.id == item.id) it.copy(parentId = "") else it })
                                     moveExpanded = false
                                 })
+                                packages.filter { it.id !in branchIds }.forEach { destination ->
+                                    DropdownMenuItem(text = { Text(destination.title) }, onClick = {
+                                        onPackages(packages.map { if (it.id == item.id) it.copy(parentId = destination.id) else it })
+                                        moveExpanded = false
+                                    })
+                                }
                             }
                         }
-                        TextButton(onClick = { currentParentId = item.id; clearForParent(item.id) }) { Text("＋ داخلية") }
-                        TextButton(onClick = { packageToDelete = item }) { Text("حذف", color = Color(0xFFB3261E)) }
                     }
                 }
             }
