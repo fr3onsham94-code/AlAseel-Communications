@@ -226,7 +226,8 @@ internal fun HomePackagesAdminSection(
     rectangleImageSize: Float = 88f, onRectangleImageSize: (Float) -> Unit = {},
     rectangleTitleFontSize: Float = 17f, onRectangleTitleFontSize: (Float) -> Unit = {},
     rectangleDescriptionFontSize: Float = 12f, onRectangleDescriptionFontSize: (Float) -> Unit = {},
-    rectangleShowImage: Boolean = true, onRectangleShowImage: (Boolean) -> Unit = {}, rectangleTitleAlign: String = "وسط", onRectangleTitleAlign: (String) -> Unit = {}, rectangleDescriptionAlign: String = "وسط", onRectangleDescriptionAlign: (String) -> Unit = {}, rectangleClickable: Boolean = true, onRectangleClickable: (Boolean) -> Unit = {}
+    rectangleShowImage: Boolean = true, onRectangleShowImage: (Boolean) -> Unit = {}, rectangleTitleAlign: String = "وسط", onRectangleTitleAlign: (String) -> Unit = {}, rectangleDescriptionAlign: String = "وسط", onRectangleDescriptionAlign: (String) -> Unit = {}, rectangleClickable: Boolean = true, onRectangleClickable: (Boolean) -> Unit = {},
+    adminAccessToken: String? = null
 ) {
     var selectedId by remember { mutableStateOf("") }
     var title by remember { mutableStateOf("") }
@@ -255,6 +256,31 @@ internal fun HomePackagesAdminSection(
     var currentParentId by rememberSaveable { mutableStateOf("") }
     var editorExpanded by rememberSaveable { mutableStateOf(false) }
     var settingsPage by rememberSaveable { mutableStateOf("") }
+
+    val context = LocalContext.current
+    val uploadScope = rememberCoroutineScope()
+    var uploadBusy by remember { mutableStateOf(false) }
+    var uploadMessage by remember { mutableStateOf("") }
+    val bookPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val token = adminAccessToken
+            if (token.isNullOrBlank()) uploadMessage = "سجّل الدخول كمدير أولاً"
+            else {
+                uploadBusy = true
+                uploadMessage = "جارٍ رفع الكتاب إلى التخزين السحابي..."
+                uploadScope.launch {
+                    val result = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        RemoteAdmin.uploadBook(context, uri, token, parentId)
+                    }
+                    if (!result.url.isNullOrBlank()) {
+                        targetUrl = result.url
+                        uploadMessage = "تم رفع الكتاب بنجاح، احفظ البطاقة ثم انشر التعديلات"
+                    } else uploadMessage = result.error ?: "تعذر رفع الكتاب"
+                    uploadBusy = false
+                }
+            }
+        }
+    }
 
     fun clearForParent(parent: String = currentParentId) {
         selectedId = ""
