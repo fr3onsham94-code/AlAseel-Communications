@@ -158,7 +158,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
     var homeIntroTitleSize by remember { mutableFloatStateOf(29f) }
     var homeIntroDescriptionSize by remember { mutableFloatStateOf(14f) }
     var marketRefreshSignal by remember { mutableIntStateOf(0) }
-    var homePackages by remember { mutableStateOf(defaultHomePackages()) }
+    var homePackages by remember { mutableStateOf(emptyList<HomePackage>()) }
     var homePackageColumns by remember { mutableIntStateOf(3) }
     var packageTitleFontSize by remember { mutableFloatStateOf(15f) }
     var packageDescriptionFontSize by remember { mutableFloatStateOf(11f) }
@@ -1704,23 +1704,23 @@ private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontS
                     }
                     OutlinedTextField(homeGreeting, onHomeGreeting, label = { Text("عبارة الترحيب") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     OutlinedTextField(homeIntroTitle, onHomeIntroTitle, label = { Text("عنوان المقدمة") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    Text("حجم عنوان المقدمة: \${homeIntroTitleSize.toInt()} sp", color = Cream)
+                    Text("حجم عنوان المقدمة: ${homeIntroTitleSize.toInt()} sp", color = Cream)
                     Slider(value = homeIntroTitleSize, onValueChange = onHomeIntroTitleSize, valueRange = 18f..40f)
                     OutlinedTextField(homeIntroDescription, onHomeIntroDescription, label = { Text("معلومات المركز") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
-                    Text("حجم معلومات المركز: \${homeIntroDescriptionSize.toInt()} sp", color = Cream)
+                    Text("حجم معلومات المركز: ${homeIntroDescriptionSize.toInt()} sp", color = Cream)
                     Slider(value = homeIntroDescriptionSize, onValueChange = onHomeIntroDescriptionSize, valueRange = 12f..24f)
-                    Text("ارتفاع الشريط العلوي: \${appTitleBarHeight.toInt()} dp")
+                    Text("ارتفاع الشريط العلوي: ${appTitleBarHeight.toInt()} dp")
                     Slider(value = appTitleBarHeight, onValueChange = onAppTitleBarHeight, valueRange = 56f..100f)
-                    Text("حجم اسم المركز: \${appTitleFontSize.toInt()} sp")
+                    Text("حجم اسم المركز: ${appTitleFontSize.toInt()} sp")
                     Slider(value = appTitleFontSize, onValueChange = onAppTitleFontSize, valueRange = 14f..32f)
                 }
                 "الخلفية والمظهر" -> AdminSection("الخلفية والمظهر", "إعدادات المظهر", true) {
-                    Text("شفافية الخلفية: \${backgroundOpacity.toInt()}%", color = Cream)
+                    Text("شفافية الخلفية: ${backgroundOpacity.toInt()}%", color = Cream)
                     Slider(value = backgroundOpacity, onValueChange = onBackgroundOpacity, valueRange = 0f..100f)
                     Divider(color = Color(0xFFD8D1C3))
-                    Text("إطار بطاقات العملات: \${cardBorderWidth} dp", color = Cream)
+                    Text("إطار بطاقات العملات: ${cardBorderWidth} dp", color = Cream)
                     Slider(value = cardBorderWidth, onValueChange = onCardBorderWidth, valueRange = 0.5f..4f)
-                    Text("ارتفاع بطاقة العملة: \${currencyCardHeight.toInt()} dp", color = Cream)
+                    Text("ارتفاع بطاقة العملة: ${currencyCardHeight.toInt()} dp", color = Cream)
                     Slider(value = currencyCardHeight, onValueChange = onCurrencyCardHeight, valueRange = 30f..90f, steps = 59)
                 }
                 "شريط أسعار العملات" -> AdminSection("شريط أسعار العملات", "إعدادات الشريط", true) {
@@ -1728,11 +1728,11 @@ private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontS
                         Text("إظهار شريط أسعار العملات", modifier = Modifier.weight(1f), color = Cream)
                         Switch(checked = showTicker, onCheckedChange = onShowTicker)
                     }
-                    Text("سرعة الشريط: \${tickerDuration.toInt()} ثانية للدورة", color = Cream)
+                    Text("سرعة الشريط: ${tickerDuration.toInt()} ثانية للدورة", color = Cream)
                     Slider(value = tickerDuration, onValueChange = onTickerDuration, valueRange = 8f..40f)
-                    Text("ارتفاع الشريط: \${tickerHeight.toInt()} dp", color = Cream)
+                    Text("ارتفاع الشريط: ${tickerHeight.toInt()} dp", color = Cream)
                     Slider(value = tickerHeight, onValueChange = onTickerHeight, valueRange = 36f..70f)
-                    Text("حجم الكتابة: \${tickerFontSize.toInt()} sp", color = Cream)
+                    Text("حجم الكتابة: ${tickerFontSize.toInt()} sp", color = Cream)
                     Slider(value = tickerFontSize, onValueChange = onTickerFontSize, valueRange = 10f..20f)
                     Text("ترتيب العلم وأسعار الشراء والمبيع", color = DeepGreen, fontWeight = FontWeight.Bold)
                     listOf("العلم ثم السعرين", "السعرين ثم العلم", "سعر ثم العلم ثم سعر").forEach { style ->
@@ -1766,7 +1766,7 @@ private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontS
                         val b = buy.toDoubleOrNull(); val m = margin.toDoubleOrNull()
                         if (name.isNotBlank() && b != null && m != null && b >= 0 && m >= 0) { onAddProduct(name, b, m); name = ""; buy = "" }
                     })
-                    Text("المنتجات المسجلة: \${products.size}", color = Cream)
+                    Text("المنتجات المسجلة: ${products.size}", color = Cream)
                 }
                 "طلبات الصيانة" -> AdminSection("طلبات الصيانة", "متابعة حالة الأجهزة", true) {
                     if (repairs.isEmpty()) EmptyMessage("لا توجد طلبات صيانة حالياً")
@@ -1774,8 +1774,8 @@ private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontS
                         items(repairs) { repair ->
                             Card(colors = CardDefaults.cardColors(containerColor = CardWhite)) {
                                 Column(Modifier.padding(10.dp)) {
-                                    Text("\${repair.customer} — \${repair.device}", color = Cream)
-                                    Text("الحالة الحالية: \${repair.status}", color = Gold)
+                                    Text("${repair.customer} — ${repair.device}", color = Cream)
+                                    Text("الحالة الحالية: ${repair.status}", color = Gold)
                                     var expanded by remember { mutableStateOf(false) }
                                     Box {
                                         Text("تغيير الحالة ▼", color = Gold, modifier = Modifier.clickable { expanded = true }.padding(6.dp))
