@@ -888,6 +888,7 @@ private suspend fun fetchSpTodayCurrencies(): List<CurrencyMarketRow> = withCont
     } finally {
         fallbackConnection.disconnect()
     }
+}
 
 private data class CurrencyMarketRow(
     val code: String,
