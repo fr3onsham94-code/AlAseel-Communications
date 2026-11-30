@@ -281,6 +281,7 @@ internal fun HomePackagesAdminSection(
     var editorExpanded by rememberSaveable { mutableStateOf(false) }
     var settingsPage by rememberSaveable { mutableStateOf("") }
     var showAppsPicker by remember { mutableStateOf(false) }
+    var selectedAppIds by remember { mutableStateOf(setOf<String>()) }
     var showBooksPicker by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
@@ -489,24 +490,22 @@ internal fun HomePackagesAdminSection(
                         color = Color(0xFF68736C),
                         fontSize = 11.sp
                     )
-                    OutlinedButton(onClick = { showAppsPicker = true }, modifier = Modifier.fillMaxWidth()) { Text("إضافة تطبيقات من المكتبة") }
+                    OutlinedButton(onClick = { selectedAppIds = emptySet(); showAppsPicker = true }, modifier = Modifier.fillMaxWidth()) { Text("إضافة تطبيقات من المكتبة") }
                     if (showAppsPicker) {
                         AlertDialog(
-                            onDismissRequest = { showAppsPicker = false },
-                            title = { Text("اختيار تطبيقات") },
+                            onDismissRequest = { showAppsPicker = false; selectedAppIds = emptySet() },
+                            title = { Text("اختيار عدة تطبيقات") },
                             text = {
                                 Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     if (applications.none { it.enabled }) Text("ما في تطبيقات مضافة بقسم إدارة التطبيقات بعد.")
                                     applications.filter { it.enabled }.forEach { app ->
                                         val alreadyAdded = packages.any { it.parentId == currentParentId && it.catalogAppId == app.id }
+                                        val selected = alreadyAdded || app.id in selectedAppIds
                                         Row(Modifier.fillMaxWidth().clickable {
-                                            if (!alreadyAdded) {
-                                                onPackages(packages + HomePackage(id = UUID.randomUUID().toString(), parentId = currentParentId, title = app.title, description = app.description, imageUrl = app.imageUrl, targetUrl = app.targetUrl, cardType = app.cardType, rechargeUnitLabel = app.rechargeUnitLabel, rechargeUnitQuantity = app.rechargeUnitQuantity, rechargeUsdPerUnit = app.rechargeUsdPerUnit, catalogAppId = app.id))
-                                            }
+                                            if (!alreadyAdded) selectedAppIds = if (selected) selectedAppIds - app.id else selectedAppIds + app.id
                                         }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            Checkbox(checked = alreadyAdded, onCheckedChange = { checked ->
-                                                if (checked && !alreadyAdded) onPackages(packages + HomePackage(id = UUID.randomUUID().toString(), parentId = currentParentId, title = app.title, description = app.description, imageUrl = app.imageUrl, targetUrl = app.targetUrl, cardType = app.cardType, rechargeUnitLabel = app.rechargeUnitLabel, rechargeUnitQuantity = app.rechargeUnitQuantity, rechargeUsdPerUnit = app.rechargeUsdPerUnit, catalogAppId = app.id))
-                                                else if (!checked && alreadyAdded) onPackages(packages.filterNot { it.parentId == currentParentId && it.catalogAppId == app.id })
+                                            Checkbox(checked = selected, enabled = !alreadyAdded, onCheckedChange = { checked ->
+                                                selectedAppIds = if (checked) selectedAppIds + app.id else selectedAppIds - app.id
                                             })
                                             if (app.imageUrl.isNotBlank()) AsyncImage(model = app.imageUrl, contentDescription = null, modifier = Modifier.size(42.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
                                             Column(Modifier.weight(1f).padding(start = 8.dp)) {
@@ -519,7 +518,16 @@ internal fun HomePackagesAdminSection(
                                     }
                                 }
                             },
-                            confirmButton = { TextButton(onClick = { showAppsPicker = false }) { Text("تم") } }
+                            confirmButton = {
+                                TextButton(onClick = {
+                                    val additions = applications.filter { app -> app.enabled && app.id in selectedAppIds && packages.none { p -> p.parentId == currentParentId && p.catalogAppId == app.id } }
+                                        .map { app -> HomePackage(id = UUID.randomUUID().toString(), parentId = currentParentId, title = app.title, description = app.description, imageUrl = app.imageUrl, targetUrl = app.targetUrl, cardType = app.cardType, rechargeUnitLabel = app.rechargeUnitLabel, rechargeUnitQuantity = app.rechargeUnitQuantity, rechargeUsdPerUnit = app.rechargeUsdPerUnit, catalogAppId = app.id) }
+                                    if (additions.isNotEmpty()) onPackages(packages + additions)
+                                    showAppsPicker = false
+                                    selectedAppIds = emptySet()
+                                }) { Text("إضافة المحدد (${selectedAppIds.size})") }
+                            },
+                            dismissButton = { TextButton(onClick = { showAppsPicker = false; selectedAppIds = emptySet() }) { Text("إلغاء") } }
                         )
                     }
                     OutlinedButton(onClick = { showBooksPicker = true }, modifier = Modifier.fillMaxWidth()) { Text("إضافة كتب من المكتبة") }
