@@ -579,3 +579,72 @@ internal fun PackageWebPage(url: String) {
         update = { view -> if (view.url != url) view.loadUrl(url) }
     )
 }
+
+
+@Composable
+internal fun SmartRechargePage(
+    item: HomePackage,
+    dollarRate: Double,
+    whatsappNumber: String,
+    extraMessage: String,
+    onBack: () -> Unit
+) {
+    var quantityText by rememberSaveable(item.id) { mutableStateOf("") }
+    val quantity = quantityText.trim().replace(",", "").toDoubleOrNull()?.takeIf { it >= 0.0 } ?: 0.0
+    val usdPerThousand = item.rechargeUsdPer1000 ?: 1.0
+    val usd = quantity / 1000.0 * usdPerThousand
+    val local = usd * dollarRate
+    val numberFormat = remember { java.text.DecimalFormat("#,##0.######") }
+    val context = androidx.compose.ui.platform.LocalContext.current
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        TextButton(onClick = onBack) { Text("رجوع", color = Color(0xFF9A742B)) }
+        Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (item.imageUrl.startsWith("https://")) {
+                    AsyncImage(item.imageUrl, contentDescription = item.title, modifier = Modifier.fillMaxWidth().height(150.dp), contentScale = ContentScale.Fit)
+                }
+                Text(item.title, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 21.sp)
+                Text("سعر كل 1000 \${item.rechargeUnitLabel}: \${numberFormat.format(usdPerThousand)} $", color = Color(0xFF68736C), fontSize = 13.sp)
+                OutlinedTextField(
+                    value = quantityText,
+                    onValueChange = { value -> quantityText = value.filter { it.isDigit() || it == '.' || it == ',' } },
+                    label = { Text("أدخل كمية \${item.rechargeUnitLabel} المطلوبة") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
+                )
+                Divider(color = Color(0xFFE5E1D8))
+                Text("السعر بالدولار", color = Color(0xFF68736C), fontSize = 12.sp)
+                Text("\${numberFormat.format(usd)} $", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 22.sp)
+                Text("السعر بالليرة السورية", color = Color(0xFF68736C), fontSize = 12.sp)
+                Text("\${numberFormat.format(local)} ل.س", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 25.sp)
+                Text("سعر دولار الشحن: \${numberFormat.format(dollarRate)} ل.س", color = Color(0xFF68736C), fontSize = 11.sp)
+                Button(
+                    onClick = {
+                        val phone = whatsappNumber.filter { it.isDigit() }
+                        if (phone.isNotBlank() && quantity > 0.0) {
+                            val message = buildString {
+                                append("طلب جديد من مركز الأصيل للاتصالات\n")
+                                append("البرنامج: \${item.title}\n")
+                                append("الكمية: \${numberFormat.format(quantity)} \${item.rechargeUnitLabel}\n")
+                                append("السعر بالدولار: \${numberFormat.format(usd)} $\n")
+                                append("السعر بالليرة: \${numberFormat.format(local)} ل.س")
+                                if (extraMessage.isNotBlank()) append("\n$extraMessage")
+                            }
+                            val url = "https://wa.me/$phone?text=" + java.net.URLEncoder.encode(message, "UTF-8")
+                            context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+                        }
+                    },
+                    enabled = quantity > 0.0 && whatsappNumber.filter { it.isDigit() }.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16834A))
+                ) { Text("اطلب عبر واتساب", color = Color.White, fontWeight = FontWeight.Bold) }
+                if (whatsappNumber.isBlank()) Text("سيتم تفعيل الطلب بعد إضافة رقم واتساب من معلومات الطلب في الإدارة.", color = Color(0xFF9A742B), fontSize = 11.sp)
+            }
+        }
+    }
+}
