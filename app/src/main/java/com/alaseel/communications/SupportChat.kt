@@ -8,6 +8,7 @@ import java.net.URL
 import java.util.UUID
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -16,6 +17,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -74,6 +78,8 @@ internal fun CustomerSupportOverlay(context:Context,settings:SupportUiSettings) 
     var draft by remember{mutableStateOf("")}
     var error by remember{mutableStateOf("")}
     var busy by remember{mutableStateOf(false)}
+    var buttonOffsetX by remember { mutableFloatStateOf(prefs.getFloat("support_button_offset_x", 0f)) }
+    var buttonOffsetY by remember { mutableFloatStateOf(prefs.getFloat("support_button_offset_y", 0f)) }
     fun refresh(){scope.launch{try{
         val j=withContext(Dispatchers.IO){SupportChatApi.call("customer_state",JSONObject().put("device_id",device))}
         j.optJSONObject("customer")?.let{customerNo=it.optLong("customer_number");name=it.optString("customer_name");blocked=it.optBoolean("is_blocked")}
@@ -120,7 +126,7 @@ internal fun CustomerSupportOverlay(context:Context,settings:SupportUiSettings) 
                 }
             }
         }else{
-            Surface(Modifier.padding(14.dp).size(settings.sizeDp.dp.coerceIn(40.dp,100.dp)).clickable{opened=true},shape=RoundedCornerShape(50),color=Color(0xFF0B3B36),shadowElevation=8.dp){
+            Surface(Modifier.padding(14.dp).offset { IntOffset(buttonOffsetX.roundToInt(), buttonOffsetY.roundToInt()) }.size(settings.sizeDp.dp.coerceIn(40.dp,100.dp)).pointerInput(Unit) { detectDragGesturesAfterLongPress(onDragEnd = { prefs.edit().putFloat("support_button_offset_x", buttonOffsetX).putFloat("support_button_offset_y", buttonOffsetY).apply() }) { change, dragAmount -> change.consume(); buttonOffsetX += dragAmount.x; buttonOffsetY += dragAmount.y } }.clickable{opened=true},shape=RoundedCornerShape(50),color=Color(0xFF0B3B36),shadowElevation=8.dp){
                 Box(contentAlignment=Alignment.Center){if(settings.iconUrl.startsWith("https://")) AsyncImage(model=settings.iconUrl,contentDescription="الدعم الفني",modifier=Modifier.fillMaxSize().padding(4.dp)) else Text("؟",color=Color(0xFFD8BD7A),fontSize=28.sp,fontWeight=FontWeight.Bold); if(hasUnread) Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(11.dp).background(Color.Red,RoundedCornerShape(50)))}
             }
         }
