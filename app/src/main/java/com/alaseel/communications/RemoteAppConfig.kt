@@ -37,7 +37,8 @@ internal data class RemoteAppConfig(
     val rectangleHeight: Float? = null, val rectangleImageSize: Float? = null,
     val rectangleTitleFontSize: Float? = null, val rectangleDescriptionFontSize: Float? = null,
     val rectangleShowImage: Boolean? = null, val rectangleTitleAlign: String? = null, val rectangleDescriptionAlign: String? = null, val rectangleClickable: Boolean? = null,
-    val rechargeDollarRate: Double? = null, val orderWhatsapp: String? = null, val orderMessage: String? = null, val showOrderButton: Boolean? = null,\n    val supportEnabled:Boolean?=null,val supportAutoOpen:Boolean?=null,val supportPosition:String?=null,val supportSize:Float?=null,val supportWidth:Float?=null,val supportHeight:Float?=null,val supportIconUrl:String?=null
+    val rechargeDollarRate: Double? = null, val orderWhatsapp: String? = null, val orderMessage: String? = null, val showOrderButton: Boolean? = null,
+    val supportEnabled:Boolean?=null,val supportAutoOpen:Boolean?=null,val supportPosition:String?=null,val supportSize:Float?=null,val supportWidth:Float?=null,val supportHeight:Float?=null,val supportIconUrl:String?=null
 ) {
     companion object {
         private const val PROJECT_URL = "https://dthlgsygegtuisnnfhpa.supabase.co"
@@ -120,7 +121,8 @@ internal data class RemoteAppConfig(
             val market = config.optJSONObject("market") ?: JSONObject()
             val packagesSection = config.optJSONObject("home_packages") ?: JSONObject()
             val rechargeSection = config.optJSONObject("recharge") ?: JSONObject()
-            val orderSection = config.optJSONObject("order_info") ?: JSONObject()\n            val support = config.optJSONObject("support") ?: JSONObject()
+            val orderSection = config.optJSONObject("order_info") ?: JSONObject()
+            val support = config.optJSONObject("support") ?: JSONObject()
             val packagesArray = packagesSection.optJSONArray("items")
 
             fun number(source: JSONObject, key: String, min: Float, max: Float): Float? {
@@ -177,7 +179,12 @@ internal data class RemoteAppConfig(
                 rechargeDollarRate = rechargeSection.optDouble("dollar_rate_syp", Double.NaN).takeIf { it.isFinite() && it > 0.0 },
                 orderWhatsapp = orderSection.optString("whatsapp_number").takeIf { it.isNotBlank() }?.take(24),
                 orderMessage = orderSection.optString("extra_message").takeIf { it.isNotBlank() }?.take(300),
-                showOrderButton = orderSection.optBoolean("show_order_button").takeIf { orderSection.has("show_order_button") },\n                supportEnabled=support.optBoolean("enabled").takeIf{support.has("enabled")},\n                supportAutoOpen=support.optBoolean("auto_open").takeIf{support.has("auto_open")},\n                supportPosition=support.optString("position").takeIf{it in setOf("أسفل اليمين","أسفل اليسار","أعلى اليمين","أعلى اليسار")},\n                supportSize=number(support,"size_dp",40f,100f),supportWidth=number(support,"width_dp",260f,380f),supportHeight=number(support,"height_dp",300f,600f),\n                supportIconUrl=support.optString("icon_url").takeIf{it.startsWith("https://")&&it.length<=2048}
+                showOrderButton = orderSection.optBoolean("show_order_button").takeIf { orderSection.has("show_order_button") },
+                supportEnabled=support.optBoolean("enabled").takeIf{support.has("enabled")},
+                supportAutoOpen=support.optBoolean("auto_open").takeIf{support.has("auto_open")},
+                supportPosition=support.optString("position").takeIf{it in setOf("أسفل اليمين","أسفل اليسار","أعلى اليمين","أعلى اليسار")},
+                supportSize=number(support,"size_dp",40f,100f),supportWidth=number(support,"width_dp",260f,380f),supportHeight=number(support,"height_dp",300f,600f),
+                supportIconUrl=support.optString("icon_url").takeIf{it.startsWith("https://")&&it.length<=2048}
             )
         }
 
