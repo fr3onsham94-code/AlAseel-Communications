@@ -835,8 +835,58 @@ private suspend fun fetchSpTodayCurrencies(): List<CurrencyMarketRow> = withCont
             connection.disconnect()
         }
     }
-    throw lastError ?: IllegalStateException("تعذر جلب أسعار العملات من SP-Today")
-}
+    // Independent fallback: LiraScope public API (market rates).
+    val fallbackConnection = (URL("https://lirascope.syria-cloud.sy/api/v1/rates/latest?lang=ar").openConnection() as java.net.HttpURLConnection).apply {
+        connectTimeout = 20000
+        readTimeout = 20000
+        instanceFollowRedirects = true
+        requestMethod = "GET"
+        setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
+        setRequestProperty("Accept", "application/json")
+        setRequestProperty("Accept-Language", "ar")
+        setRequestProperty("Cache-Control", "no-cache")
+    }
+    try {
+        val status = fallbackConnection.responseCode
+        if (status !in 200..299) throw IllegalStateException("LiraScope HTTP $status")
+        val jsonText = fallbackConnection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val payload = JSONObject(jsonText)
+        val marketRates = payload.optJSONArray("marketRates")
+            ?: payload.optJSONArray("effectiveRates")
+            ?: JSONArray()
+        val result = mutableListOf<CurrencyMarketRow>()
+        for (index in 0 until marketRates.length()) {
+            val item = marketRates.optJSONObject(index) ?: continue
+            val code = item.optString("currency").uppercase(java.util.Locale.ROOT)
+            if (code.length != 3 || code == "SYP") continue
+            val buy = item.optDouble("buy", Double.NaN)
+            val sell = item.optDouble("sell", Double.NaN)
+            if (!buy.isFinite() || !sell.isFinite() || buy <= 0.0 || sell <= 0.0) continue
+            val meta = currencyNames[code]
+            result.add(
+                CurrencyMarketRow(
+                    code,
+                    meta?.first.orEmpty(),
+                    meta?.second ?: code,
+                    "0.00%",
+                    "%.4f".format(java.util.Locale.US, buy).trimEnd('0').trimEnd('.'),
+                    "%.4f".format(java.util.Locale.US, sell).trimEnd('0').trimEnd('.'),
+                    "",
+                    ""
+                )
+            )
+        }
+        val unique = result.distinctBy { it.code }
+        if (unique.isNotEmpty()) return@withContext unique
+        throw IllegalStateException("لم يعثر LiraScope على أسعار سوق صالحة")
+    } catch (e: Exception) {
+        throw IllegalStateException(
+            "تعذر جلب أسعار العملات من SP-Today وLiraScope",
+            e
+        )
+    } finally {
+        fallbackConnection.disconnect()
+    }
 
 private data class CurrencyMarketRow(
     val code: String,
