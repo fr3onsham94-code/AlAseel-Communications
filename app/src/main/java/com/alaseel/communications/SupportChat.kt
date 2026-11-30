@@ -89,7 +89,7 @@ internal fun CustomerSupportOverlay(context:Context,settings:SupportUiSettings) 
                         Column(Modifier.weight(1f)){Text("الدعم الفني",color=Color.White,fontWeight=FontWeight.Bold);Text(if(customerNo>0)"رقم الزبون #$customerNo" else "نحن هنا لمساعدتك",color=Color(0xFFD8BD7A),fontSize=11.sp)}
                         Text("×",Modifier.clickable{opened=false}.padding(horizontal=8.dp),color=Color.White,fontSize=25.sp)
                     }
-                    if(name.isBlank()){
+                    if(customerNo==0L){
                         Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
                             Text("أهلاً بك، أدخل اسمك لبدء المحادثة",color=Color(0xFF0B3B36))
                             OutlinedTextField(name,{name=it.take(80)},label={Text("اسمك")},modifier=Modifier.fillMaxWidth(),singleLine=true)
