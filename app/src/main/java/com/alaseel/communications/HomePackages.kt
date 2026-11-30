@@ -722,6 +722,30 @@ internal fun HomePackagesAdminSection(
                                     onPackages(packages + copies)
                                     optionsExpanded = false
                                 })
+                                DropdownMenuItem(text = { Text("تحريك للأعلى ↑") }, onClick = {
+                                    val siblings = packages.filter { it.parentId == item.parentId }
+                                    val index = siblings.indexOfFirst { it.id == item.id }
+                                    val previous = siblings.getOrNull(index - 1)
+                                    if (previous != null) {
+                                        val reordered = packages.toMutableList()
+                                        val a = reordered.indexOfFirst { it.id == item.id }
+                                        val b = reordered.indexOfFirst { it.id == previous.id }
+                                        if (a >= 0 && b >= 0) { java.util.Collections.swap(reordered, a, b); onPackages(reordered) }
+                                    }
+                                    optionsExpanded = false
+                                })
+                                DropdownMenuItem(text = { Text("تحريك للأسفل ↓") }, onClick = {
+                                    val siblings = packages.filter { it.parentId == item.parentId }
+                                    val index = siblings.indexOfFirst { it.id == item.id }
+                                    val next = siblings.getOrNull(index + 1)
+                                    if (next != null) {
+                                        val reordered = packages.toMutableList()
+                                        val a = reordered.indexOfFirst { it.id == item.id }
+                                        val b = reordered.indexOfFirst { it.id == next.id }
+                                        if (a >= 0 && b >= 0) { java.util.Collections.swap(reordered, a, b); onPackages(reordered) }
+                                    }
+                                    optionsExpanded = false
+                                })
                                 DropdownMenuItem(text = { Text("نقل إلى") }, onClick = { optionsExpanded = false; moveExpanded = true })
                                 DropdownMenuItem(text = { Text("حذف", color = Color(0xFFB3261E)) }, onClick = { optionsExpanded = false; packageToDelete = item })
                             }
