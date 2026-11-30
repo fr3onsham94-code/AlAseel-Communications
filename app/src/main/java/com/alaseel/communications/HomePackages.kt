@@ -461,8 +461,45 @@ internal fun HomePackagesAdminSection(
                         }
                         Text("فتح  ←", color = Color(0xFF9A742B), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         TextButton(onClick = { load(item) }) { Text("تعديل") }
+                        TextButton(onClick = {
+                            val branch = packageBranchIds(packages, item.id)
+                            val originals = packages.filter { it.id in branch }
+                            val idMap = originals.associate { it.id to UUID.randomUUID().toString() }
+                            val copies = originals.map { original ->
+                                original.copy(
+                                    id = idMap.getValue(original.id),
+                                    parentId = if (original.id == item.id) currentParentId else idMap[original.parentId] ?: original.parentId,
+                                    title = if (original.id == item.id) original.title + " - نسخة" else original.title
+                                )
+                            }
+                            onPackages(packages + copies)
+                        }) { Text("نسخ") }
+                        TextButton(onClick = {
+                            val index = packages.indexOfFirst { it.id == item.id }
+                            if (index > 0) {
+                                val reordered = packages.toMutableList()
+                                val previous = reordered[index - 1]
+                                if (previous.parentId == item.parentId) {
+                                    reordered[index - 1] = item
+                                    reordered[index] = previous
+                                    onPackages(reordered)
+                                }
+                            }
+                        }) { Text("↑") }
+                        TextButton(onClick = {
+                            val index = packages.indexOfFirst { it.id == item.id }
+                            if (index >= 0 && index < packages.lastIndex) {
+                                val reordered = packages.toMutableList()
+                                val next = reordered[index + 1]
+                                if (next.parentId == item.parentId) {
+                                    reordered[index] = next
+                                    reordered[index + 1] = item
+                                    onPackages(reordered)
+                                }
+                            }
+                        }) { Text("↓") }
                         TextButton(onClick = { currentParentId = item.id; clearForParent(item.id) }) { Text("＋ داخلية") }
                         TextButton(onClick = {
                             val branch = packageBranchIds(packages, item.id)
