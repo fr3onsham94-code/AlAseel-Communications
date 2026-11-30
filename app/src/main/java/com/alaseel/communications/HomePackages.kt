@@ -32,6 +32,15 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 
+internal data class AppCatalogItem(val id: String, val title: String, val description: String = "", val imageUrl: String = "", val targetUrl: String = "", val enabled: Boolean = true) {
+    fun toJson() = JSONObject().put("id", id).put("title", title).put("description", description).put("image_url", imageUrl).put("target_url", targetUrl).put("enabled", enabled)
+    companion object {
+        fun fromJson(json: JSONObject) = AppCatalogItem(json.optString("id").ifBlank { UUID.randomUUID().toString() }, json.optString("title"), json.optString("description"), json.optString("image_url"), json.optString("target_url"), json.optBoolean("enabled", true))
+    }
+}
+internal fun appsToJson(apps: List<AppCatalogItem>) = JSONArray().apply { apps.forEach { put(it.toJson()) } }
+internal fun appsFromJson(array: JSONArray) = (0 until array.length()).mapNotNull { array.optJSONObject(it)?.let(AppCatalogItem::fromJson) }
+
 internal data class HomePackage(
     val id: String,
     val parentId: String = "",
@@ -56,7 +65,8 @@ internal data class HomePackage(
     val rectangleClickable: Boolean? = null,
     val cardClickable: Boolean = true,
     val rectangleOrderPosition: String = "bottom",
-    val showOrderButton: Boolean = true
+    val showOrderButton: Boolean = true,
+    val catalogAppId: String = ""
 ) {
     fun toJson() = JSONObject()
         .put("id", id).put("parent_id", parentId)
@@ -73,7 +83,7 @@ internal data class HomePackage(
         .put("rectangle_description_align", rectangleDescriptionAlign).put("rectangle_clickable", rectangleClickable)
         .put("card_clickable", cardClickable)
         .put("rectangle_order_position", rectangleOrderPosition)
-        .put("show_order_button", showOrderButton)
+        .put("show_order_button", showOrderButton).put("catalog_app_id", catalogAppId)
 
     companion object {
         fun fromJson(json: JSONObject) = HomePackage(
@@ -101,7 +111,8 @@ internal data class HomePackage(
             rectangleClickable = if (json.has("rectangle_clickable") && !json.isNull("rectangle_clickable")) json.optBoolean("rectangle_clickable") else null,
             cardClickable = if (json.has("card_clickable")) json.optBoolean("card_clickable", true) else json.optBoolean("rectangle_clickable", true),
             rectangleOrderPosition = json.optString("rectangle_order_position", "bottom").takeIf { it in setOf("bottom", "right", "left") } ?: "bottom",
-            showOrderButton = json.optBoolean("show_order_button", true)
+            showOrderButton = json.optBoolean("show_order_button", true),
+            catalogAppId = json.optString("catalog_app_id")
         )
     }
 }
@@ -227,7 +238,8 @@ internal fun HomePackagesAdminSection(
     rectangleTitleFontSize: Float = 17f, onRectangleTitleFontSize: (Float) -> Unit = {},
     rectangleDescriptionFontSize: Float = 12f, onRectangleDescriptionFontSize: (Float) -> Unit = {},
     rectangleShowImage: Boolean = true, onRectangleShowImage: (Boolean) -> Unit = {}, rectangleTitleAlign: String = "وسط", onRectangleTitleAlign: (String) -> Unit = {}, rectangleDescriptionAlign: String = "وسط", onRectangleDescriptionAlign: (String) -> Unit = {}, rectangleClickable: Boolean = true, onRectangleClickable: (Boolean) -> Unit = {},
-    adminAccessToken: String? = null
+    adminAccessToken: String? = null,
+    applications: List<AppCatalogItem> = emptyList()
 ) {
     var selectedId by remember { mutableStateOf("") }
     var title by remember { mutableStateOf("") }
@@ -256,6 +268,7 @@ internal fun HomePackagesAdminSection(
     var currentParentId by rememberSaveable { mutableStateOf("") }
     var editorExpanded by rememberSaveable { mutableStateOf(false) }
     var settingsPage by rememberSaveable { mutableStateOf("") }
+    var showAppsPicker by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
     val uploadScope = rememberCoroutineScope()
@@ -463,6 +476,37 @@ internal fun HomePackagesAdminSection(
                         color = Color(0xFF68736C),
                         fontSize = 11.sp
                     )
+                    OutlinedButton(onClick = { showAppsPicker = true }, modifier = Modifier.fillMaxWidth()) { Text("إضافة تطبيقات من المكتبة") }
+                    if (showAppsPicker) {
+                        AlertDialog(
+                            onDismissRequest = { showAppsPicker = false },
+                            title = { Text("اختيار تطبيقات") },
+                            text = {
+                                Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    if (applications.none { it.enabled }) Text("ما في تطبيقات مضافة بقسم إدارة التطبيقات بعد.")
+                                    applications.filter { it.enabled }.forEach { app ->
+                                        val alreadyAdded = packages.any { it.parentId == currentParentId && it.catalogAppId == app.id }
+                                        Row(Modifier.fillMaxWidth().clickable {
+                                            if (!alreadyAdded) {
+                                                onPackages(packages + HomePackage(id = UUID.randomUUID().toString(), parentId = currentParentId, title = app.title, description = app.description, imageUrl = app.imageUrl, targetUrl = app.targetUrl, catalogAppId = app.id))
+                                            }
+                                        }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Checkbox(checked = alreadyAdded, onCheckedChange = { checked ->
+                                                if (checked && !alreadyAdded) onPackages(packages + HomePackage(id = UUID.randomUUID().toString(), parentId = currentParentId, title = app.title, description = app.description, imageUrl = app.imageUrl, targetUrl = app.targetUrl, catalogAppId = app.id))
+                                            })
+                                            if (app.imageUrl.isNotBlank()) AsyncImage(model = app.imageUrl, contentDescription = null, modifier = Modifier.size(42.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
+                                            Column(Modifier.weight(1f).padding(start = 8.dp)) {
+                                                Text(app.title, fontWeight = FontWeight.Bold)
+                                                if (app.description.isNotBlank()) Text(app.description, fontSize = 11.sp, color = Color.Gray)
+                                            }
+                                            if (alreadyAdded) Text("مضاف ✓", color = Color(0xFF16834A), fontSize = 11.sp)
+                                        }
+                                    }
+                                }
+                            },
+                            confirmButton = { TextButton(onClick = { showAppsPicker = false }) { Text("تم") } }
+                        )
+                    }
                     OutlinedTextField(title, { title = it }, label = { Text("اسم الباقة") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     OutlinedTextField(description, { description = it }, label = { Text("وصف مختصر") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     OutlinedTextField(imageUrl, { imageUrl = it }, label = { Text("رابط صورة البوستر (HTTPS)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
