@@ -1629,8 +1629,6 @@ private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontS
                     OutlinedTextField(rechargeDollarRate.toString(), { onRechargeDollarRate(it.toDoubleOrNull() ?: rechargeDollarRate) }, label = { Text("سعر دولار شحن التطبيقات بالليرة السورية") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
                     Text("هذا السعر يتضمن ربحك، ولا تضاف عليه أي عمولة أخرى.", color = MutedText, fontSize = 11.sp)
                     OutlinedTextField(orderWhatsapp, onOrderWhatsapp, label = { Text("رقم واتساب مع رمز الدولة، بدون +") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    Row(verticalAlignment = Alignment.CenterVertically) { Text("إظهار زر اطلب الآن على الباقات العادية", modifier = Modifier.weight(1f), color = Cream); Switch(checked = showOrderButton, onCheckedChange = onShowOrderButton) }
-                    Text("يمكنك إخفاء الزر دون التأثير على بطاقات الشحن الذكية.", color = MutedText, fontSize = 11.sp)
                     OutlinedTextField(orderMessage, onOrderMessage, label = { Text("رسالة إضافية اختيارية للطلب") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
                 }
                 "إدارة الباقات" -> {
