@@ -2,6 +2,11 @@ package com.alaseel.communications
 
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -436,6 +441,10 @@ internal fun HomePackagesAdminSection(
                     OutlinedTextField(description, { description = it }, label = { Text("وصف مختصر") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     OutlinedTextField(imageUrl, { imageUrl = it }, label = { Text("رابط صورة البوستر (HTTPS)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     OutlinedTextField(targetUrl, { targetUrl = it }, label = { Text("رابط صفحة أو كتاب PDF / EPUB") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedButton(onClick = { if (!uploadBusy) bookPicker.launch(arrayOf("application/pdf", "application/epub+zip", "application/epub", "application/octet-stream")) }, modifier = Modifier.fillMaxWidth(), enabled = !uploadBusy && !adminAccessToken.isNullOrBlank()) {
+                        Text(if (uploadBusy) "جارٍ رفع الكتاب..." else "اختيار كتاب من ملفات الموبايل ورفعه")
+                    }
+                    if (uploadMessage.isNotBlank()) Text(uploadMessage, color = if (uploadMessage.contains("بنجاح")) Color(0xFF16834A) else Color(0xFF9A742B), fontSize = 11.sp)
                     OutlinedTextField(price, { price = it }, label = { Text("السعر (اختياري) — مثال: 150$ أو 250,000 ل.س") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     Text("نوع البطاقة", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
