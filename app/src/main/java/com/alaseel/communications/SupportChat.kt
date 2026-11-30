@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -64,7 +65,7 @@ internal fun CustomerSupportOverlay(context:Context,settings:SupportUiSettings) 
     val scope= rememberCoroutineScope()
     val device= remember{SupportChatApi.deviceId(context)}
     val prefs= remember{context.getSharedPreferences("alaseel_support",Context.MODE_PRIVATE)}
-    var opened by remember{mutableStateOf(settings.autoOpen)}
+    var opened by remember(settings.autoOpen){mutableStateOf(settings.autoOpen)}
     var name by remember{mutableStateOf(prefs.getString("customer_name","")?: "")}
     var customerNo by remember{mutableLongStateOf(0L)}
     var blocked by remember{mutableStateOf(false)}
@@ -79,7 +80,7 @@ internal fun CustomerSupportOverlay(context:Context,settings:SupportUiSettings) 
     }catch(e:Exception){error=e.message?: "تعذر الاتصال"}}}
     LaunchedEffect(Unit){if(name.isNotBlank())refresh();while(true){delay(5000);if(opened&&name.isNotBlank())refresh()}}
     val left=settings.position.contains("اليسار");val top=settings.position.contains("أعلى")
-    Box(Modifier.fillMaxSize(),contentAlignment=when{top&&left->Alignment.TopStart;top->Alignment.TopEnd;left->Alignment.BottomStart;else->Alignment.BottomEnd}){
+    Box(Modifier.fillMaxSize().padding(top=if(top) 12.dp else 0.dp,bottom=if(top) 0.dp else 76.dp),contentAlignment=when{top&&left->Alignment.TopStart;top->Alignment.TopEnd;left->Alignment.BottomStart;else->Alignment.BottomEnd}){
         if(opened){
             Card(Modifier.padding(12.dp).width(settings.widthDp.dp.coerceIn(260f,380f)).height(settings.heightDp.dp.coerceIn(300f,600f)),shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=Color.White),elevation=CardDefaults.cardElevation(12.dp)){
                 Column(Modifier.fillMaxSize()){
@@ -119,7 +120,7 @@ internal fun CustomerSupportOverlay(context:Context,settings:SupportUiSettings) 
             }
         }else{
             Surface(Modifier.padding(14.dp).size(settings.sizeDp.dp.coerceIn(40f,100f)).clickable{opened=true},shape=RoundedCornerShape(50),color=Color(0xFF0B3B36),shadowElevation=8.dp){
-                Box(contentAlignment=Alignment.Center){Text("؟",color=Color(0xFFD8BD7A),fontSize=28.sp,fontWeight=FontWeight.Bold)}
+                Box(contentAlignment=Alignment.Center){if(settings.iconUrl.startsWith("https://")) AsyncImage(model=settings.iconUrl,contentDescription="الدعم الفني",modifier=Modifier.fillMaxSize().padding(4.dp)) else Text("؟",color=Color(0xFFD8BD7A),fontSize=28.sp,fontWeight=FontWeight.Bold); if(messages.lastOrNull()?.sender=="admin") Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(11.dp).background(Color.Red,RoundedCornerShape(50)))}
             }
         }
     }
