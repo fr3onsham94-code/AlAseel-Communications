@@ -3,6 +3,7 @@ package com.alaseel.communications
 import android.os.Bundle
 import android.text.Html
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -179,6 +180,20 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
     var packageParentId by rememberSaveable { mutableStateOf("") }
     var packageWebUrl by rememberSaveable { mutableStateOf("") }
 
+    BackHandler(enabled = page != "home") {
+        when (page) {
+            "packages" -> {
+                if (packageParentId.isNotBlank()) {
+                    packageParentId = homePackages.firstOrNull { it.id == packageParentId }?.parentId.orEmpty()
+                } else page = "home"
+            }
+            "packageWeb", "recharge", "packageOrder" -> page = "packages"
+            "supportAdmin" -> page = "admin"
+            "admin" -> page = "home"
+            else -> page = "home"
+        }
+    }
+
     LaunchedEffect(Unit) {
         val loaded = withContext(Dispatchers.IO) { RemoteAppConfig.load(context) }
         remoteConfig = loaded
@@ -320,10 +335,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                             }
                         })
                         "packages" -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                TextButton(onClick = { if (packageParentId.isBlank()) page = "home" else packageParentId = homePackages.firstOrNull { it.id == packageParentId }?.parentId.orEmpty() }) { Text("رجوع", color = Gold) }
-                                Text(homePackages.firstOrNull { it.id == packageParentId }?.title ?: "الباقات والخدمات", color = Gold, fontWeight = FontWeight.Bold)
-                            }
+                            Text(homePackages.firstOrNull { it.id == packageParentId }?.title ?: "الباقات والخدمات", color = Gold, fontWeight = FontWeight.Bold)
                             HomePackagesGrid(homePackages, packageParentId, homePackageColumns, onOpen = { item ->
                                 if (item.cardType == "recharge") {
                                     selectedRechargePackage = item
@@ -349,7 +361,6 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                             }
                         }
                         "packageWeb" -> Column(Modifier.fillMaxSize()) {
-                            TextButton(onClick = { page = if (packageParentId.isBlank()) "home" else "packages" }) { Text("رجوع إلى الباقات", color = Gold) }
                             EbookReaderPage(packageWebUrl)
                         }
                         "products" -> ProductsPage(products, exchange.toDoubleOrNull() ?: 0.0, currency, onCurrency = { currency = it })
@@ -1686,6 +1697,7 @@ private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontS
     }
 
     var section by rememberSaveable { mutableStateOf("الرئيسية") }
+    BackHandler(enabled = isAdmin && section != "الرئيسية") { section = "الرئيسية" }
     var name by rememberSaveable { mutableStateOf("") }
     var buy by rememberSaveable { mutableStateOf("") }
     var margin by rememberSaveable { mutableStateOf("20") }
@@ -1710,10 +1722,7 @@ private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontS
             AdminNavigationCard("النشر", "حفظ الإعدادات ونشرها على جميع الأجهزة", "cloud_upload") { section = "النشر" }
             GoldButton("تسجيل الخروج", onLogout)
         } else {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { section = "الرئيسية" }) { Text("رجوع للإدارة", color = Gold) }
-                Text(section, color = DeepGreen, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            }
+            Text(section, color = DeepGreen, fontSize = 20.sp, fontWeight = FontWeight.Bold)
 
             when (section) {
                 "إعدادات الدعم الفني" -> AdminSection("إعدادات الدعم الفني", "التحكم بالزر العائم ونافذة المحادثة", true) {
