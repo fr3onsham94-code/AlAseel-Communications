@@ -109,7 +109,6 @@ internal object RemoteAdmin {
         .put("recharge", JSONObject().put("dollar_rate_syp", rechargeDollarRate))
         .put("order_info", JSONObject().put("whatsapp_number", orderWhatsapp.trim()).put("extra_message", orderMessage.trim().take(300)).put("show_order_button", showOrderButton))
         .put("support", JSONObject().put("enabled",supportSettings.enabled).put("auto_open",supportSettings.autoOpen).put("position",supportSettings.position).put("size_dp",supportSettings.sizeDp.toInt()).put("width_dp",supportSettings.widthDp.toInt()).put("height_dp",supportSettings.heightDp.toInt()).put("icon_url",supportSettings.iconUrl.trim().take(2048)))
-        .put("support", JSONObject().put("enabled",supportSettings.enabled).put("auto_open",supportSettings.autoOpen).put("position",supportSettings.position).put("size_dp",supportSettings.sizeDp.toInt()).put("width_dp",supportSettings.widthDp.toInt()).put("height_dp",supportSettings.heightDp.toInt()).put("icon_url",supportSettings.iconUrl.trim().take(2048)))
         .put("home_packages", JSONObject()
             .put("columns", homePackageColumns.coerceIn(2, 4))
             .put("items", packagesToJson(homePackages))
