@@ -804,9 +804,18 @@ internal fun BookCatalogAdminSection(books: List<BookCatalogItem>, onBooks: (Lis
         OutlinedTextField(bookDescription, { bookDescription = it }, label = { Text("وصف مختصر اختياري") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
         OutlinedTextField(bookImage, { bookImage = it }, label = { Text("رابط صورة غلاف الكتاب HTTPS") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         OutlinedButton(onClick = { picker.launch(arrayOf("application/pdf", "application/epub+zip")) }, enabled = !uploadBusy, modifier = Modifier.fillMaxWidth()) {
-            Text(if (uploadBusy) "جارٍ الرفع..." else if (bookFileUrl.isBlank()) "اختيار ملف PDF أو EPUB ورفعه" else "تغيير ملف الكتاب")
+            Text(if (uploadBusy) "جارٍ الرفع..." else "اختيار ملف PDF أو EPUB من الهاتف")
         }
-        if (bookFileUrl.isNotBlank()) Text("تم تجهيز ملف الكتاب ✓", color = Color(0xFF16834A), fontSize = 12.sp)
+        OutlinedTextField(
+            value = bookFileUrl,
+            onValueChange = { bookFileUrl = it.trim() },
+            label = { Text("أو الصق رابط الكتاب من Google Drive") },
+            placeholder = { Text("https://drive.google.com/file/d/.../view") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+        Text("اجعل المشاركة: أي شخص لديه الرابط — مشاهد", color = Color(0xFF9A742B), fontSize = 11.sp)
+        if (bookFileUrl.isNotBlank()) Text("رابط الكتاب جاهز ✓", color = Color(0xFF16834A), fontSize = 12.sp)
         if (uploadMessage.isNotBlank()) Text(uploadMessage, color = Color(0xFF68736C), fontSize = 11.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = {
@@ -814,7 +823,7 @@ internal fun BookCatalogAdminSection(books: List<BookCatalogItem>, onBooks: (Lis
                     val item = BookCatalogItem(editId.ifBlank { UUID.randomUUID().toString() }, bookTitle.trim(), bookDescription.trim(), bookImage.trim(), bookFileUrl.trim(), true)
                     onBooks(if (editId.isBlank()) books + item else books.map { if (it.id == editId) item else it })
                     editId = ""; bookTitle = ""; bookDescription = ""; bookImage = ""; bookFileUrl = ""; uploadMessage = ""
-                } else uploadMessage = "أدخل اسم الكتاب وارفع ملف PDF أو EPUB أولاً"
+                } else uploadMessage = "أدخل اسم الكتاب وارفع الملف أو الصق رابط Google Drive"
             }, modifier = Modifier.weight(1f)) { Text(if (editId.isBlank()) "حفظ الكتاب" else "حفظ التعديل") }
             OutlinedButton(onClick = { editId = ""; bookTitle = ""; bookDescription = ""; bookImage = ""; bookFileUrl = ""; uploadMessage = "" }) { Text("كتاب جديد") }
         }
