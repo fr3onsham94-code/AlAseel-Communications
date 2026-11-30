@@ -33,6 +33,7 @@ internal data class RemoteAppConfig(
     val backgroundImageUrl: String? = null,
     val homePackages: List<HomePackage>? = null,
     val applications: List<AppCatalogItem>? = null,
+    val books: List<BookCatalogItem>? = null,
     val homePackageColumns: Int? = null,
     val packageTitleFontSize: Float? = null, val packageDescriptionFontSize: Float? = null,
     val rectangleHeight: Float? = null, val rectangleImageSize: Float? = null,
@@ -169,6 +170,7 @@ internal data class RemoteAppConfig(
                 backgroundImageUrl = backgroundUrl,
                 homePackages = packagesArray?.let { packagesFromJson(it) },
                 applications = config.optJSONArray("applications")?.let { appsFromJson(it) },
+                books = config.optJSONArray("books")?.let { booksFromJson(it) },
                 homePackageColumns = packagesSection.optInt("columns", 3).takeIf { packagesSection.has("columns") && it in 2..4 },
                 packageTitleFontSize = number(packagesSection, "title_font_size_sp", 10f, 28f),
                 packageDescriptionFontSize = number(packagesSection, "description_font_size_sp", 8f, 22f),
@@ -201,6 +203,6 @@ internal data class RemoteAppConfig(
             tickerDuration != null || tickerHeight != null || tickerFontSize != null ||
                 tickerDirection != null || tickerLayout != null ||
                 backgroundOpacity != null || cardBorderWidth != null ||
-                currencyCardHeight != null || appTitleFontSize != null || appTitleBarHeight != null || appTitle != null || showTopHeader != null || showTicker != null || showHomeIntro != null || homeGreeting != null || homeIntroTitle != null || homeIntroDescription != null || homeIntroTitleSize != null || homeIntroDescriptionSize != null || backgroundImageUrl != null || homePackages != null || applications != null || homePackageColumns != null || packageTitleFontSize != null || packageDescriptionFontSize != null || rectangleHeight != null || rectangleImageSize != null || rectangleTitleFontSize != null || rectangleDescriptionFontSize != null || rectangleShowImage != null || rectangleTitleAlign != null || rectangleDescriptionAlign != null || rectangleClickable != null || rechargeDollarRate != null || orderWhatsapp != null || orderMessage != null || showOrderButton != null || supportEnabled!=null || supportAutoOpen!=null || supportPosition!=null || supportSize!=null || supportWidth!=null || supportHeight!=null || supportIconUrl!=null || bottomBarHeight!=null || bottomBarIconSize!=null || bottomBarLabelSize!=null || bottomBarItemSpacing!=null || bottomBarShowLabels!=null
+                currencyCardHeight != null || appTitleFontSize != null || appTitleBarHeight != null || appTitle != null || showTopHeader != null || showTicker != null || showHomeIntro != null || homeGreeting != null || homeIntroTitle != null || homeIntroDescription != null || homeIntroTitleSize != null || homeIntroDescriptionSize != null || backgroundImageUrl != null || homePackages != null || applications != null || books != null || homePackageColumns != null || packageTitleFontSize != null || packageDescriptionFontSize != null || rectangleHeight != null || rectangleImageSize != null || rectangleTitleFontSize != null || rectangleDescriptionFontSize != null || rectangleShowImage != null || rectangleTitleAlign != null || rectangleDescriptionAlign != null || rectangleClickable != null || rechargeDollarRate != null || orderWhatsapp != null || orderMessage != null || showOrderButton != null || supportEnabled!=null || supportAutoOpen!=null || supportPosition!=null || supportSize!=null || supportWidth!=null || supportHeight!=null || supportIconUrl!=null || bottomBarHeight!=null || bottomBarIconSize!=null || bottomBarLabelSize!=null || bottomBarItemSpacing!=null || bottomBarShowLabels!=null
     }
 }
