@@ -284,6 +284,7 @@ internal fun HomePackagesAdminSection(
         price = ""
         cardType = "normal"
         rechargeUnitLabel = "كونزة"
+        rechargeUnitQuantity = "1000"
         rechargeRate = "1"
         parentId = currentParentId
         aspect = "portrait"
@@ -610,7 +611,7 @@ internal fun SmartRechargePage(
     val quantity = runCatching { java.math.BigDecimal(quantityText.trim().replace(",", "")) }.getOrNull()?.takeIf { it >= java.math.BigDecimal.ZERO } ?: java.math.BigDecimal.ZERO
     val unitQuantity = java.math.BigDecimal.valueOf(item.rechargeUnitQuantity)
     val usdPerUnit = java.math.BigDecimal.valueOf(item.rechargeUsdPerUnit ?: 1.0)
-    val usd = quantity.multiply(usdPerUnit).divide(unitQuantity, 16, java.math.RoundingMode.HALF_UP).stripTrailingZeros()
+    val usd = quantity.multiply(usdPerUnit).divide(unitQuantity, java.math.MathContext.DECIMAL128).stripTrailingZeros()
     val local = usd.multiply(java.math.BigDecimal.valueOf(dollarRate))
     val numberFormat = remember { java.text.DecimalFormat("#,##0.############################") }
     val context = androidx.compose.ui.platform.LocalContext.current
