@@ -32,10 +32,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 
-internal data class BookCatalogItem(val id: String, val title: String, val description: String = "", val imageUrl: String = "", val fileUrl: String = "", val enabled: Boolean = true) {
-    fun toJson() = JSONObject().put("id", id).put("title", title).put("description", description).put("image_url", imageUrl).put("file_url", fileUrl).put("enabled", enabled)
+internal data class BookCatalogItem(val id: String, val title: String, val description: String = "", val imageUrl: String = "", val fileUrl: String = "", val enabled: Boolean = true, val aspect: String = "portrait") {
+    fun toJson() = JSONObject().put("id", id).put("title", title).put("description", description).put("image_url", imageUrl).put("file_url", fileUrl).put("enabled", enabled).put("aspect", aspect)
     companion object {
-        fun fromJson(json: JSONObject) = BookCatalogItem(json.optString("id").ifBlank { UUID.randomUUID().toString() }, json.optString("title"), json.optString("description"), json.optString("image_url"), json.optString("file_url"), json.optBoolean("enabled", true))
+        fun fromJson(json: JSONObject) = BookCatalogItem(json.optString("id").ifBlank { UUID.randomUUID().toString() }, json.optString("title"), json.optString("description"), json.optString("image_url"), json.optString("file_url"), json.optBoolean("enabled", true), json.optString("aspect", "portrait").takeIf { it in setOf("portrait", "square", "landscape", "rectangle") } ?: "portrait")
     }
 }
 internal fun booksToJson(books: List<BookCatalogItem>) = JSONArray().apply { books.forEach { put(it.toJson()) } }
@@ -542,7 +542,7 @@ internal fun HomePackagesAdminSection(
                                     books.filter { it.enabled }.forEach { book ->
                                         val alreadyAdded = packages.any { it.parentId == currentParentId && it.catalogBookId == book.id }
                                         Row(Modifier.fillMaxWidth().clickable {
-                                            if (!alreadyAdded) onPackages(packages + HomePackage(id = UUID.randomUUID().toString(), parentId = currentParentId, title = book.title, description = book.description, imageUrl = book.imageUrl, targetUrl = book.fileUrl, catalogBookId = book.id))
+                                            if (!alreadyAdded) onPackages(packages + HomePackage(id = UUID.randomUUID().toString(), parentId = currentParentId, title = book.title, description = book.description, imageUrl = book.imageUrl, targetUrl = book.fileUrl, aspect = book.aspect, catalogBookId = book.id))
                                         }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                                             Checkbox(checked = alreadyAdded, onCheckedChange = { checked ->
                                                 if (checked && !alreadyAdded) onPackages(packages + HomePackage(id = UUID.randomUUID().toString(), parentId = currentParentId, title = book.title, description = book.description, imageUrl = book.imageUrl, targetUrl = book.fileUrl, catalogBookId = book.id))
@@ -778,8 +778,10 @@ internal fun BookCatalogAdminSection(books: List<BookCatalogItem>, onBooks: (Lis
     var bookDescription by rememberSaveable { mutableStateOf("") }
     var bookImage by rememberSaveable { mutableStateOf("") }
     var bookFileUrl by rememberSaveable { mutableStateOf("") }
+    var bookAspect by rememberSaveable { mutableStateOf("portrait") }
     var uploadBusy by remember { mutableStateOf(false) }
     var uploadMessage by remember { mutableStateOf("") }
+
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             val token = adminAccessToken
@@ -798,11 +800,58 @@ internal fun BookCatalogAdminSection(books: List<BookCatalogItem>, onBooks: (Lis
             }
         }
     }
+    val multiPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) {
+            val token = adminAccessToken
+            if (token.isNullOrBlank()) uploadMessage = "سجّل الدخول كمدير أولاً"
+            else {
+                uploadBusy = true
+                scope.launch {
+                    val added = mutableListOf<BookCatalogItem>()
+                    var failed = 0
+                    uris.forEachIndexed { index, uri ->
+                        uploadMessage = "جارٍ رفع الكتاب ${index + 1} من ${uris.size}..."
+                        val name = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            runCatching {
+                                context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                                    if (cursor.moveToFirst()) cursor.getString(0) else null
+                                }
+                            }.getOrNull()?.substringBeforeLast(".")?.takeIf { it.isNotBlank() }
+                                ?: uri.lastPathSegment?.substringAfterLast('/')?.substringBeforeLast('.')?.takeIf { it.isNotBlank() }
+                                ?: "كتاب جديد ${index + 1}"
+                        }
+                        val result = withContext(kotlinx.coroutines.Dispatchers.IO) { RemoteAdmin.uploadBook(context, uri, token, "catalog") }
+                        if (!result.url.isNullOrBlank()) {
+                            added += BookCatalogItem(UUID.randomUUID().toString(), name, fileUrl = result.url, aspect = bookAspect)
+                        } else failed++
+                    }
+                    if (added.isNotEmpty()) onBooks(books + added)
+                    uploadMessage = if (failed == 0) "تمت إضافة ${added.size} كتب بنجاح"
+                        else "تمت إضافة ${added.size} كتب، وتعذر رفع $failed"
+                    uploadBusy = false
+                }
+            }
+        }
+    }
+
+    fun resetBookForm() {
+        editId = ""; bookTitle = ""; bookDescription = ""; bookImage = ""; bookFileUrl = ""; bookAspect = "portrait"; uploadMessage = ""
+    }
+
     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        Text("أضف الكتاب وارفع ملفه مرة واحدة، ثم اختره من داخل إدارة الباقات", color = Color(0xFF68736C), fontSize = 12.sp)
+        Text("أضف كتاباً واحداً مع بياناته، أو اختر عدة ملفات لرفعها وإضافتها دفعة واحدة", color = Color(0xFF68736C), fontSize = 12.sp)
+        OutlinedButton(onClick = { multiPicker.launch(arrayOf("application/pdf", "application/epub+zip", "application/epub", "application/octet-stream")) }, enabled = !uploadBusy && !adminAccessToken.isNullOrBlank(), modifier = Modifier.fillMaxWidth()) {
+            Text(if (uploadBusy) "جارٍ رفع الكتب..." else "اختيار عدة كتب دفعة واحدة")
+        }
         OutlinedTextField(bookTitle, { bookTitle = it }, label = { Text("اسم الكتاب") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         OutlinedTextField(bookDescription, { bookDescription = it }, label = { Text("وصف مختصر اختياري") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
         OutlinedTextField(bookImage, { bookImage = it }, label = { Text("رابط صورة غلاف الكتاب HTTPS") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        Text("شكل بطاقة الكتاب", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("portrait" to "طولي", "square" to "مربع", "landscape" to "عرضي", "rectangle" to "مستطيل").forEach { (value, label) ->
+                FilterChip(selected = bookAspect == value, onClick = { bookAspect = value }, label = { Text(label, fontSize = 11.sp) })
+            }
+        }
         OutlinedButton(onClick = { picker.launch(arrayOf("application/pdf", "application/epub+zip")) }, enabled = !uploadBusy, modifier = Modifier.fillMaxWidth()) {
             Text(if (uploadBusy) "جارٍ الرفع..." else "اختيار ملف PDF أو EPUB من الهاتف")
         }
@@ -820,24 +869,26 @@ internal fun BookCatalogAdminSection(books: List<BookCatalogItem>, onBooks: (Lis
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = {
                 if (bookTitle.isNotBlank() && bookFileUrl.startsWith("https://")) {
-                    val item = BookCatalogItem(editId.ifBlank { UUID.randomUUID().toString() }, bookTitle.trim(), bookDescription.trim(), bookImage.trim(), bookFileUrl.trim(), true)
+                    val item = BookCatalogItem(editId.ifBlank { UUID.randomUUID().toString() }, bookTitle.trim(), bookDescription.trim(), bookImage.trim(), bookFileUrl.trim(), true, bookAspect)
                     onBooks(if (editId.isBlank()) books + item else books.map { if (it.id == editId) item else it })
-                    editId = ""; bookTitle = ""; bookDescription = ""; bookImage = ""; bookFileUrl = ""; uploadMessage = ""
+                    resetBookForm()
                 } else uploadMessage = "أدخل اسم الكتاب وارفع الملف أو الصق رابط Google Drive"
-            }, modifier = Modifier.weight(1f)) { Text(if (editId.isBlank()) "حفظ الكتاب" else "حفظ التعديل") }
-            OutlinedButton(onClick = { editId = ""; bookTitle = ""; bookDescription = ""; bookImage = ""; bookFileUrl = ""; uploadMessage = "" }) { Text("كتاب جديد") }
+            }, modifier = Modifier.weight(1f), enabled = !uploadBusy) { Text(if (editId.isBlank()) "حفظ الكتاب" else "حفظ التعديل") }
+            OutlinedButton(onClick = { resetBookForm() }, enabled = !uploadBusy) { Text("كتاب جديد") }
         }
         if (books.isEmpty()) Text("لم تتم إضافة كتب بعد.", color = Color(0xFF68736C))
         books.forEach { book ->
             Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFF8F7F2))) {
-                Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (book.imageUrl.isNotBlank()) AsyncImage(model = book.imageUrl, contentDescription = book.title, modifier = Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)))
-                    Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
-                        Text(book.title, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
-                        Text(if (book.fileUrl.endsWith(".epub", true)) "EPUB" else "PDF", color = Color(0xFF9A742B), fontSize = 11.sp)
+                Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (book.imageUrl.isNotBlank()) AsyncImage(model = book.imageUrl, contentDescription = book.title, modifier = Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)))
+                        Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
+                            Text(book.title, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
+                            Text("${if (book.fileUrl.endsWith(".epub", true)) "EPUB" else "PDF"} • ${when (book.aspect) { "square" -> "مربع"; "landscape" -> "عرضي"; "rectangle" -> "مستطيل"; else -> "طولي" }}", color = Color(0xFF9A742B), fontSize = 11.sp)
+                        }
+                        TextButton(onClick = { editId = book.id; bookTitle = book.title; bookDescription = book.description; bookImage = book.imageUrl; bookFileUrl = book.fileUrl; bookAspect = book.aspect }) { Text("تعديل") }
+                        TextButton(onClick = { onBooks(books.filterNot { it.id == book.id }) }) { Text("حذف") }
                     }
-                    TextButton(onClick = { editId = book.id; bookTitle = book.title; bookDescription = book.description; bookImage = book.imageUrl; bookFileUrl = book.fileUrl }) { Text("تعديل") }
-                    TextButton(onClick = { onBooks(books.filterNot { it.id == book.id }) }) { Text("حذف") }
                 }
             }
         }
