@@ -436,7 +436,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                             repairs = repairs,
                             exchange = exchange,
                             rechargeDollarRate = rechargeDollarRate,
-                            onRechargeDollarRate = { rechargeDollarRate = it.coerceAtLeast(0.000001); prefs.edit().putFloat("recharge_dollar_rate", rechargeDollarRate.toFloat()).apply() },
+                            onRechargeDollarRate = { value -> if (value.isFinite() && value > 0.0) { rechargeDollarRate = value; prefs.edit().putFloat("recharge_dollar_rate", rechargeDollarRate.toFloat()).apply() } },
                             orderWhatsapp = orderWhatsapp,
                             onOrderWhatsapp = { orderWhatsapp = it; prefs.edit().putString("order_whatsapp", it).apply() },
                             orderMessage = orderMessage,
