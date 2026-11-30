@@ -32,10 +32,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 
-internal data class AppCatalogItem(val id: String, val title: String, val description: String = "", val imageUrl: String = "", val targetUrl: String = "", val enabled: Boolean = true) {
-    fun toJson() = JSONObject().put("id", id).put("title", title).put("description", description).put("image_url", imageUrl).put("target_url", targetUrl).put("enabled", enabled)
+internal data class AppCatalogItem(val id: String, val title: String, val description: String = "", val imageUrl: String = "", val targetUrl: String = "", val enabled: Boolean = true, val cardType: String = "normal", val rechargeUnitLabel: String = "كونزة", val rechargeUnitQuantity: Double = 1000.0, val rechargeUsdPerUnit: Double? = null) {
+    fun toJson() = JSONObject().put("id", id).put("title", title).put("description", description).put("image_url", imageUrl).put("target_url", targetUrl).put("enabled", enabled).put("card_type", cardType).put("recharge_unit_label", rechargeUnitLabel).put("recharge_unit_quantity", rechargeUnitQuantity).put("recharge_usd_per_unit", rechargeUsdPerUnit)
     companion object {
-        fun fromJson(json: JSONObject) = AppCatalogItem(json.optString("id").ifBlank { UUID.randomUUID().toString() }, json.optString("title"), json.optString("description"), json.optString("image_url"), json.optString("target_url"), json.optBoolean("enabled", true))
+        fun fromJson(json: JSONObject) = AppCatalogItem(json.optString("id").ifBlank { UUID.randomUUID().toString() }, json.optString("title"), json.optString("description"), json.optString("image_url"), json.optString("target_url"), json.optBoolean("enabled", true), json.optString("card_type", "normal").takeIf { it in setOf("normal", "recharge") } ?: "normal", json.optString("recharge_unit_label", "كونزة"), json.optDouble("recharge_unit_quantity", 1000.0).takeIf { it.isFinite() && it > 0 } ?: 1000.0, json.optDouble("recharge_usd_per_unit", Double.NaN).takeIf { it.isFinite() && it > 0 })
     }
 }
 internal fun appsToJson(apps: List<AppCatalogItem>) = JSONArray().apply { apps.forEach { put(it.toJson()) } }
@@ -488,11 +488,11 @@ internal fun HomePackagesAdminSection(
                                         val alreadyAdded = packages.any { it.parentId == currentParentId && it.catalogAppId == app.id }
                                         Row(Modifier.fillMaxWidth().clickable {
                                             if (!alreadyAdded) {
-                                                onPackages(packages + HomePackage(id = UUID.randomUUID().toString(), parentId = currentParentId, title = app.title, description = app.description, imageUrl = app.imageUrl, targetUrl = app.targetUrl, catalogAppId = app.id))
+                                                onPackages(packages + HomePackage(id = UUID.randomUUID().toString(), parentId = currentParentId, title = app.title, description = app.description, imageUrl = app.imageUrl, targetUrl = app.targetUrl, cardType = app.cardType, rechargeUnitLabel = app.rechargeUnitLabel, rechargeUnitQuantity = app.rechargeUnitQuantity, rechargeUsdPerUnit = app.rechargeUsdPerUnit, catalogAppId = app.id))
                                             }
                                         }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                                             Checkbox(checked = alreadyAdded, onCheckedChange = { checked ->
-                                                if (checked && !alreadyAdded) onPackages(packages + HomePackage(id = UUID.randomUUID().toString(), parentId = currentParentId, title = app.title, description = app.description, imageUrl = app.imageUrl, targetUrl = app.targetUrl, catalogAppId = app.id))
+                                                if (checked && !alreadyAdded) onPackages(packages + HomePackage(id = UUID.randomUUID().toString(), parentId = currentParentId, title = app.title, description = app.description, imageUrl = app.imageUrl, targetUrl = app.targetUrl, cardType = app.cardType, rechargeUnitLabel = app.rechargeUnitLabel, rechargeUnitQuantity = app.rechargeUnitQuantity, rechargeUsdPerUnit = app.rechargeUsdPerUnit, catalogAppId = app.id))
                                             })
                                             if (app.imageUrl.isNotBlank()) AsyncImage(model = app.imageUrl, contentDescription = null, modifier = Modifier.size(42.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
                                             Column(Modifier.weight(1f).padding(start = 8.dp)) {
