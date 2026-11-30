@@ -660,31 +660,31 @@ internal fun SmartRechargePage(
                     AsyncImage(item.imageUrl, contentDescription = item.title, modifier = Modifier.fillMaxWidth().height(150.dp), contentScale = ContentScale.Fit)
                 }
                 Text(item.title, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 21.sp)
-                Text("سعر كل \${numberFormat.format(unitQuantity)} \${item.rechargeUnitLabel}: \${numberFormat.format(usdPerUnit)} $", color = Color(0xFF68736C), fontSize = 13.sp)
+                Text("سعر كل ${numberFormat.format(unitQuantity)} ${item.rechargeUnitLabel}: ${numberFormat.format(usdPerUnit)} $", color = Color(0xFF68736C), fontSize = 13.sp)
                 OutlinedTextField(
                     value = quantityText,
                     onValueChange = { value -> quantityText = value.filter { it.isDigit() || it == '.' || it == ',' } },
-                    label = { Text("أدخل كمية \${item.rechargeUnitLabel} المطلوبة") },
+                    label = { Text("أدخل كمية ${item.rechargeUnitLabel} المطلوبة") },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
                 )
                 Divider(color = Color(0xFFE5E1D8))
                 Text("السعر بالدولار", color = Color(0xFF68736C), fontSize = 12.sp)
-                Text("\${numberFormat.format(usd)} $", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 22.sp)
+                Text("${numberFormat.format(usd)} $", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 22.sp)
                 Text("السعر بالليرة السورية", color = Color(0xFF68736C), fontSize = 12.sp)
-                Text("\${numberFormat.format(local)} ل.س", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 25.sp)
-                Text("سعر دولار الشحن: \${numberFormat.format(dollarRate)} ل.س", color = Color(0xFF68736C), fontSize = 11.sp)
+                Text("${numberFormat.format(local)} ل.س", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 25.sp)
+                Text("سعر دولار الشحن: ${numberFormat.format(dollarRate)} ل.س", color = Color(0xFF68736C), fontSize = 11.sp)
                 if (item.showOrderButton) Button(
                     onClick = {
                         val phone = whatsappNumber.filter { it.isDigit() }
                         if (phone.isNotBlank() && quantity > java.math.BigDecimal.ZERO) {
                             val message = buildString {
                                 append("طلب جديد من مركز الأصيل للاتصالات\n")
-                                append("البرنامج: \${item.title}\n")
-                                append("الكمية: \${numberFormat.format(quantity)} \${item.rechargeUnitLabel}\n")
-                                append("السعر بالدولار: \${numberFormat.format(usd)} $\n")
-                                append("السعر بالليرة: \${numberFormat.format(local)} ل.س")
+                                append("البرنامج: ${item.title}\n")
+                                append("الكمية: ${numberFormat.format(quantity)} ${item.rechargeUnitLabel}\n")
+                                append("السعر بالدولار: ${numberFormat.format(usd)} $\n")
+                                append("السعر بالليرة: ${numberFormat.format(local)} ل.س")
                                 if (extraMessage.isNotBlank()) append("\n$extraMessage")
                             }
                             val url = "https://wa.me/$phone?text=" + java.net.URLEncoder.encode(message, "UTF-8")
@@ -717,16 +717,16 @@ internal fun PackageOrderPage(
                 if (item.imageUrl.startsWith("https://")) AsyncImage(item.imageUrl, contentDescription = item.title, modifier = Modifier.fillMaxWidth().height(170.dp), contentScale = ContentScale.Fit)
                 Text(item.title, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 21.sp)
                 if (item.description.isNotBlank()) Text(item.description, color = Color(0xFF68736C))
-                if (item.price.isNotBlank()) Text("السعر: \${item.price}", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 22.sp)
+                if (item.price.isNotBlank()) Text("السعر: ${item.price}", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 22.sp)
                 if (item.showOrderButton) Button(
                     onClick = {
                         val phone = whatsappNumber.filter { it.isDigit() }
                         if (phone.isNotBlank()) {
                             val message = buildString {
                                 append("طلب جديد من مركز الأصيل للاتصالات\n")
-                                append("الباقة: \${item.title}\n")
-                                if (item.price.isNotBlank()) append("السعر: \${item.price}\n")
-                                if (item.description.isNotBlank()) append("التفاصيل: \${item.description}\n")
+                                append("الباقة: ${item.title}\n")
+                                if (item.price.isNotBlank()) append("السعر: ${item.price}\n")
+                                if (item.description.isNotBlank()) append("التفاصيل: ${item.description}\n")
                                 if (extraMessage.isNotBlank()) append(extraMessage)
                             }
                             val url = "https://wa.me/$phone?text=" + java.net.URLEncoder.encode(message, "UTF-8")
