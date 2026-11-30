@@ -1,10 +1,15 @@
 package com.alaseel.communications
 
 import org.json.JSONObject
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
+import java.util.UUID
 import java.net.HttpURLConnection
 import java.net.URL
 
 internal data class AdminSignInResult(val accessToken: String? = null, val error: String? = null)
+internal data class BookUploadResult(val url: String? = null, val error: String? = null)
 
 internal object RemoteAdmin {
     private const val PROJECT_URL = "https://dthlgsygegtuisnnfhpa.supabase.co"
@@ -141,6 +146,63 @@ internal object RemoteAdmin {
             }
         } catch (e: Exception) {
             "تعذر النشر: ${e.message ?: "تحقق من الاتصال"}"
+        }
+    }
+
+
+    fun uploadBook(context: Context, uri: Uri, accessToken: String, sectionId: String): BookUploadResult {
+        return try {
+            val displayName = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            }.orEmpty()
+            val extension = displayName.substringAfterLast('.', "").lowercase()
+            if (extension !in setOf("pdf", "epub")) return BookUploadResult(error = "اختَر ملف PDF أو EPUB فقط")
+            val mime = if (extension == "pdf") "application/pdf" else "application/epub+zip"
+            val section = sectionId.ifBlank { "root" }.replace(Regex("[^A-Za-z0-9_-]"), "_")
+            val objectPath = "$section/${UUID.randomUUID()}.$extension"
+            val connection = (URL("$PROJECT_URL/storage/v1/object/books/$objectPath").openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = 20000
+                readTimeout = 120000
+                doOutput = true
+                setChunkedStreamingMode(64 * 1024)
+                setRequestProperty("apikey", PUBLISHABLE_KEY)
+                setRequestProperty("Authorization", "Bearer $accessToken")
+                setRequestProperty("Content-Type", mime)
+                setRequestProperty("x-upsert", "true")
+                setRequestProperty("cache-control", "public, max-age=3600")
+            }
+            try {
+                val input = context.contentResolver.openInputStream(uri) ?: return BookUploadResult(error = "تعذر قراءة الملف من الجهاز")
+                var total = 0L
+                input.use { source ->
+                    connection.outputStream.use { output ->
+                        val buffer = ByteArray(64 * 1024)
+                        while (true) {
+                            val count = source.read(buffer)
+                            if (count < 0) break
+                            total += count
+                            if (total > 50L * 1024L * 1024L) throw IllegalArgumentException("حجم الكتاب أكبر من 50 ميغابايت")
+                            output.write(buffer, 0, count)
+                        }
+                    }
+                }
+                if (total == 0L) throw IllegalArgumentException("الملف فارغ")
+                val code = connection.responseCode
+                val body = (if (code in 200..299) connection.inputStream else connection.errorStream)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                if (code !in 200..299) {
+                    val message = runCatching {
+                        val json = JSONObject(body)
+                        json.optString("message").ifBlank { json.optString("error").ifBlank { json.optString("statusCode") } }
+                    }.getOrDefault("")
+                    throw IllegalStateException(message.ifBlank { "فشل رفع الملف (HTTP $code)" })
+                }
+                BookUploadResult(url = "$PROJECT_URL/storage/v1/object/public/books/$objectPath")
+            } finally {
+                connection.disconnect()
+            }
+        } catch (e: Exception) {
+            BookUploadResult(error = e.message ?: "تعذر رفع الكتاب")
         }
     }
 
