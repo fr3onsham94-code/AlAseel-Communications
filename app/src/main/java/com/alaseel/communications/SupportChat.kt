@@ -63,7 +63,7 @@ internal object SupportChatApi {
 }
 
 @Composable
-internal fun CustomerSupportOverlay(context:Context,settings:SupportUiSettings) {
+internal fun CustomerSupportOverlay(context:Context,settings:SupportUiSettings,bottomBarHeight:Float=78f) {
     if(!settings.enabled)return
     val scope= rememberCoroutineScope()
     val device= remember{SupportChatApi.deviceId(context)}
@@ -86,7 +86,7 @@ internal fun CustomerSupportOverlay(context:Context,settings:SupportUiSettings) 
     }catch(e:Exception){error=e.message?: "تعذر الاتصال"}}}
     LaunchedEffect(Unit){if(name.isNotBlank())refresh();while(true){delay(5000);if(name.isNotBlank())refresh()}}
     val left=settings.position.contains("اليسار");val top=settings.position.contains("أعلى")
-    Box(Modifier.fillMaxSize().padding(top=if(top) 12.dp else 0.dp,bottom=if(top) 0.dp else 76.dp),contentAlignment=when{top&&left->Alignment.TopStart;top->Alignment.TopEnd;left->Alignment.BottomStart;else->Alignment.BottomEnd}){
+    Box(Modifier.fillMaxSize().padding(top=if(top) 12.dp else 0.dp,bottom=if(top) 0.dp else (bottomBarHeight.dp + 12.dp)),contentAlignment=when{top&&left->Alignment.TopStart;top->Alignment.TopEnd;left->Alignment.BottomStart;else->Alignment.BottomEnd}){
         if(opened){
             Card(Modifier.padding(12.dp).width(settings.widthDp.dp.coerceIn(260.dp,380.dp)).height(settings.heightDp.dp.coerceIn(300.dp,600.dp)),shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=Color.White),elevation=CardDefaults.cardElevation(12.dp)){
                 Column(Modifier.fillMaxSize()){
