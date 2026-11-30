@@ -786,8 +786,8 @@ private suspend fun fetchSpTodayCurrencies(): List<CurrencyMarketRow> = withCont
             val result = mutableListOf<CurrencyMarketRow>()
             val rowPattern = Regex("(?is)<tr\\b[^>]*>(.*?)</tr>")
             val cellPattern = Regex("(?is)<t[dh]\\b[^>]*>(.*?)</t[dh]>")
-            val anchorPattern = Regex("(?is)<a\\b[^>]*href=[\\"'][^\\"']*/currenc(?:y|ies)/[^\\"']*[\\"'][^>]*>(.*?)</a>")
-            val hrefCodePattern = Regex("(?i)/currenc(?:y|ies)/([A-Z]{3})(?:/|[?#\\"']|$)")
+            val anchorPattern = Regex("""(?is)<a\b[^>]*href=["'][^"']*/currenc(?:y|ies)/[^"']*["'][^>]*>(.*?)</a>""")
+            val hrefCodePattern = Regex("""(?i)/currenc(?:y|ies)/([A-Z]{3})(?:/|[?#]|$)""")
             val numberPattern = Regex("([0-9][0-9,]*(?:\\.[0-9]+)?)")
             val changePattern = Regex("([▲▼↑↓]?\\s*[+-]?\\s*[0-9]+(?:\\.[0-9]+)?)\\s*%\\s*([▲▼↑↓]?)")
             for (rowMatch in rowPattern.findAll(body)) {
