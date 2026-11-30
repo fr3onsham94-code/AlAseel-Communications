@@ -283,6 +283,7 @@ internal fun HomePackagesAdminSection(
     var showAppsPicker by remember { mutableStateOf(false) }
     var selectedAppIds by remember { mutableStateOf(setOf<String>()) }
     var showBooksPicker by remember { mutableStateOf(false) }
+    var packageToDelete by remember { mutableStateOf<HomePackage?>(null) }
 
     val context = LocalContext.current
     val uploadScope = rememberCoroutineScope()
@@ -662,6 +663,24 @@ internal fun HomePackagesAdminSection(
             }
         }
 
+        packageToDelete?.let { item ->
+            val deletingIds = packageBranchIds(packages, item.id)
+            AlertDialog(
+                onDismissRequest = { packageToDelete = null },
+                title = { Text("تأكيد حذف الباقة") },
+                text = { Text("سيتم حذف «${item.title}» وكل الباقات والبطاقات الموجودة داخلها. لا يمكن التراجع عن هذا الإجراء.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        onPackages(packages.filterNot { it.id in deletingIds })
+                        if (selectedId in deletingIds) clearEditor()
+                        if (currentParentId in deletingIds) currentParentId = item.parentId
+                        packageToDelete = null
+                    }) { Text("حذف نهائياً", color = Color(0xFFB3261E)) }
+                },
+                dismissButton = { TextButton(onClick = { packageToDelete = null }) { Text("إلغاء") } }
+            )
+        }
+
         if (currentItems.isEmpty()) {
             Text(
                 if (currentParentId.isBlank()) "لا توجد باقات رئيسية بعد. أضف أول باقة للبدء." else "هذا القسم فارغ حالياً. يمكنك إضافة باقة داخلية.",
@@ -753,10 +772,7 @@ internal fun HomePackagesAdminSection(
                             }
                         }
                         TextButton(onClick = { currentParentId = item.id; clearForParent(item.id) }) { Text("＋ داخلية") }
-                        TextButton(onClick = {
-                            onPackages(packages.filterNot { it.id in branchIds })
-                            if (selectedId in branchIds) clearEditor()
-                        }) { Text("حذف") }
+                        TextButton(onClick = { packageToDelete = item }) { Text("حذف", color = Color(0xFFB3261E)) }
                     }
                 }
             }
