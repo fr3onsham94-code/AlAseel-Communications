@@ -88,6 +88,8 @@ internal fun CustomerSupportOverlay(context:Context,settings:SupportUiSettings,b
     val left=settings.position.contains("اليسار");val top=settings.position.contains("أعلى")
     Box(Modifier.fillMaxSize().padding(top=if(top) 12.dp else 0.dp,bottom=if(top) 0.dp else (bottomBarHeight.dp + 12.dp)),contentAlignment=when{top&&left->Alignment.TopStart;top->Alignment.TopEnd;left->Alignment.BottomStart;else->Alignment.BottomEnd}){
         if(opened){
+            // Tap on the dimmed area outside the chat panel dismisses it.
+            Box(Modifier.fillMaxSize().clickable { opened = false })
             Card(Modifier.padding(12.dp).width(settings.widthDp.dp.coerceIn(260.dp,380.dp)).height(settings.heightDp.dp.coerceIn(300.dp,600.dp)),shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=Color.White),elevation=CardDefaults.cardElevation(12.dp)){
                 Column(Modifier.fillMaxSize()){
                     Row(Modifier.fillMaxWidth().background(Color(0xFF0B3B36)).padding(13.dp),verticalAlignment=Alignment.CenterVertically){
