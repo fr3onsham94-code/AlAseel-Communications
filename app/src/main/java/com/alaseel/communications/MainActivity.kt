@@ -160,6 +160,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
     var homeIntroDescriptionSize by remember { mutableFloatStateOf(14f) }
     var marketRefreshSignal by remember { mutableIntStateOf(0) }
     var homePackages by remember { mutableStateOf(emptyList<HomePackage>()) }
+    var applications by remember { mutableStateOf(emptyList<AppCatalogItem>()) }
     var supportSettings by remember { mutableStateOf(SupportUiSettings()) }
     var bottomBarHeight by remember { mutableFloatStateOf(prefs.getFloat("bottom_bar_height", 78f)) }
     var bottomBarIconSize by remember { mutableFloatStateOf(prefs.getFloat("bottom_bar_icon_size", 24f)) }
@@ -223,6 +224,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
         loaded.orderMessage?.let { orderMessage = it }
         loaded.showOrderButton?.let { showOrderButton = it }
         loaded.homePackages?.let { homePackages = it }
+        loaded.applications?.let { applications = it }
         loaded.homePackageColumns?.let { homePackageColumns = it }
         loaded.packageTitleFontSize?.let { packageTitleFontSize = it }
         loaded.packageDescriptionFontSize?.let { packageDescriptionFontSize = it }
@@ -270,6 +272,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
             refreshed.orderMessage?.let { orderMessage = it }
             refreshed.showOrderButton?.let { showOrderButton = it }
             refreshed.homePackages?.let { homePackages = it }
+            refreshed.applications?.let { applications = it }
             refreshed.homePackageColumns?.let { homePackageColumns = it }
             refreshed.packageTitleFontSize?.let { packageTitleFontSize = it }
             refreshed.packageDescriptionFontSize?.let { packageDescriptionFontSize = it }
@@ -442,7 +445,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                                             tickerLayout, backgroundOpacity, cardBorderWidth, currencyCardHeight, appTitleFontSize,
                                             appTitleBarHeight, appTitle, showTopHeader, showTicker, showHomeIntro,
                                             homeGreeting, homeIntroTitle, homeIntroDescription, homeIntroTitleSize, homeIntroDescriptionSize,
-                                            homePackages, homePackageColumns,
+                                            homePackages, homePackageColumns, applications,
                                             packageTitleFontSize, packageDescriptionFontSize, rectangleHeight, rectangleImageSize, rectangleTitleFontSize, rectangleDescriptionFontSize,
                                             rectangleShowImage, rectangleTitleAlign, rectangleDescriptionAlign, rectangleClickable,
                                             rechargeDollarRate, orderWhatsapp, orderMessage, showOrderButton, supportSettings,
@@ -457,6 +460,8 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                             supportSettings = supportSettings,
                             onSupportSettings = { supportSettings = it },
                             onSupportAdmin = { page = "supportAdmin" },
+                            applications = applications,
+                            onApplications = { applications = it },
                             homePackages = homePackages,
                             homePackageColumns = homePackageColumns,
                             onHomePackages = { homePackages = it },
@@ -1680,7 +1685,7 @@ private fun RepairPage(repairs: List<Repair>, onAdd: (String, String, String, St
 }
 
 @Composable
-private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, appTitleFontSize: Float, onAppTitleFontSize: (Float) -> Unit, appTitleBarHeight: Float, onAppTitleBarHeight: (Float) -> Unit, appTitle: String, onAppTitle: (String) -> Unit, showTopHeader: Boolean, onShowTopHeader: (Boolean) -> Unit, showTicker: Boolean, onShowTicker: (Boolean) -> Unit, showHomeIntro: Boolean, onShowHomeIntro: (Boolean) -> Unit, homeGreeting: String, onHomeGreeting: (String) -> Unit, homeIntroTitle: String, onHomeIntroTitle: (String) -> Unit, homeIntroDescription: String, onHomeIntroDescription: (String) -> Unit, homeIntroTitleSize: Float, onHomeIntroTitleSize: (Float) -> Unit, homeIntroDescriptionSize: Float, onHomeIntroDescriptionSize: (Float) -> Unit, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, currencyCardHeight: Float, onCurrencyCardHeight: (Float) -> Unit, onLogin: (String, String) -> Unit, onForgotPassword: (String) -> Unit, products: List<Product>, repairs: List<Repair>, exchange: String, rechargeDollarRate: Double, onRechargeDollarRate: (Double) -> Unit, orderWhatsapp: String, onOrderWhatsapp: (String) -> Unit, orderMessage: String, onOrderMessage: (String) -> Unit, showOrderButton: Boolean, onShowOrderButton: (Boolean) -> Unit, onExchange: (String) -> Unit, onAddProduct: (String, Double, Double) -> Unit, onStatus: (String, String) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit, onPublish: () -> Unit, publishMessage: String, supportSettings: SupportUiSettings, onSupportSettings: (SupportUiSettings) -> Unit, onSupportAdmin: () -> Unit, homePackages: List<HomePackage>, homePackageColumns: Int, onHomePackages: (List<HomePackage>) -> Unit, onHomePackageColumns: (Int) -> Unit, packageTitleFontSize: Float, onPackageTitleFontSize: (Float) -> Unit, packageDescriptionFontSize: Float, onPackageDescriptionFontSize: (Float) -> Unit, rectangleHeight: Float, onRectangleHeight: (Float) -> Unit, rectangleImageSize: Float, onRectangleImageSize: (Float) -> Unit, rectangleTitleFontSize: Float, onRectangleTitleFontSize: (Float) -> Unit, rectangleDescriptionFontSize: Float, onRectangleDescriptionFontSize: (Float) -> Unit, rectangleShowImage: Boolean, onRectangleShowImage: (Boolean) -> Unit, rectangleTitleAlign: String, onRectangleTitleAlign: (String) -> Unit, rectangleDescriptionAlign: String, onRectangleDescriptionAlign: (String) -> Unit, rectangleClickable: Boolean, onRectangleClickable: (Boolean) -> Unit, onAddAdmin: (String, String) -> Unit, bottomBarHeight: Float = 78f, onBottomBarHeight: (Float) -> Unit = {}, bottomBarIconSize: Float = 24f, onBottomBarIconSize: (Float) -> Unit = {}, bottomBarLabelSize: Float = 11f, onBottomBarLabelSize: (Float) -> Unit = {}, bottomBarItemSpacing: Float = 0f, onBottomBarItemSpacing: (Float) -> Unit = {}, bottomBarShowLabels: Boolean = true, onBottomBarShowLabels: (Boolean) -> Unit = {}) {
+private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, appTitleFontSize: Float, onAppTitleFontSize: (Float) -> Unit, appTitleBarHeight: Float, onAppTitleBarHeight: (Float) -> Unit, appTitle: String, onAppTitle: (String) -> Unit, showTopHeader: Boolean, onShowTopHeader: (Boolean) -> Unit, showTicker: Boolean, onShowTicker: (Boolean) -> Unit, showHomeIntro: Boolean, onShowHomeIntro: (Boolean) -> Unit, homeGreeting: String, onHomeGreeting: (String) -> Unit, homeIntroTitle: String, onHomeIntroTitle: (String) -> Unit, homeIntroDescription: String, onHomeIntroDescription: (String) -> Unit, homeIntroTitleSize: Float, onHomeIntroTitleSize: (Float) -> Unit, homeIntroDescriptionSize: Float, onHomeIntroDescriptionSize: (Float) -> Unit, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, currencyCardHeight: Float, onCurrencyCardHeight: (Float) -> Unit, onLogin: (String, String) -> Unit, onForgotPassword: (String) -> Unit, products: List<Product>, repairs: List<Repair>, exchange: String, rechargeDollarRate: Double, onRechargeDollarRate: (Double) -> Unit, orderWhatsapp: String, onOrderWhatsapp: (String) -> Unit, orderMessage: String, onOrderMessage: (String) -> Unit, showOrderButton: Boolean, onShowOrderButton: (Boolean) -> Unit, onExchange: (String) -> Unit, onAddProduct: (String, Double, Double) -> Unit, onStatus: (String, String) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit, onPublish: () -> Unit, publishMessage: String, supportSettings: SupportUiSettings, onSupportSettings: (SupportUiSettings) -> Unit, onSupportAdmin: () -> Unit, homePackages: List<HomePackage>, homePackageColumns: Int, onHomePackages: (List<HomePackage>) -> Unit, onHomePackageColumns: (Int) -> Unit, packageTitleFontSize: Float, onPackageTitleFontSize: (Float) -> Unit, packageDescriptionFontSize: Float, onPackageDescriptionFontSize: (Float) -> Unit, rectangleHeight: Float, onRectangleHeight: (Float) -> Unit, rectangleImageSize: Float, onRectangleImageSize: (Float) -> Unit, rectangleTitleFontSize: Float, onRectangleTitleFontSize: (Float) -> Unit, rectangleDescriptionFontSize: Float, onRectangleDescriptionFontSize: (Float) -> Unit, rectangleShowImage: Boolean, onRectangleShowImage: (Boolean) -> Unit, rectangleTitleAlign: String, onRectangleTitleAlign: (String) -> Unit, rectangleDescriptionAlign: String, onRectangleDescriptionAlign: (String) -> Unit, rectangleClickable: Boolean, onRectangleClickable: (Boolean) -> Unit, onAddAdmin: (String, String) -> Unit, bottomBarHeight: Float = 78f, onBottomBarHeight: (Float) -> Unit = {}, bottomBarIconSize: Float = 24f, onBottomBarIconSize: (Float) -> Unit = {}, bottomBarLabelSize: Float = 11f, onBottomBarLabelSize: (Float) -> Unit = {}, bottomBarItemSpacing: Float = 0f, onBottomBarItemSpacing: (Float) -> Unit = {}, bottomBarShowLabels: Boolean = true, onBottomBarShowLabels: (Boolean) -> Unit = {}, applications: List<AppCatalogItem> = emptyList(), onApplications: (List<AppCatalogItem>) -> Unit = {}) {
     if (!isAdmin) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             var user by rememberSaveable { mutableStateOf("") }
@@ -1709,6 +1714,7 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, appTitleFontS
         if (section == "الرئيسية") {
             Text("لوحة الإدارة", color = DeepGreen, fontSize = 23.sp, fontWeight = FontWeight.Bold)
             Text("اختر القسم الذي تريد إدارته. كل قسم يفتح بصفحة مستقلة لتسهيل العمل.", color = MutedText, fontSize = 12.sp)
+            AdminNavigationCard("إدارة التطبيقات", "إضافة التطبيقات وتجهيز بطاقاتها العادية والذكية", "apps") { section = "إدارة التطبيقات" }
             AdminNavigationCard("إدارة الباقات", "إضافة وتعديل ونسخ وترتيب الباقات والبطاقات", "layers") { section = "إدارة الباقات" }
             AdminNavigationCard("الدعم الفني", "محادثات الزبائن والرد والحظر وإنهاء المحادثة", "message") { onSupportAdmin() }
             AdminNavigationCard("إعدادات الدعم الفني", "مكان الزر وحجمه وصورته وظهوره", "settings") { section = "إعدادات الدعم الفني" }
@@ -1757,6 +1763,57 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, appTitleFontS
                     Text("هذا السعر يتضمن ربحك، ولا تضاف عليه أي عمولة أخرى.", color = MutedText, fontSize = 11.sp)
                     OutlinedTextField(orderWhatsapp, onOrderWhatsapp, label = { Text("رقم واتساب مع رمز الدولة، بدون +") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     OutlinedTextField(orderMessage, onOrderMessage, label = { Text("رسالة إضافية اختيارية للطلب") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                }
+                "إدارة التطبيقات" -> AdminSection("إدارة التطبيقات", "أضف التطبيق مرة واحدة ثم اختره من داخل إدارة الباقات", true) {
+                    var editId by rememberSaveable { mutableStateOf("") }
+                    var appTitle by rememberSaveable { mutableStateOf("") }
+                    var appDescription by rememberSaveable { mutableStateOf("") }
+                    var appImage by rememberSaveable { mutableStateOf("") }
+                    var appTarget by rememberSaveable { mutableStateOf("") }
+                    var appType by rememberSaveable { mutableStateOf("normal") }
+                    var unitLabel by rememberSaveable { mutableStateOf("كونزة") }
+                    var unitQuantity by rememberSaveable { mutableStateOf("1000") }
+                    var usdRate by rememberSaveable { mutableStateOf("") }
+                    OutlinedTextField(appTitle, { appTitle = it }, label = { Text("اسم التطبيق") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(appDescription, { appDescription = it }, label = { Text("وصف اختياري") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(appImage, { appImage = it }, label = { Text("رابط صورة التطبيق HTTPS") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(appTarget, { appTarget = it }, label = { Text("رابط التطبيق أو التحميل") }, modifier = Modifier.fillMaxWidth())
+                    Text("نوع البطاقة")
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = appType == "normal", onClick = { appType = "normal" }, label = { Text("بطاقة عادية") })
+                        FilterChip(selected = appType == "recharge", onClick = { appType = "recharge" }, label = { Text("بطاقة شحن ذكية") })
+                    }
+                    if (appType == "recharge") {
+                        OutlinedTextField(unitLabel, { unitLabel = it }, label = { Text("اسم وحدة الشحن") }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(unitQuantity, { unitQuantity = it.filter { c -> c.isDigit() || c == '.' } }, label = { Text("كمية الوحدة") }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(usdRate, { usdRate = it.filter { c -> c.isDigit() || c == '.' } }, label = { Text("سعر الكمية بالدولار") }, modifier = Modifier.fillMaxWidth())
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        GoldButton(if (editId.isBlank()) "حفظ التطبيق" else "حفظ التعديل") {
+                            val qty = unitQuantity.toDoubleOrNull()
+                            val rate = usdRate.toDoubleOrNull()
+                            if (appTitle.isNotBlank() && (appType != "recharge" || (qty != null && qty > 0 && rate != null && rate > 0))) {
+                                val app = AppCatalogItem(editId.ifBlank { UUID.randomUUID().toString() }, appTitle.trim(), appDescription.trim(), appImage.trim(), appTarget.trim(), true, appType, unitLabel.trim().ifBlank { "وحدة" }, qty ?: 1000.0, rate)
+                                onApplications(if (editId.isBlank()) applications + app else applications.map { if (it.id == editId) app else it })
+                                editId = ""; appTitle = ""; appDescription = ""; appImage = ""; appTarget = ""; appType = "normal"; unitLabel = "كونزة"; unitQuantity = "1000"; usdRate = ""
+                            }
+                        }
+                        OutlinedButton(onClick = { editId = ""; appTitle = ""; appDescription = ""; appImage = ""; appTarget = ""; appType = "normal"; unitLabel = "كونزة"; unitQuantity = "1000"; usdRate = "" }) { Text("تطبيق جديد") }
+                    }
+                    if (applications.isEmpty()) Text("لم تتم إضافة تطبيقات بعد.", color = MutedText)
+                    applications.forEach { app ->
+                        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFF8F7F2))) {
+                            Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                if (app.imageUrl.isNotBlank()) coil.compose.AsyncImage(model = app.imageUrl, contentDescription = app.title, modifier = Modifier.size(48.dp))
+                                Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
+                                    Text(app.title, color = DeepGreen, fontWeight = FontWeight.Bold)
+                                    Text(if (app.cardType == "recharge") "بطاقة شحن ذكية" else "بطاقة عادية", color = Gold, fontSize = 11.sp)
+                                }
+                                TextButton(onClick = { editId = app.id; appTitle = app.title; appDescription = app.description; appImage = app.imageUrl; appTarget = app.targetUrl; appType = app.cardType; unitLabel = app.rechargeUnitLabel; unitQuantity = app.rechargeUnitQuantity.toString(); usdRate = app.rechargeUsdPerUnit?.toString().orEmpty() }) { Text("تعديل") }
+                                TextButton(onClick = { onApplications(applications.filterNot { it.id == app.id }) }) { Text("حذف") }
+                            }
+                        }
+                    }
                 }
                 "إدارة الباقات" -> {
                     Text("إدارة الباقات", color = MutedText, fontSize = 12.sp)
