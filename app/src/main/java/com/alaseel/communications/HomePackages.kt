@@ -76,7 +76,8 @@ internal data class HomePackage(
     val rectangleOrderPosition: String = "bottom",
     val showOrderButton: Boolean = true,
     val catalogAppId: String = "",
-    val catalogBookId: String = ""
+    val catalogBookId: String = "",
+    val columnsPerRow: Int = 0
 ) {
     fun toJson() = JSONObject()
         .put("id", id).put("parent_id", parentId)
@@ -94,6 +95,7 @@ internal data class HomePackage(
         .put("card_clickable", cardClickable)
         .put("rectangle_order_position", rectangleOrderPosition)
         .put("show_order_button", showOrderButton).put("catalog_app_id", catalogAppId).put("catalog_book_id", catalogBookId)
+        .put("columns_per_row", columnsPerRow)
 
     companion object {
         fun fromJson(json: JSONObject) = HomePackage(
@@ -123,7 +125,8 @@ internal data class HomePackage(
             rectangleOrderPosition = json.optString("rectangle_order_position", "bottom").takeIf { it in setOf("bottom", "right", "left") } ?: "bottom",
             showOrderButton = json.optBoolean("show_order_button", true),
             catalogAppId = json.optString("catalog_app_id"),
-            catalogBookId = json.optString("catalog_book_id")
+            catalogBookId = json.optString("catalog_book_id"),
+            columnsPerRow = json.optInt("columns_per_row", 0).takeIf { it in 2..5 } ?: 0
         )
     }
 }
@@ -169,12 +172,13 @@ internal fun HomePackagesGrid(
     showOrderButton: Boolean = true
 ) {
     val visible = packages.filter { it.enabled && it.parentId == parentId }
+    val effectiveColumns = packages.firstOrNull { it.id == parentId }?.columnsPerRow?.takeIf { it in 2..5 } ?: columns.coerceIn(2, 5)
     if (visible.isEmpty()) {
         Text("لا توجد باقات ضمن هذا القسم حالياً", color = Color(0xFF68736C), modifier = Modifier.padding(16.dp))
         return
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        visible.filter { it.aspect != "rectangle" }.chunked(columns.coerceIn(2, 4)).forEach { line ->
+        visible.filter { it.aspect != "rectangle" }.chunked(effectiveColumns).forEach { line ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 line.forEach { item ->
                     val hasChildren = packages.any { it.enabled && it.parentId == item.id }
@@ -182,7 +186,7 @@ internal fun HomePackagesGrid(
                         HomePackageCard(item, onClick = { onOpen(item) }, onOrder = if (item.showOrderButton && item.cardType == "normal" && !hasChildren) ({ onOrder(item) }) else null, titleSize = titleFontSize, descriptionSize = descriptionFontSize, clickable = item.cardClickable)
                     }
                 }
-                repeat((columns.coerceIn(2, 4) - line.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
+                repeat((effectiveColumns - line.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
             }
         }
         visible.filter { it.aspect == "rectangle" }.forEach { item ->
@@ -276,6 +280,7 @@ internal fun HomePackagesAdminSection(
     var itemRectangleDescriptionAlign by remember { mutableStateOf(rectangleDescriptionAlign) }
     var itemCardClickable by remember { mutableStateOf(true) }
     var itemRectangleOrderPosition by remember { mutableStateOf("bottom") }
+    var itemColumnsPerRow by remember { mutableIntStateOf(0) }
     var itemRectangleClickable by remember { mutableStateOf(rectangleClickable) }
     var currentParentId by rememberSaveable { mutableStateOf("") }
     var editorExpanded by rememberSaveable { mutableStateOf(false) }
@@ -335,6 +340,7 @@ internal fun HomePackagesAdminSection(
         itemRectangleClickable = rectangleClickable
         itemCardClickable = true
         itemRectangleOrderPosition = "bottom"
+        itemColumnsPerRow = 0
         editorExpanded = true
     }
 
@@ -363,6 +369,7 @@ internal fun HomePackagesAdminSection(
         itemRectangleClickable = item.rectangleClickable ?: rectangleClickable
         itemCardClickable = item.cardClickable
         itemRectangleOrderPosition = item.rectangleOrderPosition
+        itemColumnsPerRow = item.columnsPerRow
         itemShowOrderButton = item.showOrderButton
         editorExpanded = true
     }
@@ -392,6 +399,7 @@ internal fun HomePackagesAdminSection(
         itemRectangleClickable = rectangleClickable
         itemCardClickable = true
         itemRectangleOrderPosition = "bottom"
+        itemColumnsPerRow = 0
         editorExpanded = false
     }
 
@@ -571,6 +579,13 @@ internal fun HomePackagesAdminSection(
                     }
                     if (uploadMessage.isNotBlank()) Text(uploadMessage, color = if (uploadMessage.contains("بنجاح")) Color(0xFF16834A) else Color(0xFF9A742B), fontSize = 11.sp)
                     OutlinedTextField(price, { price = it }, label = { Text("السعر (اختياري) — مثال: 150$ أو 250,000 ل.س") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    Text("عدد البطاقات في الصف داخل هذه الباقة", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
+                    Text("يُطبّق هذا الاختيار على البطاقات الموجودة داخل هذه الباقة.", color = Color(0xFF68736C), fontSize = 11.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(0 to "افتراضي", 2 to "2", 3 to "3", 4 to "4", 5 to "5").forEach { (count, label) ->
+                            FilterChip(selected = itemColumnsPerRow == count, onClick = { itemColumnsPerRow = count }, label = { Text(label) })
+                        }
+                    }
                     Text("نوع البطاقة", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(selected = cardType == "normal", onClick = { cardType = "normal" }, label = { Text("بطاقة عادية") })
@@ -651,7 +666,8 @@ internal fun HomePackagesAdminSection(
                                     rectangleClickable = if (aspect == "rectangle") itemRectangleClickable else null,
                                     cardClickable = itemCardClickable,
                                     rectangleOrderPosition = if (aspect == "rectangle") itemRectangleOrderPosition else "bottom",
-                                    showOrderButton = itemShowOrderButton
+                                    showOrderButton = itemShowOrderButton,
+                                    columnsPerRow = itemColumnsPerRow
                                 )
                                 onPackages(if (selectedId.isBlank()) packages + item else packages.map { if (it.id == selectedId) item else it })
                                 clearEditor()
