@@ -1223,7 +1223,7 @@ private suspend fun fetchPmaGoldPrices(): GoldMarketData = withContext(Dispatche
                 return text.substring(from, end)
             }
             fun price(block: String, label: String): String {
-                val match = Regex(Regex.escape(label) + "\\s*([0-9][0-9,]*(?:\\.[0-9]+)?)", RegexOption.IGNORE_CASE).find(block)
+                val match = Regex(Regex.escape(label) + "\\s*(?:[0-9.,+-]+\\s*%\\s*[↑↓▲▼]?\\s*)?([0-9][0-9,]*(?:\\.[0-9]+)?)", RegexOption.IGNORE_CASE).find(block)
                 return match?.groupValues?.get(1)?.replace(",", "").orEmpty()
             }
             val rows = mutableListOf<GoldPriceRow>()
