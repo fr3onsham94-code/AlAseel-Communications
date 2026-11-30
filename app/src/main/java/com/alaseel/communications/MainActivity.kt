@@ -444,6 +444,8 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                             onOrderWhatsapp = { orderWhatsapp = it; prefs.edit().putString("order_whatsapp", it).apply() },
                             orderMessage = orderMessage,
                             onOrderMessage = { orderMessage = it; prefs.edit().putString("order_message", it).apply() },
+                            showOrderButton = showOrderButton,
+                            onShowOrderButton = { showOrderButton = it; prefs.edit().putBoolean("show_order_button", it).apply() },
                             onExchange = { exchange = it; prefs.edit().putString("exchange", it).apply() },
                             onAddProduct = { name, buy, margin ->
                                 val usd = buy * (1.0 + margin / 100.0)
