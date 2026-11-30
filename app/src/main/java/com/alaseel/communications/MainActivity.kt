@@ -766,71 +766,76 @@ private val tickerFlagEmoji = mapOf(
 )
 
 private suspend fun fetchSpTodayCurrencies(): List<CurrencyMarketRow> = withContext(Dispatchers.IO) {
-    val connection = (URL("https://sp-today.com/currencies").openConnection() as java.net.HttpURLConnection).apply {
-        connectTimeout = 20000
-        readTimeout = 20000
-        instanceFollowRedirects = true
-        requestMethod = "GET"
-        setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
-        setRequestProperty("Accept", "text/html,application/xhtml+xml")
-        setRequestProperty("Accept-Language", "ar,en;q=0.8")
-        setRequestProperty("Cache-Control", "no-cache")
-    }
-    try {
-        val status = connection.responseCode
-        if (status !in 200..299) throw IllegalStateException("SP-Today HTTP $status")
-        val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-        val result = mutableListOf<CurrencyMarketRow>()
-        val rowPattern = Regex("(?is)<tr\\b[^>]*>(.*?)</tr>")
-        val cellPattern = Regex("(?is)<td\\b[^>]*>(.*?)</td>")
-        val anchorPattern = Regex("(?is)<a\\b[^>]*href=[\"'][^\"']*/currency/[^\"']+[\"'][^>]*>(.*?)</a>")
-        val codePattern = Regex("(?i)\\b([A-Z]{3})\\b")
-        val numberPattern = Regex("([0-9][0-9,]*(?:\\.[0-9]+)?)")
-        val changePattern = Regex("([▲▼↑↓]?\\s*[+-]?\\s*[0-9]+(?:\\.[0-9]+)?)\\s*%\\s*([▲▼↑↓]?)")
-        for (rowMatch in rowPattern.findAll(body)) {
-            val htmlRow = rowMatch.groupValues[1]
-            val anchorText = anchorPattern.find(htmlRow)?.groupValues?.get(1) ?: continue
-            val label = Html.fromHtml(anchorText, Html.FROM_HTML_MODE_LEGACY).toString()
-                .replace(Regex("\\s+"), " ").trim()
-            val code = (codePattern.find(label)?.groupValues?.get(1)
-                ?: Regex("(?i)/currency/([A-Z]{3})(?:/|[?#]|$)").find(htmlRow)?.groupValues?.get(1))
-                ?.uppercase(java.util.Locale.ROOT) ?: continue
-            val cells = cellPattern.findAll(htmlRow).map { cell ->
-                Html.fromHtml(cell.groupValues[1], Html.FROM_HTML_MODE_LEGACY).toString()
-                    .replace('\u00A0', ' ').replace(Regex("\\s+"), " ").trim()
-            }.toList()
-            if (cells.size < 4) continue
-            fun price(value: String): Double? = numberPattern.find(value)?.groupValues?.get(1)
-                ?.replace(",", "")?.toDoubleOrNull()
-            val buy = price(cells[1]) ?: continue
-            val sell = price(cells[2]) ?: continue
-            // SP-Today may place the percentage in a nested element or outside
-            // the plain cell text. Search the decoded row first, then the cells.
-            val decodedRow = Html.fromHtml(htmlRow, Html.FROM_HTML_MODE_LEGACY).toString()
-                .replace('\u00A0', ' ').replace(Regex("\\s+"), " ")
-            val changeText = decodedRow.takeIf { it.contains("%") }
-                ?: cells.firstOrNull { it.contains("%") }.orEmpty()
-            val changeMatch = changePattern.find(changeText)
-            val rawChange = changeMatch?.let { it.groupValues[1] + it.groupValues[2] }.orEmpty()
-            val parsedChange = rawChange.replace("▲", "").replace("▼", "").replace("+", "").replace(" ", "").toDoubleOrNull()
-            val changeValue = parsedChange?.let { value ->
-                when {
-                    rawChange.contains("-") || rawChange.contains("▼") || rawChange.contains("↓") -> -kotlin.math.abs(value)
-                    rawChange.contains("▲") || rawChange.contains("↑") -> kotlin.math.abs(value)
-                    else -> value
-                }
-            }
-            val change = changeValue?.let { (if (it > 0) "+" else "") + "%.2f%%".format(java.util.Locale.US, it) } ?: "0.00%"
-            val meta = currencyNames[code]
-            val country = meta?.second ?: label.replace(Regex("(?i)\\b$code\\b"), "").trim().ifBlank { code }
-            result.add(CurrencyMarketRow(code, meta?.first.orEmpty(), country, change,
-                "%.2f".format(java.util.Locale.US, buy), "%.2f".format(java.util.Locale.US, sell), "", ""))
+    val urls = listOf("https://sp-today.com/currencies", "https://sp-today.com/")
+    var lastError: Exception? = null
+    for (sourceUrl in urls) {
+        val connection = (URL(sourceUrl).openConnection() as java.net.HttpURLConnection).apply {
+            connectTimeout = 20000
+            readTimeout = 20000
+            instanceFollowRedirects = true
+            requestMethod = "GET"
+            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
+            setRequestProperty("Accept", "text/html,application/xhtml+xml")
+            setRequestProperty("Accept-Language", "ar,en;q=0.8")
+            setRequestProperty("Cache-Control", "no-cache")
         }
-        if (result.isEmpty()) throw IllegalStateException("لم يتم العثور على صفوف عملات صالحة في SP-Today")
-        result.distinctBy { it.code }
-    } finally {
-        connection.disconnect()
+        try {
+            val status = connection.responseCode
+            if (status !in 200..299) throw IllegalStateException("SP-Today HTTP $status")
+            val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val result = mutableListOf<CurrencyMarketRow>()
+            val rowPattern = Regex("(?is)<tr\\b[^>]*>(.*?)</tr>")
+            val cellPattern = Regex("(?is)<t[dh]\\b[^>]*>(.*?)</t[dh]>")
+            val anchorPattern = Regex("(?is)<a\\b[^>]*href=[\\"'][^\\"']*/currenc(?:y|ies)/[^\\"']*[\\"'][^>]*>(.*?)</a>")
+            val hrefCodePattern = Regex("(?i)/currenc(?:y|ies)/([A-Z]{3})(?:/|[?#\\"']|$)")
+            val numberPattern = Regex("([0-9][0-9,]*(?:\\.[0-9]+)?)")
+            val changePattern = Regex("([▲▼↑↓]?\\s*[+-]?\\s*[0-9]+(?:\\.[0-9]+)?)\\s*%\\s*([▲▼↑↓]?)")
+            for (rowMatch in rowPattern.findAll(body)) {
+                val htmlRow = rowMatch.groupValues[1]
+                val decodedRow = Html.fromHtml(htmlRow, Html.FROM_HTML_MODE_LEGACY).toString()
+                    .replace('\u00A0', ' ').replace(Regex("\\s+"), " ").trim()
+                val cells = cellPattern.findAll(htmlRow).map { cell ->
+                    Html.fromHtml(cell.groupValues[1], Html.FROM_HTML_MODE_LEGACY).toString()
+                        .replace('\u00A0', ' ').replace(Regex("\\s+"), " ").trim()
+                }.toList()
+                if (cells.size < 3) continue
+                val hrefCode = hrefCodePattern.find(htmlRow)?.groupValues?.get(1)
+                val code = (hrefCode ?: currencyNames.keys.firstOrNull { currencyCode ->
+                    Regex("(?i)(?<![A-Z])" + currencyCode + "(?![A-Z])").containsMatchIn(decodedRow)
+                })?.uppercase(java.util.Locale.ROOT) ?: continue
+                val anchorText = anchorPattern.find(htmlRow)?.groupValues?.get(1)
+                val label = (anchorText?.let { Html.fromHtml(it, Html.FROM_HTML_MODE_LEGACY).toString() }
+                    ?: cells.first()).replace(Regex("\\s+"), " ").trim()
+                fun price(value: String): Double? = numberPattern.find(value)?.groupValues?.get(1)
+                    ?.replace(",", "")?.toDoubleOrNull()
+                val buy = price(cells[1]) ?: continue
+                val sell = price(cells[2]) ?: continue
+                val changeMatch = changePattern.find(decodedRow)
+                val rawChange = changeMatch?.let { it.groupValues[1] + it.groupValues[2] }.orEmpty()
+                val parsedChange = rawChange.replace("▲", "").replace("▼", "").replace("+", "").replace(" ", "").toDoubleOrNull()
+                val changeValue = parsedChange?.let { value ->
+                    when {
+                        rawChange.contains("-") || rawChange.contains("▼") || rawChange.contains("↓") -> -kotlin.math.abs(value)
+                        rawChange.contains("▲") || rawChange.contains("↑") -> kotlin.math.abs(value)
+                        else -> value
+                    }
+                }
+                val change = changeValue?.let { (if (it > 0) "+" else "") + "%.2f%%".format(java.util.Locale.US, it) } ?: "0.00%"
+                val meta = currencyNames[code]
+                val country = meta?.second ?: label.replace(Regex("(?i)\\b$code\\b"), "").trim().ifBlank { code }
+                result.add(CurrencyMarketRow(code, meta?.first.orEmpty(), country, change,
+                    "%.2f".format(java.util.Locale.US, buy), "%.2f".format(java.util.Locale.US, sell), "", ""))
+            }
+            val unique = result.distinctBy { it.code }
+            if (unique.isNotEmpty()) return@withContext unique
+            lastError = IllegalStateException("لم يتم العثور على صفوف عملات صالحة في $sourceUrl")
+        } catch (e: Exception) {
+            lastError = e
+        } finally {
+            connection.disconnect()
+        }
     }
+    throw lastError ?: IllegalStateException("تعذر جلب أسعار العملات من SP-Today")
 }
 
 private data class CurrencyMarketRow(
