@@ -82,7 +82,7 @@ internal object RemoteAdmin {
         packageTitleFontSize: Float, packageDescriptionFontSize: Float,
         rectangleHeight: Float, rectangleImageSize: Float, rectangleTitleFontSize: Float, rectangleDescriptionFontSize: Float,
         rectangleShowImage: Boolean, rectangleTitleAlign: String, rectangleDescriptionAlign: String, rectangleClickable: Boolean,
-        rechargeDollarRate: Double, orderWhatsapp: String, orderMessage: String
+        rechargeDollarRate: Double, orderWhatsapp: String, orderMessage: String, showOrderButton: Boolean
     ): JSONObject = JSONObject()
         .put("ticker", JSONObject()
             .put("duration_seconds", tickerDuration.toInt())
@@ -106,7 +106,7 @@ internal object RemoteAdmin {
             .put("home_intro_title_size_sp", homeIntroTitleSize.toInt())
             .put("home_intro_description_size_sp", homeIntroDescriptionSize.toInt()))
         .put("recharge", JSONObject().put("dollar_rate_syp", rechargeDollarRate))
-        .put("order_info", JSONObject().put("whatsapp_number", orderWhatsapp.trim()).put("extra_message", orderMessage.trim().take(300)))
+        .put("order_info", JSONObject().put("whatsapp_number", orderWhatsapp.trim()).put("extra_message", orderMessage.trim().take(300)).put("show_order_button", showOrderButton))
         .put("home_packages", JSONObject()
             .put("columns", homePackageColumns.coerceIn(2, 4))
             .put("items", packagesToJson(homePackages))
