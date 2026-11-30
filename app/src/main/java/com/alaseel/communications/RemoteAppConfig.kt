@@ -36,7 +36,8 @@ internal data class RemoteAppConfig(
     val packageTitleFontSize: Float? = null, val packageDescriptionFontSize: Float? = null,
     val rectangleHeight: Float? = null, val rectangleImageSize: Float? = null,
     val rectangleTitleFontSize: Float? = null, val rectangleDescriptionFontSize: Float? = null,
-    val rectangleShowImage: Boolean? = null, val rectangleTitleAlign: String? = null, val rectangleDescriptionAlign: String? = null, val rectangleClickable: Boolean? = null
+    val rectangleShowImage: Boolean? = null, val rectangleTitleAlign: String? = null, val rectangleDescriptionAlign: String? = null, val rectangleClickable: Boolean? = null,
+    val rechargeDollarRate: Double? = null, val orderWhatsapp: String? = null, val orderMessage: String? = null
 ) {
     companion object {
         private const val PROJECT_URL = "https://dthlgsygegtuisnnfhpa.supabase.co"
@@ -118,6 +119,8 @@ internal data class RemoteAppConfig(
             // Accept the earlier market section name for compatibility with a draft config.
             val market = config.optJSONObject("market") ?: JSONObject()
             val packagesSection = config.optJSONObject("home_packages") ?: JSONObject()
+            val rechargeSection = config.optJSONObject("recharge") ?: JSONObject()
+            val orderSection = config.optJSONObject("order_info") ?: JSONObject()
             val packagesArray = packagesSection.optJSONArray("items")
 
             fun number(source: JSONObject, key: String, min: Float, max: Float): Float? {
@@ -170,7 +173,10 @@ internal data class RemoteAppConfig(
                 rectangleShowImage = packagesSection.optBoolean("rectangle_show_image").takeIf { packagesSection.has("rectangle_show_image") },
                 rectangleTitleAlign = packagesSection.optString("rectangle_title_align").takeIf { it in setOf("يمين", "وسط", "يسار") },
                 rectangleDescriptionAlign = packagesSection.optString("rectangle_description_align").takeIf { it in setOf("يمين", "وسط", "يسار") },
-                rectangleClickable = packagesSection.optBoolean("rectangle_clickable").takeIf { packagesSection.has("rectangle_clickable") }
+                rectangleClickable = packagesSection.optBoolean("rectangle_clickable").takeIf { packagesSection.has("rectangle_clickable") },
+                rechargeDollarRate = rechargeSection.optDouble("dollar_rate_syp", Double.NaN).takeIf { it.isFinite() && it > 0.0 },
+                orderWhatsapp = orderSection.optString("whatsapp_number").takeIf { it.isNotBlank() }?.take(24),
+                orderMessage = orderSection.optString("extra_message").takeIf { it.isNotBlank() }?.take(300)
             )
         }
 
@@ -178,6 +184,6 @@ internal data class RemoteAppConfig(
             tickerDuration != null || tickerHeight != null || tickerFontSize != null ||
                 tickerDirection != null || tickerLayout != null ||
                 backgroundOpacity != null || cardBorderWidth != null ||
-                currencyCardHeight != null || appTitleFontSize != null || appTitleBarHeight != null || appTitle != null || showTopHeader != null || showTicker != null || showHomeIntro != null || homeGreeting != null || homeIntroTitle != null || homeIntroDescription != null || homeIntroTitleSize != null || homeIntroDescriptionSize != null || backgroundImageUrl != null || homePackages != null || homePackageColumns != null || packageTitleFontSize != null || packageDescriptionFontSize != null || rectangleHeight != null || rectangleImageSize != null || rectangleTitleFontSize != null || rectangleDescriptionFontSize != null || rectangleShowImage != null || rectangleTitleAlign != null || rectangleDescriptionAlign != null || rectangleClickable != null
+                currencyCardHeight != null || appTitleFontSize != null || appTitleBarHeight != null || appTitle != null || showTopHeader != null || showTicker != null || showHomeIntro != null || homeGreeting != null || homeIntroTitle != null || homeIntroDescription != null || homeIntroTitleSize != null || homeIntroDescriptionSize != null || backgroundImageUrl != null || homePackages != null || homePackageColumns != null || packageTitleFontSize != null || packageDescriptionFontSize != null || rectangleHeight != null || rectangleImageSize != null || rectangleTitleFontSize != null || rectangleDescriptionFontSize != null || rectangleShowImage != null || rectangleTitleAlign != null || rectangleDescriptionAlign != null || rectangleClickable != null || rechargeDollarRate != null || orderWhatsapp != null || orderMessage != null
     }
 }
