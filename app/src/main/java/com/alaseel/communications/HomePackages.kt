@@ -306,6 +306,7 @@ internal fun HomePackagesAdminSection(
         parentId = currentParentId
         aspect = "portrait"
         enabled = true
+        itemShowOrderButton = true
         itemRectangleHeight = rectangleHeight
         itemRectangleImageSize = rectangleImageSize
         itemRectangleTitleFontSize = rectangleTitleFontSize
@@ -424,6 +425,7 @@ internal fun HomePackagesAdminSection(
                         FilterChip(selected = cardType == "recharge", onClick = { cardType = "recharge" }, label = { Text("بطاقة شحن ذكية") })
                     }
                     if (cardType == "recharge") {
+                        Text("كل تطبيق تضيفه هنا يكون بطاقة مستقلة باسمه وصورته وتسعيرته، ويمكنك إضافة تطبيق آخر بنفس الطريقة.", color = Color(0xFF68736C), fontSize = 11.sp)
                         OutlinedTextField(rechargeUnitLabel, { rechargeUnitLabel = it }, label = { Text("اسم وحدة الشحن (كونزة / نقطة / UC)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                         OutlinedTextField(rechargeUnitQuantity, { rechargeUnitQuantity = it.filter { ch -> ch.isDigit() || ch == '.' } }, label = { Text("كمية الوحدة التي تحدد سعرها") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal))
                         OutlinedTextField(rechargeRate, { rechargeRate = it.filter { ch -> ch.isDigit() || ch == '.' } }, label = { Text("سعر هذه الكمية بالدولار") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal))
