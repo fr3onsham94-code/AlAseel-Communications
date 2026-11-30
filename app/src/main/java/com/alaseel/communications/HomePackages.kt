@@ -39,7 +39,8 @@ internal data class HomePackage(
     val price: String = "",
     val cardType: String = "normal",
     val rechargeUnitLabel: String = "كونزة",
-    val rechargeUsdPer1000: Double? = null,
+    val rechargeUnitQuantity: Double = 1000.0,
+    val rechargeUsdPerUnit: Double? = null,
     val rectangleHeight: Float? = null,
     val rectangleImageSize: Float? = null,
     val rectangleTitleFontSize: Float? = null,
@@ -55,7 +56,9 @@ internal data class HomePackage(
         .put("image_url", imageUrl).put("target_url", targetUrl)
         .put("aspect", aspect).put("enabled", enabled).put("price", price)
         .put("card_type", cardType).put("recharge_unit_label", rechargeUnitLabel)
-        .put("recharge_usd_per_1000", rechargeUsdPer1000)
+        .put("recharge_unit_quantity", rechargeUnitQuantity)
+        .put("recharge_usd_per_unit", rechargeUsdPerUnit)
+        .put("recharge_usd_per_1000", rechargeUsdPerUnit?.let { it * 1000.0 / rechargeUnitQuantity })
         .put("rectangle_height_dp", rectangleHeight).put("rectangle_image_size_dp", rectangleImageSize)
         .put("rectangle_title_font_size_sp", rectangleTitleFontSize).put("rectangle_description_font_size_sp", rectangleDescriptionFontSize)
         .put("rectangle_show_image", rectangleShowImage).put("rectangle_title_align", rectangleTitleAlign)
@@ -74,7 +77,9 @@ internal data class HomePackage(
             price = json.optString("price"),
             cardType = json.optString("card_type", "normal").takeIf { it in setOf("normal", "recharge") } ?: "normal",
             rechargeUnitLabel = json.optString("recharge_unit_label", "كونزة"),
-            rechargeUsdPer1000 = json.optDouble("recharge_usd_per_1000", Double.NaN).takeIf { it.isFinite() && it > 0.0 },
+            rechargeUnitQuantity = json.optDouble("recharge_unit_quantity", 1000.0).takeIf { it.isFinite() && it > 0.0 } ?: 1000.0,
+            rechargeUsdPerUnit = json.optDouble("recharge_usd_per_unit", Double.NaN).takeIf { it.isFinite() && it > 0.0 }
+                ?: json.optDouble("recharge_usd_per_1000", Double.NaN).takeIf { it.isFinite() && it > 0.0 },
             rectangleHeight = json.optDouble("rectangle_height_dp", Double.NaN).toFloat().takeIf { it.isFinite() && it in 5f..500f },
             rectangleImageSize = json.optDouble("rectangle_image_size_dp", Double.NaN).toFloat().takeIf { it.isFinite() && it in 55f..180f },
             rectangleTitleFontSize = json.optDouble("rectangle_title_font_size_sp", Double.NaN).toFloat().takeIf { it.isFinite() && it in 10f..28f },
@@ -203,6 +208,7 @@ internal fun HomePackagesAdminSection(
     var price by remember { mutableStateOf("") }
     var cardType by remember { mutableStateOf("normal") }
     var rechargeUnitLabel by remember { mutableStateOf("كونزة") }
+    var rechargeUnitQuantity by remember { mutableStateOf("1000") }
     var rechargeRate by remember { mutableStateOf("1") }
     var parentId by remember { mutableStateOf("") }
     var aspect by remember { mutableStateOf("portrait") }
@@ -228,6 +234,7 @@ internal fun HomePackagesAdminSection(
         price = ""
         cardType = "normal"
         rechargeUnitLabel = "كونزة"
+        rechargeUnitQuantity = "1000"
         rechargeRate = "1"
         parentId = parent
         aspect = "portrait"
@@ -252,7 +259,8 @@ internal fun HomePackagesAdminSection(
         price = item.price
         cardType = item.cardType
         rechargeUnitLabel = item.rechargeUnitLabel
-        rechargeRate = item.rechargeUsdPer1000?.toString() ?: "1"
+        rechargeUnitQuantity = item.rechargeUnitQuantity.toString()
+        rechargeRate = item.rechargeUsdPerUnit?.toString() ?: "1"
         parentId = item.parentId
         aspect = item.aspect
         enabled = item.enabled
@@ -399,8 +407,10 @@ internal fun HomePackagesAdminSection(
                     }
                     if (cardType == "recharge") {
                         OutlinedTextField(rechargeUnitLabel, { rechargeUnitLabel = it }, label = { Text("اسم وحدة الشحن (كونزة / نقطة / UC)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                        OutlinedTextField(rechargeRate, { rechargeRate = it }, label = { Text("سعر كل 1000 وحدة بالدولار") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal))
-                        Text("سعر الليرة سيُحسب لاحقاً من سعر دولار الشحن المركزي.", color = Color(0xFF68736C), fontSize = 11.sp)
+                        OutlinedTextField(rechargeUnitQuantity, { rechargeUnitQuantity = it.filter { ch -> ch.isDigit() || ch == '.' } }, label = { Text("كمية الوحدة التي تحدد سعرها") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal))
+                        OutlinedTextField(rechargeRate, { rechargeRate = it.filter { ch -> ch.isDigit() || ch == '.' } }, label = { Text("سعر هذه الكمية بالدولار") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal))
+                        Text("مثال: كمية الوحدة 100 أو 250 أو 500، وتحدد سعرها بالدولار. يمكن للزبون طلب أي كمية حتى أقل من وحدة التسعير.", color = Color(0xFF68736C), fontSize = 11.sp)
+                        Text("سعر الليرة يُحسب تلقائياً من سعر دولار الشحن المركزي.", color = Color(0xFF68736C), fontSize = 11.sp)
                     }
                     Text("شكل البطاقة", color = Color(0xFF0B3B36))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -431,7 +441,7 @@ internal fun HomePackagesAdminSection(
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = {
-                            if (title.isNotBlank() && (cardType != "recharge" || rechargeRate.toDoubleOrNull()?.let { it.isFinite() && it > 0.0 } == true)) {
+                            if (title.isNotBlank() && (cardType != "recharge" || (rechargeUnitQuantity.toDoubleOrNull()?.let { it.isFinite() && it > 0.0 } == true && rechargeRate.toDoubleOrNull()?.let { it.isFinite() && it > 0.0 } == true))) {
                                 val item = HomePackage(
                                     id = selectedId.ifBlank { UUID.randomUUID().toString() },
                                     parentId = if (selectedId.isBlank()) parentId else packages.firstOrNull { it.id == selectedId }?.parentId ?: parentId,
@@ -444,7 +454,8 @@ internal fun HomePackagesAdminSection(
                                     price = price.trim(),
                                     cardType = cardType,
                                     rechargeUnitLabel = rechargeUnitLabel.trim().ifBlank { "وحدة" },
-                                    rechargeUsdPer1000 = if (cardType == "recharge") rechargeRate.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 } else null,
+                                    rechargeUnitQuantity = if (cardType == "recharge") rechargeUnitQuantity.toDoubleOrNull() ?: 1000.0 else 1000.0,
+                                    rechargeUsdPerUnit = if (cardType == "recharge") rechargeRate.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 } else null,
                                     rectangleHeight = if (aspect == "rectangle") itemRectangleHeight else null,
                                     rectangleImageSize = if (aspect == "rectangle") itemRectangleImageSize else null,
                                     rectangleTitleFontSize = if (aspect == "rectangle") itemRectangleTitleFontSize else null,
@@ -597,8 +608,9 @@ internal fun SmartRechargePage(
 ) {
     var quantityText by rememberSaveable(item.id) { mutableStateOf("") }
     val quantity = runCatching { java.math.BigDecimal(quantityText.trim().replace(",", "")) }.getOrNull()?.takeIf { it >= java.math.BigDecimal.ZERO } ?: java.math.BigDecimal.ZERO
-    val usdPerThousand = java.math.BigDecimal.valueOf(item.rechargeUsdPer1000 ?: 1.0)
-    val usd = quantity.multiply(usdPerThousand).divide(java.math.BigDecimal("1000"))
+    val unitQuantity = java.math.BigDecimal.valueOf(item.rechargeUnitQuantity)
+    val usdPerUnit = java.math.BigDecimal.valueOf(item.rechargeUsdPerUnit ?: 1.0)
+    val usd = quantity.multiply(usdPerUnit).divide(unitQuantity, 16, java.math.RoundingMode.HALF_UP).stripTrailingZeros()
     val local = usd.multiply(java.math.BigDecimal.valueOf(dollarRate))
     val numberFormat = remember { java.text.DecimalFormat("#,##0.############################") }
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -614,7 +626,7 @@ internal fun SmartRechargePage(
                     AsyncImage(item.imageUrl, contentDescription = item.title, modifier = Modifier.fillMaxWidth().height(150.dp), contentScale = ContentScale.Fit)
                 }
                 Text(item.title, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 21.sp)
-                Text("سعر كل 1000 \${item.rechargeUnitLabel}: \${numberFormat.format(usdPerThousand)} $", color = Color(0xFF68736C), fontSize = 13.sp)
+                Text("سعر كل \${numberFormat.format(unitQuantity)} \${item.rechargeUnitLabel}: \${numberFormat.format(usdPerUnit)} $", color = Color(0xFF68736C), fontSize = 13.sp)
                 OutlinedTextField(
                     value = quantityText,
                     onValueChange = { value -> quantityText = value.filter { it.isDigit() || it == '.' || it == ',' } },
