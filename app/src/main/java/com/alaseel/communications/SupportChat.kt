@@ -83,7 +83,7 @@ internal fun CustomerSupportOverlay(context:Context,settings:SupportUiSettings) 
     val left=settings.position.contains("اليسار");val top=settings.position.contains("أعلى")
     Box(Modifier.fillMaxSize().padding(top=if(top) 12.dp else 0.dp,bottom=if(top) 0.dp else 76.dp),contentAlignment=when{top&&left->Alignment.TopStart;top->Alignment.TopEnd;left->Alignment.BottomStart;else->Alignment.BottomEnd}){
         if(opened){
-            Card(Modifier.padding(12.dp).width(settings.widthDp.dp.coerceIn(260f,380f)).height(settings.heightDp.dp.coerceIn(300f,600f)),shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=Color.White),elevation=CardDefaults.cardElevation(12.dp)){
+            Card(Modifier.padding(12.dp).width(settings.widthDp.dp.coerceIn(260.dp,380.dp)).height(settings.heightDp.dp.coerceIn(300.dp,600.dp)),shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=Color.White),elevation=CardDefaults.cardElevation(12.dp)){
                 Column(Modifier.fillMaxSize()){
                     Row(Modifier.fillMaxWidth().background(Color(0xFF0B3B36)).padding(13.dp),verticalAlignment=Alignment.CenterVertically){
                         Column(Modifier.weight(1f)){Text("الدعم الفني",color=Color.White,fontWeight=FontWeight.Bold);Text(if(customerNo>0)"رقم الزبون #$customerNo" else "نحن هنا لمساعدتك",color=Color(0xFFD8BD7A),fontSize=11.sp)}
@@ -120,7 +120,7 @@ internal fun CustomerSupportOverlay(context:Context,settings:SupportUiSettings) 
                 }
             }
         }else{
-            Surface(Modifier.padding(14.dp).size(settings.sizeDp.dp.coerceIn(40f,100f)).clickable{opened=true},shape=RoundedCornerShape(50),color=Color(0xFF0B3B36),shadowElevation=8.dp){
+            Surface(Modifier.padding(14.dp).size(settings.sizeDp.dp.coerceIn(40.dp,100.dp)).clickable{opened=true},shape=RoundedCornerShape(50),color=Color(0xFF0B3B36),shadowElevation=8.dp){
                 Box(contentAlignment=Alignment.Center){if(settings.iconUrl.startsWith("https://")) AsyncImage(model=settings.iconUrl,contentDescription="الدعم الفني",modifier=Modifier.fillMaxSize().padding(4.dp)) else Text("؟",color=Color(0xFFD8BD7A),fontSize=28.sp,fontWeight=FontWeight.Bold); if(hasUnread) Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(11.dp).background(Color.Red,RoundedCornerShape(50)))}
             }
         }
