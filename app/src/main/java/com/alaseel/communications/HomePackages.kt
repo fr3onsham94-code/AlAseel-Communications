@@ -438,7 +438,9 @@ internal fun HomePackagesAdminSection(
             )
         } else {
             currentItems.forEach { item ->
-                val childCount = (packageBranchIds(packages, item.id).size - 1).coerceAtLeast(0)
+                val branchIds = packageBranchIds(packages, item.id)
+                val childCount = (branchIds.size - 1).coerceAtLeast(0)
+                var moveExpanded by remember(item.id) { mutableStateOf(false) }
                 Column(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
                         .background(Color(0xFFF1F0EA)).padding(10.dp),
@@ -500,11 +502,23 @@ internal fun HomePackagesAdminSection(
                                 }
                             }
                         }) { Text("↓") }
+                        TextButton(onClick = { moveExpanded = true }) { Text("نقل") }
+                        DropdownMenu(expanded = moveExpanded, onDismissRequest = { moveExpanded = false }) {
+                            DropdownMenuItem(text = { Text("الباقات الرئيسية") }, onClick = {
+                                onPackages(packages.map { if (it.id == item.id) it.copy(parentId = "") else it })
+                                moveExpanded = false
+                            })
+                            packages.filter { it.id !in branchIds }.forEach { destination ->
+                                DropdownMenuItem(text = { Text(destination.title) }, onClick = {
+                                    onPackages(packages.map { if (it.id == item.id) it.copy(parentId = destination.id) else it })
+                                    moveExpanded = false
+                                })
+                            }
+                        }
                         TextButton(onClick = { currentParentId = item.id; clearForParent(item.id) }) { Text("＋ داخلية") }
                         TextButton(onClick = {
-                            val branch = packageBranchIds(packages, item.id)
-                            onPackages(packages.filterNot { it.id in branch })
-                            if (selectedId in branch) clearEditor()
+                            onPackages(packages.filterNot { it.id in branchIds })
+                            if (selectedId in branchIds) clearEditor()
                         }) { Text("حذف") }
                     }
                 }
