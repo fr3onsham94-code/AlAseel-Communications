@@ -693,28 +693,7 @@ internal fun HomePackagesAdminSection(
                 val branchIds = packageBranchIds(packages, item.id)
                 val childCount = (branchIds.size - 1).coerceAtLeast(0)
                 var moveExpanded by remember(item.id) { mutableStateOf(false) }
-                Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFFF1F0EA)).padding(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Row(
-                        Modifier.fillMaxWidth().clickable {
-                            currentParentId = item.id
-                            clearEditor()
-                        },
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(item.title, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
-                            Text(
-                                "$childCount باقة ضمن هذا القسم  •  " + if (item.enabled) "ظاهرة" else "مخفية",
-                                color = Color(0xFF68736C),
-                                fontSize = 10.sp
-                            )
-                        }
-                        Text("فتح  ←", color = Color(0xFF9A742B), fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                    }
+                var optionsExpanded by remember(item.id) { mutableStateOf(false) }
                     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         TextButton(onClick = { load(item) }) { Text("تعديل") }
                         TextButton(onClick = {
