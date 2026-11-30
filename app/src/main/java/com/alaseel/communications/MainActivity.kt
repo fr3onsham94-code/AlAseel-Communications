@@ -133,6 +133,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
     var rechargeDollarRate by remember { mutableStateOf(prefs.getFloat("recharge_dollar_rate", 16000f).toDouble()) }
     var orderWhatsapp by remember { mutableStateOf(prefs.getString("order_whatsapp", "") ?: "") }
     var orderMessage by remember { mutableStateOf(prefs.getString("order_message", "") ?: "") }
+    var showOrderButton by remember { mutableStateOf(prefs.getBoolean("show_order_button", true)) }
     var selectedRechargePackage by remember { mutableStateOf<HomePackage?>(null) }
     var selectedOrderPackage by remember { mutableStateOf<HomePackage?>(null) }
     var currency by rememberSaveable { mutableStateOf("العملتان") }
@@ -199,6 +200,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
         loaded.rechargeDollarRate?.let { rechargeDollarRate = it }
         loaded.orderWhatsapp?.let { orderWhatsapp = it }
         loaded.orderMessage?.let { orderMessage = it }
+        loaded.showOrderButton?.let { showOrderButton = it }
         loaded.homePackages?.let { homePackages = it }
         loaded.homePackageColumns?.let { homePackageColumns = it }
         loaded.packageTitleFontSize?.let { packageTitleFontSize = it }
@@ -239,6 +241,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
             refreshed.rechargeDollarRate?.let { rechargeDollarRate = it }
             refreshed.orderWhatsapp?.let { orderWhatsapp = it }
             refreshed.orderMessage?.let { orderMessage = it }
+            refreshed.showOrderButton?.let { showOrderButton = it }
             refreshed.homePackages?.let { homePackages = it }
             refreshed.homePackageColumns?.let { homePackageColumns = it }
             refreshed.packageTitleFontSize?.let { packageTitleFontSize = it }
@@ -286,7 +289,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                     Column(Modifier.fillMaxSize().padding(16.dp)) {
                     when (page) {
                         "exchange" -> ExchangePage(cardBorderWidth, currencyCardHeight, marketRefreshSignal, onRefreshAll = { marketRefreshSignal++ })
-                        "home" -> HomePage(showIntro = showHomeIntro, greeting = homeGreeting, introTitle = homeIntroTitle, description = homeIntroDescription, titleSize = homeIntroTitleSize, descriptionSize = homeIntroDescriptionSize, packages = homePackages, packageColumns = homePackageColumns, packageTitleFontSize = packageTitleFontSize, packageDescriptionFontSize = packageDescriptionFontSize, rectangleHeight = rectangleHeight, rectangleImageSize = rectangleImageSize, rectangleTitleFontSize = rectangleTitleFontSize, rectangleDescriptionFontSize = rectangleDescriptionFontSize, rectangleShowImage = rectangleShowImage, rectangleTitleAlign = rectangleTitleAlign, rectangleDescriptionAlign = rectangleDescriptionAlign, rectangleClickable = rectangleClickable, onOrder = { item -> selectedOrderPackage = item; page = "packageOrder" }, onPackage = { item ->
+                        "home" -> HomePage(showIntro = showHomeIntro, greeting = homeGreeting, introTitle = homeIntroTitle, description = homeIntroDescription, titleSize = homeIntroTitleSize, descriptionSize = homeIntroDescriptionSize, packages = homePackages, packageColumns = homePackageColumns, packageTitleFontSize = packageTitleFontSize, packageDescriptionFontSize = packageDescriptionFontSize, rectangleHeight = rectangleHeight, rectangleImageSize = rectangleImageSize, rectangleTitleFontSize = rectangleTitleFontSize, rectangleDescriptionFontSize = rectangleDescriptionFontSize, rectangleShowImage = rectangleShowImage, rectangleTitleAlign = rectangleTitleAlign, rectangleDescriptionAlign = rectangleDescriptionAlign, rectangleClickable = rectangleClickable, showOrderButton = showOrderButton, onOrder = { item -> selectedOrderPackage = item; page = "packageOrder" }, onPackage = { item ->
                             val hasChildren = homePackages.any { it.enabled && it.parentId == item.id }
                             if (hasChildren || item.targetUrl.isBlank()) {
                                 packageParentId = item.id
@@ -313,7 +316,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                                     page = "packageOrder"
                                 } else { packageWebUrl = item.targetUrl; page = "packageWeb" }
                                 }
-                            }, onOrder = { item -> selectedOrderPackage = item; page = "packageOrder" }, titleFontSize = packageTitleFontSize, descriptionFontSize = packageDescriptionFontSize, rectangleHeight = rectangleHeight, rectangleImageSize = rectangleImageSize, rectangleTitleFontSize = rectangleTitleFontSize, rectangleDescriptionFontSize = rectangleDescriptionFontSize, rectangleShowImage = rectangleShowImage, rectangleTitleAlign = rectangleTitleAlign, rectangleDescriptionAlign = rectangleDescriptionAlign, rectangleClickable = rectangleClickable)
+                            }, onOrder = { item -> selectedOrderPackage = item; page = "packageOrder" }, titleFontSize = packageTitleFontSize, descriptionFontSize = packageDescriptionFontSize, rectangleHeight = rectangleHeight, rectangleImageSize = rectangleImageSize, rectangleTitleFontSize = rectangleTitleFontSize, rectangleDescriptionFontSize = rectangleDescriptionFontSize, rectangleShowImage = rectangleShowImage, rectangleTitleAlign = rectangleTitleAlign, rectangleDescriptionAlign = rectangleDescriptionAlign, rectangleClickable = rectangleClickable, showOrderButton = showOrderButton)
                         }
                         "recharge" -> selectedRechargePackage?.let { item ->
                             SmartRechargePage(item, rechargeDollarRate, orderWhatsapp, orderMessage) {
@@ -410,7 +413,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                                             homePackages, homePackageColumns,
                                             packageTitleFontSize, packageDescriptionFontSize, rectangleHeight, rectangleImageSize, rectangleTitleFontSize, rectangleDescriptionFontSize,
                                             rectangleShowImage, rectangleTitleAlign, rectangleDescriptionAlign, rectangleClickable,
-                                            rechargeDollarRate, orderWhatsapp, orderMessage
+                                            rechargeDollarRate, orderWhatsapp, orderMessage, showOrderButton
                                         )
                                         val result = withContext(Dispatchers.IO) { RemoteAdmin.publish(token, config) }
                                         adminMessage = result
@@ -1037,7 +1040,7 @@ private data class GoldMarketData(
     val silverOunceUsd: String
 )
 
-private suspend fun fetchPmaGoldPrices(): GoldMarketData = withContext(Dispatchers.IO) {
+private suspend fun fetchPmaGoldPricesJson(): GoldMarketData = withContext(Dispatchers.IO) {
     val connection = (URL("https://pma.gov.sy/prices/bulletin.json").openConnection() as java.net.HttpURLConnection).apply {
         connectTimeout = 20000
         readTimeout = 20000
@@ -1187,6 +1190,64 @@ private suspend fun fetchPmaGoldPrices(): GoldMarketData = withContext(Dispatche
         GoldMarketData(orderedRows, goldOunce, silverOunce)
     } finally {
         connection.disconnect()
+    }
+}
+
+private suspend fun fetchPmaGoldPrices(): GoldMarketData = withContext(Dispatchers.IO) {
+    try {
+        fetchPmaGoldPricesJson()
+    } catch (jsonError: Exception) {
+        val connection = (URL("https://pma.sy/").openConnection() as java.net.HttpURLConnection).apply {
+            connectTimeout = 20000
+            readTimeout = 20000
+            instanceFollowRedirects = true
+            requestMethod = "GET"
+            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
+            setRequestProperty("Accept", "text/html,application/xhtml+xml")
+            setRequestProperty("Accept-Language", "ar,en;q=0.8")
+            setRequestProperty("Cache-Control", "no-cache")
+        }
+        try {
+            if (connection.responseCode !in 200..299) throw IllegalStateException("تعذر الوصول إلى نشرة الذهب")
+            val html = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val text = Html.fromHtml(html, Html.FROM_HTML_MODE_LEGACY).toString()
+                .replace('\u00A0', ' ').replace(Regex("\\s+"), " ").trim()
+            val titles = listOf("ذهب عيار 24", "ذهب عيار 22", "ذهب عيار 21", "ذهب عيار 18", "ذهب عيار 14", "فضة", "بلاتين")
+            fun extract(label: String, nextLabels: List<String>): String {
+                val start = text.indexOf(label, ignoreCase = true)
+                if (start < 0) return ""
+                val from = start + label.length
+                val end = nextLabels.mapNotNull { text.indexOf(it, from, ignoreCase = true).takeIf { p -> p >= 0 } }.minOrNull() ?: (from + 1800).coerceAtMost(text.length)
+                return text.substring(from, end)
+            }
+            fun price(block: String, label: String): String {
+                val match = Regex(Regex.escape(label) + "\\s*([0-9][0-9,]*(?:\\.[0-9]+)?)", RegexOption.IGNORE_CASE).find(block)
+                return match?.groupValues?.get(1)?.replace(",", "").orEmpty()
+            }
+            val rows = mutableListOf<GoldPriceRow>()
+            for (karat in listOf("21", "18", "24", "22", "14")) {
+                val title = "ذهب عيار $karat"
+                val block = extract(title, titles.filter { it != title } + listOf("أونصة الذهب العالمية"))
+                val buySyp = price(block, "شراء (SYP)")
+                val sellSyp = price(block, "مبيع (SYP)")
+                if (buySyp.isNotBlank() && sellSyp.isNotBlank()) rows.add(GoldPriceRow("gold_$karat", title, "غرام", buySyp, sellSyp, price(block, "شراء (USD)"), price(block, "مبيع (USD)")))
+            }
+            for ((label, id) in listOf("فضة" to "silver", "بلاتين" to "platinum")) {
+                val block = extract(label, titles.filter { it != label } + listOf("أونصة الذهب العالمية"))
+                val buySyp = price(block, "شراء (SYP)")
+                val sellSyp = price(block, "مبيع (SYP)")
+                if (buySyp.isNotBlank() && sellSyp.isNotBlank()) rows.add(GoldPriceRow(id, label, "غرام", buySyp, sellSyp, price(block, "شراء (USD)"), price(block, "مبيع (USD)")))
+            }
+            fun ounce(label: String): String {
+                val block = extract(label, listOf(if (label.contains("الذهب")) "أونصة الفضة العالمية" else "ذهب عيار 21"))
+                return Regex("([0-9][0-9,]*(?:\\.[0-9]+)?)\\s*USD", RegexOption.IGNORE_CASE).find(block)?.groupValues?.get(1)?.replace(",", "").orEmpty()
+            }
+            val result = GoldMarketData(rows, ounce("أونصة الذهب العالمية"), ounce("أونصة الفضة العالمية"))
+            if (result.rows.isEmpty() && result.goldOunceUsd.isBlank() && result.silverOunceUsd.isBlank()) throw IllegalStateException("لم يتم التعرف على بيانات نشرة الذهب")
+            result
+        } finally {
+            connection.disconnect()
+        }
     }
 }
 
@@ -1517,7 +1578,7 @@ private fun RepairPage(repairs: List<Repair>, onAdd: (String, String, String, St
 }
 
 @Composable
-private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontSize: (Float) -> Unit, appTitleBarHeight: Float, onAppTitleBarHeight: (Float) -> Unit, appTitle: String, onAppTitle: (String) -> Unit, showTopHeader: Boolean, onShowTopHeader: (Boolean) -> Unit, showTicker: Boolean, onShowTicker: (Boolean) -> Unit, showHomeIntro: Boolean, onShowHomeIntro: (Boolean) -> Unit, homeGreeting: String, onHomeGreeting: (String) -> Unit, homeIntroTitle: String, onHomeIntroTitle: (String) -> Unit, homeIntroDescription: String, onHomeIntroDescription: (String) -> Unit, homeIntroTitleSize: Float, onHomeIntroTitleSize: (Float) -> Unit, homeIntroDescriptionSize: Float, onHomeIntroDescriptionSize: (Float) -> Unit, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, currencyCardHeight: Float, onCurrencyCardHeight: (Float) -> Unit, onLogin: (String, String) -> Unit, onForgotPassword: (String) -> Unit, products: List<Product>, repairs: List<Repair>, exchange: String, rechargeDollarRate: Double, onRechargeDollarRate: (Double) -> Unit, orderWhatsapp: String, onOrderWhatsapp: (String) -> Unit, orderMessage: String, onOrderMessage: (String) -> Unit, onExchange: (String) -> Unit, onAddProduct: (String, Double, Double) -> Unit, onStatus: (String, String) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit, onPublish: () -> Unit, publishMessage: String, homePackages: List<HomePackage>, homePackageColumns: Int, onHomePackages: (List<HomePackage>) -> Unit, onHomePackageColumns: (Int) -> Unit, packageTitleFontSize: Float, onPackageTitleFontSize: (Float) -> Unit, packageDescriptionFontSize: Float, onPackageDescriptionFontSize: (Float) -> Unit, rectangleHeight: Float, onRectangleHeight: (Float) -> Unit, rectangleImageSize: Float, onRectangleImageSize: (Float) -> Unit, rectangleTitleFontSize: Float, onRectangleTitleFontSize: (Float) -> Unit, rectangleDescriptionFontSize: Float, onRectangleDescriptionFontSize: (Float) -> Unit, rectangleShowImage: Boolean, onRectangleShowImage: (Boolean) -> Unit, rectangleTitleAlign: String, onRectangleTitleAlign: (String) -> Unit, rectangleDescriptionAlign: String, onRectangleDescriptionAlign: (String) -> Unit, rectangleClickable: Boolean, onRectangleClickable: (Boolean) -> Unit, onAddAdmin: (String, String) -> Unit) {
+private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontSize: (Float) -> Unit, appTitleBarHeight: Float, onAppTitleBarHeight: (Float) -> Unit, appTitle: String, onAppTitle: (String) -> Unit, showTopHeader: Boolean, onShowTopHeader: (Boolean) -> Unit, showTicker: Boolean, onShowTicker: (Boolean) -> Unit, showHomeIntro: Boolean, onShowHomeIntro: (Boolean) -> Unit, homeGreeting: String, onHomeGreeting: (String) -> Unit, homeIntroTitle: String, onHomeIntroTitle: (String) -> Unit, homeIntroDescription: String, onHomeIntroDescription: (String) -> Unit, homeIntroTitleSize: Float, onHomeIntroTitleSize: (Float) -> Unit, homeIntroDescriptionSize: Float, onHomeIntroDescriptionSize: (Float) -> Unit, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, currencyCardHeight: Float, onCurrencyCardHeight: (Float) -> Unit, onLogin: (String, String) -> Unit, onForgotPassword: (String) -> Unit, products: List<Product>, repairs: List<Repair>, exchange: String, rechargeDollarRate: Double, onRechargeDollarRate: (Double) -> Unit, orderWhatsapp: String, onOrderWhatsapp: (String) -> Unit, orderMessage: String, onOrderMessage: (String) -> Unit, showOrderButton: Boolean, onShowOrderButton: (Boolean) -> Unit, onExchange: (String) -> Unit, onAddProduct: (String, Double, Double) -> Unit, onStatus: (String, String) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit, onPublish: () -> Unit, publishMessage: String, homePackages: List<HomePackage>, homePackageColumns: Int, onHomePackages: (List<HomePackage>) -> Unit, onHomePackageColumns: (Int) -> Unit, packageTitleFontSize: Float, onPackageTitleFontSize: (Float) -> Unit, packageDescriptionFontSize: Float, onPackageDescriptionFontSize: (Float) -> Unit, rectangleHeight: Float, onRectangleHeight: (Float) -> Unit, rectangleImageSize: Float, onRectangleImageSize: (Float) -> Unit, rectangleTitleFontSize: Float, onRectangleTitleFontSize: (Float) -> Unit, rectangleDescriptionFontSize: Float, onRectangleDescriptionFontSize: (Float) -> Unit, rectangleShowImage: Boolean, onRectangleShowImage: (Boolean) -> Unit, rectangleTitleAlign: String, onRectangleTitleAlign: (String) -> Unit, rectangleDescriptionAlign: String, onRectangleDescriptionAlign: (String) -> Unit, rectangleClickable: Boolean, onRectangleClickable: (Boolean) -> Unit, onAddAdmin: (String, String) -> Unit) {
     if (!isAdmin) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             var user by rememberSaveable { mutableStateOf("") }
@@ -1549,7 +1610,7 @@ private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontS
             AdminNavigationCard("معلومات الطلب", "سعر دولار الشحن ورقم واتساب ورسالة الطلب", "message") { section = "معلومات الطلب" }
             AdminNavigationCard("الهوية والمقدمة", "اسم المركز ومقدمة الصفحة الرئيسية", "badge") { section = "الهوية والمقدمة" }
             AdminNavigationCard("الخلفية والمظهر", "الخلفية والإطارات وأحجام البطاقات", "palette") { section = "الخلفية والمظهر" }
-            AdminNavigationCard("شريط أسعار العملات", "السرعة والاتجاه والعملات وطريقة العرض", "trending_up") { section = "شريط أسعار العملات" }
+            AdminNavigationCard("شريط أسعار العملات", "إظهار الشريط والتحكم بحركته ومحتواه", "trending_up") { section = "شريط أسعار العملات" }
             AdminNavigationCard("الأسعار والمنتجات", "سعر الصرف وإضافة المنتجات", "inventory") { section = "الأسعار والمنتجات" }
             AdminNavigationCard("طلبات الصيانة", "متابعة الطلبات وتحديث حالتها", "build") { section = "طلبات الصيانة" }
             AdminNavigationCard("إدارة المديرين", "إضافة حساب مدير جديد", "admin") { section = "إدارة المديرين" }
@@ -1566,6 +1627,8 @@ private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontS
                     OutlinedTextField(rechargeDollarRate.toString(), { onRechargeDollarRate(it.toDoubleOrNull() ?: rechargeDollarRate) }, label = { Text("سعر دولار شحن التطبيقات بالليرة السورية") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
                     Text("هذا السعر يتضمن ربحك، ولا تضاف عليه أي عمولة أخرى.", color = MutedText, fontSize = 11.sp)
                     OutlinedTextField(orderWhatsapp, onOrderWhatsapp, label = { Text("رقم واتساب مع رمز الدولة، بدون +") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    Row(verticalAlignment = Alignment.CenterVertically) { Text("إظهار زر اطلب الآن على الباقات العادية", modifier = Modifier.weight(1f), color = Cream); Switch(checked = showOrderButton, onCheckedChange = onShowOrderButton) }
+                    Text("يمكنك إخفاء الزر دون التأثير على بطاقات الشحن الذكية.", color = MutedText, fontSize = 11.sp)
                     OutlinedTextField(orderMessage, onOrderMessage, label = { Text("رسالة إضافية اختيارية للطلب") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
                 }
                 "إدارة الباقات" -> {
@@ -1614,15 +1677,15 @@ private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontS
                     Slider(value = tickerHeight, onValueChange = onTickerHeight, valueRange = 36f..70f)
                     Text("حجم الكتابة: \${tickerFontSize.toInt()} sp", color = Cream)
                     Slider(value = tickerFontSize, onValueChange = onTickerFontSize, valueRange = 10f..20f)
-                    Text("طريقة عرض العملة")
+                    Text("ترتيب العلم وأسعار الشراء والمبيع", color = DeepGreen, fontWeight = FontWeight.Bold)
                     listOf("العلم ثم السعرين", "السعرين ثم العلم", "سعر ثم العلم ثم سعر").forEach { style ->
                         FilterChip(selected = tickerLayout == style, onClick = { onTickerLayout(style) }, label = { Text(style) })
                     }
-                    Text("اتجاه حركة الشريط")
+                    Text("اتجاه حركة الأسعار", color = DeepGreen, fontWeight = FontWeight.Bold)
                     listOf("من اليسار لليمين", "من اليمين لليسار").forEach { dir ->
                         FilterChip(selected = tickerDirection == dir, onClick = { onTickerDirection(dir) }, label = { Text(dir) })
                     }
-                    Text("العملات الظاهرة في الشريط")
+                    Text("اختر العملات التي تريد ظهورها في الشريط (اضغط لتفعيل أو إلغاء)", color = DeepGreen, fontWeight = FontWeight.Bold)
                     val availableCurrencies = listOf("USD" to "🇺🇸 الدولار", "EUR" to "🇪🇺 اليورو", "TRY" to "🇹🇷 التركي", "SAR" to "🇸🇦 السعودي", "AED" to "🇦🇪 الإماراتي", "GBP" to "🇬🇧 الإسترليني", "JOD" to "🇯🇴 الأردني", "KWD" to "🇰🇼 الكويتي", "EGP" to "🇪🇬 المصري", "QAR" to "🇶🇦 القطري", "CHF" to "🇨🇭 السويسري", "CAD" to "🇨🇦 الكندي", "AUD" to "🇦🇺 الأسترالي")
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(availableCurrencies) { item ->
@@ -1631,9 +1694,9 @@ private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontS
                     }
                     var extraCurrency by rememberSaveable { mutableStateOf("") }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(extraCurrency, { extraCurrency = it.uppercase().take(3) }, label = { Text("رمز عملة إضافية مثل CAD") }, modifier = Modifier.weight(1f), singleLine = true)
+                        OutlinedTextField(extraCurrency, { extraCurrency = it.uppercase().take(3) }, label = { Text("رمز عملة من 3 أحرف (اختياري)") }, modifier = Modifier.weight(1f), singleLine = true)
                         Spacer(Modifier.width(8.dp))
-                        Button(onClick = { if (extraCurrency.length == 3) { onAddCurrency(extraCurrency); extraCurrency = "" } }) { Text("إضافة") }
+                        Button(onClick = { if (extraCurrency.length == 3) { onAddCurrency(extraCurrency); extraCurrency = "" } }) { Text("إضافة الرمز") }
                     }
                 }
                 "الأسعار والمنتجات" -> AdminSection("الأسعار والمنتجات", "سعر الصرف وإضافة المنتجات", true) {
