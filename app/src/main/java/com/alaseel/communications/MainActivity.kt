@@ -158,7 +158,8 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
     var homeIntroTitleSize by remember { mutableFloatStateOf(29f) }
     var homeIntroDescriptionSize by remember { mutableFloatStateOf(14f) }
     var marketRefreshSignal by remember { mutableIntStateOf(0) }
-    var homePackages by remember { mutableStateOf(emptyList<HomePackage>()) }\n    var supportSettings by remember { mutableStateOf(SupportUiSettings()) }
+    var homePackages by remember { mutableStateOf(emptyList<HomePackage>()) }
+    var supportSettings by remember { mutableStateOf(SupportUiSettings()) }
     var homePackageColumns by remember { mutableIntStateOf(3) }
     var packageTitleFontSize by remember { mutableFloatStateOf(15f) }
     var packageDescriptionFontSize by remember { mutableFloatStateOf(11f) }
@@ -212,7 +213,8 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
         loaded.rectangleShowImage?.let { rectangleShowImage = it }
         loaded.rectangleTitleAlign?.let { rectangleTitleAlign = it }
         loaded.rectangleDescriptionAlign?.let { rectangleDescriptionAlign = it }
-        loaded.rectangleClickable?.let { rectangleClickable = it }\n        supportSettings = supportSettings.copy(enabled=loaded.supportEnabled ?: supportSettings.enabled,autoOpen=loaded.supportAutoOpen ?: supportSettings.autoOpen,position=loaded.supportPosition ?: supportSettings.position,sizeDp=loaded.supportSize ?: supportSettings.sizeDp,widthDp=loaded.supportWidth ?: supportSettings.widthDp,heightDp=loaded.supportHeight ?: supportSettings.heightDp,iconUrl=loaded.supportIconUrl ?: supportSettings.iconUrl)
+        loaded.rectangleClickable?.let { rectangleClickable = it }
+        supportSettings = supportSettings.copy(enabled=loaded.supportEnabled ?: supportSettings.enabled,autoOpen=loaded.supportAutoOpen ?: supportSettings.autoOpen,position=loaded.supportPosition ?: supportSettings.position,sizeDp=loaded.supportSize ?: supportSettings.sizeDp,widthDp=loaded.supportWidth ?: supportSettings.widthDp,heightDp=loaded.supportHeight ?: supportSettings.heightDp,iconUrl=loaded.supportIconUrl ?: supportSettings.iconUrl)
 
         // Recheck published settings periodically while the app remains open.
         while (true) {
@@ -253,7 +255,8 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
             refreshed.rectangleShowImage?.let { rectangleShowImage = it }
             refreshed.rectangleTitleAlign?.let { rectangleTitleAlign = it }
             refreshed.rectangleDescriptionAlign?.let { rectangleDescriptionAlign = it }
-            refreshed.rectangleClickable?.let { rectangleClickable = it }\n            supportSettings = supportSettings.copy(enabled=refreshed.supportEnabled ?: supportSettings.enabled,autoOpen=refreshed.supportAutoOpen ?: supportSettings.autoOpen,position=refreshed.supportPosition ?: supportSettings.position,sizeDp=refreshed.supportSize ?: supportSettings.sizeDp,widthDp=refreshed.supportWidth ?: supportSettings.widthDp,heightDp=refreshed.supportHeight ?: supportSettings.heightDp,iconUrl=refreshed.supportIconUrl ?: supportSettings.iconUrl)
+            refreshed.rectangleClickable?.let { rectangleClickable = it }
+            supportSettings = supportSettings.copy(enabled=refreshed.supportEnabled ?: supportSettings.enabled,autoOpen=refreshed.supportAutoOpen ?: supportSettings.autoOpen,position=refreshed.supportPosition ?: supportSettings.position,sizeDp=refreshed.supportSize ?: supportSettings.sizeDp,widthDp=refreshed.supportWidth ?: supportSettings.widthDp,heightDp=refreshed.supportHeight ?: supportSettings.heightDp,iconUrl=refreshed.supportIconUrl ?: supportSettings.iconUrl)
         }
     }
 
@@ -284,11 +287,13 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                     }
                 }
             ) { padding ->
+                Box(Modifier.fillMaxSize()) {
                 Column(Modifier.fillMaxSize().padding(padding)) {
                     if (showTicker) CurrencyTicker(tickerDuration.toInt(), tickerHeight, tickerFontSize, tickerDirection, tickerCurrencies, tickerLayout, marketRefreshSignal, onOpenExchange = { page = "exchange" })
                     Column(Modifier.fillMaxSize().padding(16.dp)) {
                     when (page) {
-                        "supportAdmin" -> SupportAdminPage(adminAccessToken)\n                        "exchange" -> ExchangePage(cardBorderWidth, currencyCardHeight, marketRefreshSignal, onRefreshAll = { marketRefreshSignal++ })
+                        "supportAdmin" -> SupportAdminPage(adminAccessToken)
+                        "exchange" -> ExchangePage(cardBorderWidth, currencyCardHeight, marketRefreshSignal, onRefreshAll = { marketRefreshSignal++ })
                         "home" -> HomePage(showIntro = showHomeIntro, greeting = homeGreeting, introTitle = homeIntroTitle, description = homeIntroDescription, titleSize = homeIntroTitleSize, descriptionSize = homeIntroDescriptionSize, packages = homePackages, packageColumns = homePackageColumns, packageTitleFontSize = packageTitleFontSize, packageDescriptionFontSize = packageDescriptionFontSize, rectangleHeight = rectangleHeight, rectangleImageSize = rectangleImageSize, rectangleTitleFontSize = rectangleTitleFontSize, rectangleDescriptionFontSize = rectangleDescriptionFontSize, rectangleShowImage = rectangleShowImage, rectangleTitleAlign = rectangleTitleAlign, rectangleDescriptionAlign = rectangleDescriptionAlign, rectangleClickable = rectangleClickable, showOrderButton = showOrderButton, onOrder = { item -> selectedOrderPackage = item; page = "packageOrder" }, onPackage = { item ->
                             val hasChildren = homePackages.any { it.enabled && it.parentId == item.id }
                             if (hasChildren || item.targetUrl.isBlank()) {
@@ -420,7 +425,10 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                                     }
                                 }
                             },
-                            publishMessage = adminMessage,\n                            supportSettings = supportSettings,\n                            onSupportSettings = { supportSettings = it },\n                            onSupportAdmin = { page = "supportAdmin" },
+                            publishMessage = adminMessage,
+                            supportSettings = supportSettings,
+                            onSupportSettings = { supportSettings = it },
+                            onSupportAdmin = { page = "supportAdmin" },
                             homePackages = homePackages,
                             homePackageColumns = homePackageColumns,
                             onHomePackages = { homePackages = it },
@@ -461,6 +469,8 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                         )
                     }
                     }
+                }
+                if (page != "supportAdmin") CustomerSupportOverlay(context, supportSettings)
                 }
             }
             }
@@ -1665,7 +1675,9 @@ private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontS
         if (section == "الرئيسية") {
             Text("لوحة الإدارة", color = DeepGreen, fontSize = 23.sp, fontWeight = FontWeight.Bold)
             Text("اختر القسم الذي تريد إدارته. كل قسم يفتح بصفحة مستقلة لتسهيل العمل.", color = MutedText, fontSize = 12.sp)
-            AdminNavigationCard("إدارة الباقات", "إضافة وتعديل ونسخ وترتيب الباقات والبطاقات", "layers") { section = "إدارة الباقات" }\n            AdminNavigationCard("الدعم الفني", "محادثات الزبائن والرد والحظر وإنهاء المحادثة", "message") { onSupportAdmin() }\n            AdminNavigationCard("إعدادات الدعم الفني", "مكان الزر وحجمه وصورته وظهوره", "settings") { section = "إعدادات الدعم الفني" }
+            AdminNavigationCard("إدارة الباقات", "إضافة وتعديل ونسخ وترتيب الباقات والبطاقات", "layers") { section = "إدارة الباقات" }
+            AdminNavigationCard("الدعم الفني", "محادثات الزبائن والرد والحظر وإنهاء المحادثة", "message") { onSupportAdmin() }
+            AdminNavigationCard("إعدادات الدعم الفني", "مكان الزر وحجمه وصورته وظهوره", "settings") { section = "إعدادات الدعم الفني" }
             AdminNavigationCard("معلومات الطلب", "سعر دولار الشحن ورقم واتساب ورسالة الطلب", "message") { section = "معلومات الطلب" }
             AdminNavigationCard("الهوية والمقدمة", "اسم المركز ومقدمة الصفحة الرئيسية", "badge") { section = "الهوية والمقدمة" }
             AdminNavigationCard("الخلفية والمظهر", "الخلفية والإطارات وأحجام البطاقات", "palette") { section = "الخلفية والمظهر" }
@@ -1682,7 +1694,18 @@ private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontS
             }
 
             when (section) {
-                "إعدادات الدعم الفني" -> AdminSection("إعدادات الدعم الفني", "التحكم بالزر العائم ونافذة المحادثة", true) {\n                    Row(verticalAlignment = Alignment.CenterVertically) { Text("إظهار زر الدعم الفني", modifier = Modifier.weight(1f), color = Cream); Switch(supportSettings.enabled,{onSupportSettings(supportSettings.copy(enabled=it))}) }\n                    Row(verticalAlignment = Alignment.CenterVertically) { Text("فتح نافذة المحادثة تلقائياً عند تشغيل التطبيق", modifier = Modifier.weight(1f), color = Cream); Switch(supportSettings.autoOpen,{onSupportSettings(supportSettings.copy(autoOpen=it))}) }\n                    Text("مكان الزر العائم",color=DeepGreen,fontWeight=FontWeight.Bold)\n                    listOf("أسفل اليمين","أسفل اليسار","أعلى اليمين","أعلى اليسار").forEach { p -> FilterChip(selected=supportSettings.position==p,onClick={onSupportSettings(supportSettings.copy(position=p))},label={Text(p)}) }\n                    Text("حجم الزر: ${supportSettings.sizeDp.toInt()} dp"); Slider(value=supportSettings.sizeDp,onValueChange={onSupportSettings(supportSettings.copy(sizeDp=it))},valueRange=40f..100f)\n                    Text("عرض نافذة المحادثة: ${supportSettings.widthDp.toInt()} dp"); Slider(value=supportSettings.widthDp,onValueChange={onSupportSettings(supportSettings.copy(widthDp=it))},valueRange=260f..380f)\n                    Text("ارتفاع نافذة المحادثة: ${supportSettings.heightDp.toInt()} dp"); Slider(value=supportSettings.heightDp,onValueChange={onSupportSettings(supportSettings.copy(heightDp=it))},valueRange=300f..600f)\n                    OutlinedTextField(supportSettings.iconUrl,{onSupportSettings(supportSettings.copy(iconUrl=it.trim()))},label={Text("رابط صورة زر الدعم (HTTPS)")},modifier=Modifier.fillMaxWidth(),singleLine=true)\n                    Text("اترك رابط الصورة فارغاً لاستخدام الأيقونة الافتراضية. انشر التعديلات من صفحة النشر.",color=MutedText,fontSize=11.sp)\n                }\n                "معلومات الطلب" -> AdminSection("معلومات الطلب", "إعدادات موحدة لجميع بطاقات الشحن والطلبات", true) {
+                "إعدادات الدعم الفني" -> AdminSection("إعدادات الدعم الفني", "التحكم بالزر العائم ونافذة المحادثة", true) {
+                    Row(verticalAlignment = Alignment.CenterVertically) { Text("إظهار زر الدعم الفني", modifier = Modifier.weight(1f), color = Cream); Switch(supportSettings.enabled,{onSupportSettings(supportSettings.copy(enabled=it))}) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Text("فتح نافذة المحادثة تلقائياً عند تشغيل التطبيق", modifier = Modifier.weight(1f), color = Cream); Switch(supportSettings.autoOpen,{onSupportSettings(supportSettings.copy(autoOpen=it))}) }
+                    Text("مكان الزر العائم",color=DeepGreen,fontWeight=FontWeight.Bold)
+                    listOf("أسفل اليمين","أسفل اليسار","أعلى اليمين","أعلى اليسار").forEach { p -> FilterChip(selected=supportSettings.position==p,onClick={onSupportSettings(supportSettings.copy(position=p))},label={Text(p)}) }
+                    Text("حجم الزر: ${supportSettings.sizeDp.toInt()} dp"); Slider(value=supportSettings.sizeDp,onValueChange={onSupportSettings(supportSettings.copy(sizeDp=it))},valueRange=40f..100f)
+                    Text("عرض نافذة المحادثة: ${supportSettings.widthDp.toInt()} dp"); Slider(value=supportSettings.widthDp,onValueChange={onSupportSettings(supportSettings.copy(widthDp=it))},valueRange=260f..380f)
+                    Text("ارتفاع نافذة المحادثة: ${supportSettings.heightDp.toInt()} dp"); Slider(value=supportSettings.heightDp,onValueChange={onSupportSettings(supportSettings.copy(heightDp=it))},valueRange=300f..600f)
+                    OutlinedTextField(supportSettings.iconUrl,{onSupportSettings(supportSettings.copy(iconUrl=it.trim()))},label={Text("رابط صورة زر الدعم (HTTPS)")},modifier=Modifier.fillMaxWidth(),singleLine=true)
+                    Text("اترك رابط الصورة فارغاً لاستخدام الأيقونة الافتراضية. انشر التعديلات من صفحة النشر.",color=MutedText,fontSize=11.sp)
+                }
+                "معلومات الطلب" -> AdminSection("معلومات الطلب", "إعدادات موحدة لجميع بطاقات الشحن والطلبات", true) {
                     OutlinedTextField(rechargeDollarRate.toString(), { onRechargeDollarRate(it.toDoubleOrNull() ?: rechargeDollarRate) }, label = { Text("سعر دولار شحن التطبيقات بالليرة السورية") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
                     Text("هذا السعر يتضمن ربحك، ولا تضاف عليه أي عمولة أخرى.", color = MutedText, fontSize = 11.sp)
                     OutlinedTextField(orderWhatsapp, onOrderWhatsapp, label = { Text("رقم واتساب مع رمز الدولة، بدون +") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
