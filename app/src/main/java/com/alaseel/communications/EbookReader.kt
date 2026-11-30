@@ -33,11 +33,14 @@ private data class EpubBook(val title: String, val chapters: List<EpubChapter>)
 internal fun EbookReaderPage(url: String) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val path = remember(url) { runCatching { java.net.URI(url).path.orEmpty().lowercase() }.getOrDefault("") }
+    val driveId = remember(url) { googleDriveFileId(url) }
     val type = when {
         path.endsWith(".pdf") -> "pdf"
         path.endsWith(".epub") -> "epub"
+        driveId != null -> "drive"
         else -> "web"
     }
+    var resolvedType by remember(url) { mutableStateOf(type) }
     var localFile by remember(url) { mutableStateOf<File?>(null) }
     var epub by remember(url) { mutableStateOf<EpubBook?>(null) }
     var error by remember(url) { mutableStateOf("") }
@@ -54,11 +57,13 @@ internal fun EbookReaderPage(url: String) {
                 val result = withContext(Dispatchers.IO) {
                     val cache = File(context.cacheDir, "ebooks")
                     cache.mkdirs()
-                    val file = downloadEbook(url, cache)
-                    if (type == "pdf") file to null else file to extractEpub(file, cache)
+                    val downloaded = downloadEbook(url, cache, driveId)
+                    if (downloaded.second == "pdf") downloaded.first to null
+                    else downloaded.first to extractEpub(downloaded.first, cache)
                 }
                 localFile = result.first
                 epub = result.second
+                resolvedType = if (result.second == null) "pdf" else "epub"
             } catch (e: Exception) {
                 error = "تعذر فتح الكتاب: ${e.message ?: "تحقق من الرابط"}"
             } finally {
@@ -71,7 +76,7 @@ internal fun EbookReaderPage(url: String) {
         type == "web" -> PackageWebPage(url)
         loading -> Text("جارٍ تحميل الكتاب...", color = Color(0xFF0B3B36))
         error.isNotBlank() -> Text(error, color = Color(0xFFB3261E))
-        type == "pdf" && localFile != null -> {
+        resolvedType == "pdf" && localFile != null -> {
             val file = localFile!!
             Column(Modifier.fillMaxSize()) {
                 var totalPages by remember(file) { mutableIntStateOf(0) }
@@ -87,7 +92,7 @@ internal fun EbookReaderPage(url: String) {
                 }
             }
         }
-        type == "epub" && epub != null -> {
+        resolvedType == "epub" && epub != null -> {
             val book = epub!!
             Column(Modifier.fillMaxSize()) {
                 Text(book.title, color = Color(0xFF0B3B36), style = MaterialTheme.typography.titleMedium)
@@ -122,21 +127,51 @@ internal fun EbookReaderPage(url: String) {
     }
 }
 
-private fun downloadEbook(url: String, cache: File): File {
+private fun googleDriveFileId(url: String): String? {
+    if (!url.contains("drive.google.com", ignoreCase = true)) return null
+    val uri = runCatching { java.net.URI(url) }.getOrNull() ?: return null
+    val fromPath = Regex("/file/d/([A-Za-z0-9_-]+)").find(uri.path.orEmpty())?.groupValues?.getOrNull(1)
+    val fromQuery = uri.rawQuery.orEmpty().split("&").mapNotNull {
+        val parts = it.split("=", limit = 2)
+        if (parts.size == 2 && parts[0] == "id") parts[1] else null
+    }.firstOrNull()
+    return (fromPath ?: fromQuery)?.takeIf { it.isNotBlank() }
+}
+
+private fun downloadEbook(url: String, cache: File, driveId: String?): Pair<File, String> {
     require(url.startsWith("https://")) { "يجب أن يكون رابط الكتاب آمناً HTTPS" }
-    val name = Integer.toHexString(url.hashCode()) + if (url.substringBefore('?').lowercase().endsWith(".pdf")) ".pdf" else ".epub"
-    val destination = File(cache, name)
-    if (destination.exists() && destination.length() > 0) return destination
-    val connection = URL(url).openConnection().apply {
+    val downloadUrl = if (driveId != null)
+        "https://drive.google.com/uc?export=download&id=$driveId"
+    else url
+    val baseName = Integer.toHexString(url.hashCode())
+    val connection = URL(downloadUrl).openConnection().apply {
         connectTimeout = 20000
-        readTimeout = 45000
-        setRequestProperty("User-Agent", "AlAseelAndroid/1.0")
+        readTimeout = 90000
+        setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36")
     }
+    val temp = File(cache, "$baseName.download")
     connection.getInputStream().use { input ->
-        FileOutputStream(destination).use { output -> input.copyTo(output) }
+        FileOutputStream(temp).use { output -> input.copyTo(output) }
     }
-    require(destination.length() > 0) { "الملف فارغ" }
-    return destination
+    require(temp.exists() && temp.length() > 0) { "الملف فارغ" }
+    val header = ByteArray(8)
+    val count = temp.inputStream().use { it.read(header) }
+    val detectedType = when {
+        count >= 4 && header[0] == 0x25.toByte() && header[1] == 0x50.toByte() &&
+            header[2] == 0x44.toByte() && header[3] == 0x46.toByte() -> "pdf"
+        count >= 2 && header[0] == 0x50.toByte() && header[1] == 0x4B.toByte() -> "epub"
+        else -> {
+            temp.delete()
+            throw IllegalArgumentException("تعذر تنزيل الملف ككتاب. تأكد أن رابط Drive متاح لأي شخص لديه الرابط وأن الملف PDF أو EPUB")
+        }
+    }
+    val destination = File(cache, "$baseName.$detectedType")
+    if (destination.exists()) destination.delete()
+    if (!temp.renameTo(destination)) {
+        temp.copyTo(destination, overwrite = true)
+        temp.delete()
+    }
+    return destination to detectedType
 }
 
 private fun extractEpub(file: File, cache: File): EpubBook {
