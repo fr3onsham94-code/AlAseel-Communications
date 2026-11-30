@@ -514,25 +514,29 @@ internal fun HomePackagesAdminSection(
                             onPackages(packages + copies)
                         }) { Text("نسخ") }
                         TextButton(onClick = {
-                            val index = packages.indexOfFirst { it.id == item.id }
-                            if (index > 0) {
+                            val siblings = packages.filter { it.parentId == item.parentId }
+                            val siblingIndex = siblings.indexOfFirst { it.id == item.id }
+                            val previous = siblings.getOrNull(siblingIndex - 1)
+                            if (previous != null) {
                                 val reordered = packages.toMutableList()
-                                val previous = reordered[index - 1]
-                                if (previous.parentId == item.parentId) {
-                                    reordered[index - 1] = item
-                                    reordered[index] = previous
+                                val a = reordered.indexOfFirst { it.id == item.id }
+                                val b = reordered.indexOfFirst { it.id == previous.id }
+                                if (a >= 0 && b >= 0) {
+                                    java.util.Collections.swap(reordered, a, b)
                                     onPackages(reordered)
                                 }
                             }
                         }) { Text("↑") }
                         TextButton(onClick = {
-                            val index = packages.indexOfFirst { it.id == item.id }
-                            if (index >= 0 && index < packages.lastIndex) {
+                            val siblings = packages.filter { it.parentId == item.parentId }
+                            val siblingIndex = siblings.indexOfFirst { it.id == item.id }
+                            val next = siblings.getOrNull(siblingIndex + 1)
+                            if (next != null) {
                                 val reordered = packages.toMutableList()
-                                val next = reordered[index + 1]
-                                if (next.parentId == item.parentId) {
-                                    reordered[index] = next
-                                    reordered[index + 1] = item
+                                val a = reordered.indexOfFirst { it.id == item.id }
+                                val b = reordered.indexOfFirst { it.id == next.id }
+                                if (a >= 0 && b >= 0) {
+                                    java.util.Collections.swap(reordered, a, b)
                                     onPackages(reordered)
                                 }
                             }
