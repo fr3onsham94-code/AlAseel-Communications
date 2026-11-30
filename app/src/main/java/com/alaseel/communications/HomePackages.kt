@@ -694,50 +694,27 @@ internal fun HomePackagesAdminSection(
                 val childCount = (branchIds.size - 1).coerceAtLeast(0)
                 var moveExpanded by remember(item.id) { mutableStateOf(false) }
                 var optionsExpanded by remember(item.id) { mutableStateOf(false) }
-                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        TextButton(onClick = { load(item) }) { Text("تعديل") }
-                        TextButton(onClick = {
-                            val branch = packageBranchIds(packages, item.id)
-                            val originals = packages.filter { it.id in branch }
-                            val idMap = originals.associate { it.id to UUID.randomUUID().toString() }
-                            val copies = originals.map { original ->
-                                original.copy(
-                                    id = idMap.getValue(original.id),
-                                    parentId = if (original.id == item.id) currentParentId else idMap[original.parentId] ?: original.parentId,
-                                    title = if (original.id == item.id) original.title + " - نسخة" else original.title
-                                )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { currentParentId = item.id; clearForParent(item.id) }) { Text("＋ داخلية") }
+                        Box {
+                            TextButton(onClick = { optionsExpanded = true }) { Text("⋮", color = Color(0xFF0B3B36), fontSize = 25.sp, fontWeight = FontWeight.Bold) }
+                            DropdownMenu(expanded = optionsExpanded, onDismissRequest = { optionsExpanded = false }) {
+                                DropdownMenuItem(text = { Text("تعديل") }, onClick = { optionsExpanded = false; load(item) })
+                                DropdownMenuItem(text = { Text("نسخ") }, onClick = {
+                                    val branch = packageBranchIds(packages, item.id)
+                                    val originals = packages.filter { it.id in branch }
+                                    val idMap = originals.associate { it.id to UUID.randomUUID().toString() }
+                                    val copies = originals.map { original ->
+                                        original.copy(id = idMap.getValue(original.id), parentId = if (original.id == item.id) currentParentId else idMap[original.parentId] ?: original.parentId, title = if (original.id == item.id) original.title + " - نسخة" else original.title)
+                                    }
+                                    onPackages(packages + copies)
+                                    optionsExpanded = false
+                                })
+                                DropdownMenuItem(text = { Text("نقل إلى") }, onClick = { optionsExpanded = false; moveExpanded = true })
+                                DropdownMenuItem(text = { Text("حذف", color = Color(0xFFB3261E)) }, onClick = { optionsExpanded = false; packageToDelete = item })
                             }
-                            onPackages(packages + copies)
-                        }) { Text("نسخ") }
-                        TextButton(onClick = {
-                            val siblings = packages.filter { it.parentId == item.parentId }
-                            val siblingIndex = siblings.indexOfFirst { it.id == item.id }
-                            val previous = siblings.getOrNull(siblingIndex - 1)
-                            if (previous != null) {
-                                val reordered = packages.toMutableList()
-                                val a = reordered.indexOfFirst { it.id == item.id }
-                                val b = reordered.indexOfFirst { it.id == previous.id }
-                                if (a >= 0 && b >= 0) {
-                                    java.util.Collections.swap(reordered, a, b)
-                                    onPackages(reordered)
-                                }
-                            }
-                        }) { Text("↑") }
-                        TextButton(onClick = {
-                            val siblings = packages.filter { it.parentId == item.parentId }
-                            val siblingIndex = siblings.indexOfFirst { it.id == item.id }
-                            val next = siblings.getOrNull(siblingIndex + 1)
-                            if (next != null) {
-                                val reordered = packages.toMutableList()
-                                val a = reordered.indexOfFirst { it.id == item.id }
-                                val b = reordered.indexOfFirst { it.id == next.id }
-                                if (a >= 0 && b >= 0) {
-                                    java.util.Collections.swap(reordered, a, b)
-                                    onPackages(reordered)
-                                }
-                            }
-                        }) { Text("↓") }
-                        TextButton(onClick = { moveExpanded = true }) { Text("نقل") }
+                        }
+                    }
                         DropdownMenu(expanded = moveExpanded, onDismissRequest = { moveExpanded = false }) {
                             DropdownMenuItem(text = { Text("الباقات الرئيسية") }, onClick = {
                                 onPackages(packages.map { if (it.id == item.id) it.copy(parentId = "") else it })
