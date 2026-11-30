@@ -592,11 +592,11 @@ internal fun SmartRechargePage(
     onBack: () -> Unit
 ) {
     var quantityText by rememberSaveable(item.id) { mutableStateOf("") }
-    val quantity = quantityText.trim().replace(",", "").toDoubleOrNull()?.takeIf { it >= 0.0 } ?: 0.0
-    val usdPerThousand = item.rechargeUsdPer1000 ?: 1.0
-    val usd = quantity / 1000.0 * usdPerThousand
-    val local = usd * dollarRate
-    val numberFormat = remember { java.text.DecimalFormat("#,##0.######") }
+    val quantity = runCatching { java.math.BigDecimal(quantityText.trim().replace(",", "")) }.getOrNull()?.takeIf { it >= java.math.BigDecimal.ZERO } ?: java.math.BigDecimal.ZERO
+    val usdPerThousand = java.math.BigDecimal.valueOf(item.rechargeUsdPer1000 ?: 1.0)
+    val usd = quantity.multiply(usdPerThousand).divide(java.math.BigDecimal("1000"))
+    val local = usd.multiply(java.math.BigDecimal.valueOf(dollarRate))
+    val numberFormat = remember { java.text.DecimalFormat("#,##0.############################") }
     val context = androidx.compose.ui.platform.LocalContext.current
 
     Column(
@@ -628,7 +628,7 @@ internal fun SmartRechargePage(
                 Button(
                     onClick = {
                         val phone = whatsappNumber.filter { it.isDigit() }
-                        if (phone.isNotBlank() && quantity > 0.0) {
+                        if (phone.isNotBlank() && quantity > java.math.BigDecimal.ZERO) {
                             val message = buildString {
                                 append("طلب جديد من مركز الأصيل للاتصالات\n")
                                 append("البرنامج: \${item.title}\n")
@@ -641,7 +641,7 @@ internal fun SmartRechargePage(
                             context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
                         }
                     },
-                    enabled = quantity > 0.0 && whatsappNumber.filter { it.isDigit() }.isNotBlank(),
+                    enabled = quantity > java.math.BigDecimal.ZERO && whatsappNumber.filter { it.isDigit() }.isNotBlank(),
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16834A))
                 ) { Text("اطلب عبر واتساب", color = Color.White, fontWeight = FontWeight.Bold) }
