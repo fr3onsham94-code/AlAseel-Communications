@@ -8,7 +8,7 @@ import java.util.UUID
 import java.net.HttpURLConnection
 import java.net.URL
 
-internal data class AdminSignInResult(val accessToken: String? = null, val error: String? = null)
+internal data class AdminSignInResult(val accessToken: String? = null, val refreshToken: String? = null, val expiresInSeconds: Int = 3600, val error: String? = null, val invalidSession: Boolean = false)
 internal data class BookUploadResult(val url: String? = null, val error: String? = null)
 
 internal object RemoteAdmin {
@@ -29,9 +29,37 @@ internal object RemoteAdmin {
             val user = json.optJSONObject("user")
             val role = user?.optJSONObject("app_metadata")?.optString("role")
             if (role != "admin") return AdminSignInResult(error = "هذا الحساب غير مخوّل كمدير. يجب تفعيل صلاحية المدير من Supabase.")
-            AdminSignInResult(accessToken = token)
+            val refreshToken = json.optString("refresh_token").takeIf { it.isNotBlank() }
+                ?: return AdminSignInResult(error = "لم يرجع خادم الدخول رمز تجديد الجلسة")
+            AdminSignInResult(accessToken = token, refreshToken = refreshToken, expiresInSeconds = json.optInt("expires_in", 3600).coerceAtLeast(60))
         } catch (e: Exception) {
             AdminSignInResult(error = e.message ?: "تعذر الاتصال بخدمة تسجيل الدخول")
+        }
+    }
+
+    fun refreshSession(refreshToken: String): AdminSignInResult {
+        return try {
+            val response = request(
+                "$PROJECT_URL/auth/v1/token?grant_type=refresh_token",
+                "POST",
+                JSONObject().put("refresh_token", refreshToken).toString(),
+                null
+            )
+            val json = JSONObject(response)
+            val token = json.optString("access_token").takeIf { it.isNotBlank() }
+                ?: return AdminSignInResult(error = "لم يرجع خادم الدخول رمز الوصول")
+            val nextRefresh = json.optString("refresh_token").takeIf { it.isNotBlank() }
+                ?: return AdminSignInResult(error = "لم يرجع خادم الدخول رمز التجديد")
+            val role = json.optJSONObject("user")?.optJSONObject("app_metadata")?.optString("role")
+            if (role != "admin") return AdminSignInResult(error = "لم تعد صلاحية المدير فعالة لهذا الحساب", invalidSession = true)
+            AdminSignInResult(accessToken = token, refreshToken = nextRefresh, expiresInSeconds = json.optInt("expires_in", 3600).coerceAtLeast(60))
+        } catch (e: Exception) {
+            val message = e.message ?: "تعذر الاتصال بخدمة تسجيل الدخول"
+            val invalid = message.contains("invalid refresh", true) ||
+                message.contains("refresh token", true) ||
+                message.contains("session_not_found", true) ||
+                message.contains("invalid_grant", true)
+            AdminSignInResult(error = message, invalidSession = invalid)
         }
     }
 
