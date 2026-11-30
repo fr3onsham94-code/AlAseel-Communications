@@ -650,3 +650,45 @@ internal fun SmartRechargePage(
         }
     }
 }
+
+
+@Composable
+internal fun PackageOrderPage(
+    item: HomePackage,
+    whatsappNumber: String,
+    extraMessage: String,
+    onBack: () -> Unit
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        TextButton(onClick = onBack) { Text("رجوع", color = Color(0xFF9A742B)) }
+        Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (item.imageUrl.startsWith("https://")) AsyncImage(item.imageUrl, contentDescription = item.title, modifier = Modifier.fillMaxWidth().height(170.dp), contentScale = ContentScale.Fit)
+                Text(item.title, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 21.sp)
+                if (item.description.isNotBlank()) Text(item.description, color = Color(0xFF68736C))
+                if (item.price.isNotBlank()) Text("السعر: \${item.price}", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 22.sp)
+                Button(
+                    onClick = {
+                        val phone = whatsappNumber.filter { it.isDigit() }
+                        if (phone.isNotBlank()) {
+                            val message = buildString {
+                                append("طلب جديد من مركز الأصيل للاتصالات\n")
+                                append("الباقة: \${item.title}\n")
+                                if (item.price.isNotBlank()) append("السعر: \${item.price}\n")
+                                if (item.description.isNotBlank()) append("التفاصيل: \${item.description}\n")
+                                if (extraMessage.isNotBlank()) append(extraMessage)
+                            }
+                            val url = "https://wa.me/$phone?text=" + java.net.URLEncoder.encode(message, "UTF-8")
+                            context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+                        }
+                    },
+                    enabled = whatsappNumber.filter { it.isDigit() }.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16834A))
+                ) { Text("اطلب عبر واتساب", color = Color.White, fontWeight = FontWeight.Bold) }
+                if (whatsappNumber.isBlank()) Text("أضف رقم واتساب من صفحة معلومات الطلب في الإدارة لتفعيل الطلبات.", color = Color(0xFF9A742B), fontSize = 11.sp)
+            }
+        }
+    }
+}
