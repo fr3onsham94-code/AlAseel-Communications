@@ -134,6 +134,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
     var orderWhatsapp by remember { mutableStateOf(prefs.getString("order_whatsapp", "") ?: "") }
     var orderMessage by remember { mutableStateOf(prefs.getString("order_message", "") ?: "") }
     var selectedRechargePackage by remember { mutableStateOf<HomePackage?>(null) }
+    var selectedOrderPackage by remember { mutableStateOf<HomePackage?>(null) }
     var currency by rememberSaveable { mutableStateOf("العملتان") }
     var tickerDuration by remember { mutableFloatStateOf(prefs.getFloat("ticker_duration", 24f)) }
     var tickerHeight by remember { mutableFloatStateOf(prefs.getFloat("ticker_height", 46f)) }
@@ -306,13 +307,21 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                                     page = "recharge"
                                 } else {
                                 val hasChildren = homePackages.any { it.enabled && it.parentId == item.id }
-                                if (hasChildren || item.targetUrl.isBlank()) packageParentId = item.id
-                                else { packageWebUrl = item.targetUrl; page = "packageWeb" }
+                                if (hasChildren || (item.targetUrl.isBlank() && item.price.isBlank())) packageParentId = item.id
+                                else if (item.price.isNotBlank()) {
+                                    selectedOrderPackage = item
+                                    page = "packageOrder"
+                                } else { packageWebUrl = item.targetUrl; page = "packageWeb" }
                                 }
                             }, titleFontSize = packageTitleFontSize, descriptionFontSize = packageDescriptionFontSize, rectangleHeight = rectangleHeight, rectangleImageSize = rectangleImageSize, rectangleTitleFontSize = rectangleTitleFontSize, rectangleDescriptionFontSize = rectangleDescriptionFontSize, rectangleShowImage = rectangleShowImage, rectangleTitleAlign = rectangleTitleAlign, rectangleDescriptionAlign = rectangleDescriptionAlign, rectangleClickable = rectangleClickable)
                         }
                         "recharge" -> selectedRechargePackage?.let { item ->
                             SmartRechargePage(item, rechargeDollarRate, orderWhatsapp, orderMessage) {
+                                page = "packages"
+                            }
+                        }
+                        "packageOrder" -> selectedOrderPackage?.let { item ->
+                            PackageOrderPage(item, orderWhatsapp, orderMessage) {
                                 page = "packages"
                             }
                         }
