@@ -140,7 +140,7 @@ internal fun SupportAdminPage(token:String?) {
     var rows by remember{mutableStateOf(listOf<SupportConversation>())}
     var selected by remember{mutableStateOf<SupportConversation?>(null)}
     var messages by remember{mutableStateOf(listOf<SupportMessage>())}
-    var draft by remember{mutableStateOf("")};var search by remember{mutableStateOf("")};var error by remember{mutableStateOf("")}
+    var draft by remember{mutableStateOf("")};var search by remember{mutableStateOf("")};var error by remember{mutableStateOf("")};var confirmClose by remember{mutableStateOf(false)}
     fun loadList(){scope.launch{try{
         val j=withContext(Dispatchers.IO){SupportChatApi.call("admin_list",token=token)}
         val a=j.optJSONArray("conversations")?:JSONArray()
@@ -171,11 +171,30 @@ internal fun SupportAdminPage(token:String?) {
                 OutlinedTextField(draft,{draft=it},modifier=Modifier.fillMaxWidth(),label={Text("اكتب الرد")})
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
                     Button(onClick={val msg=draft.trim();if(msg.isNotEmpty())scope.launch{try{withContext(Dispatchers.IO){SupportChatApi.call("admin_reply",JSONObject().put("conversation_id",selected!!.id).put("message",msg),token)};draft="";loadMessages(selected!!)}catch(e:Exception){error=e.message?: "تعذر الرد"}}}){Text("إرسال الرد")}
-                    OutlinedButton(onClick={scope.launch{try{withContext(Dispatchers.IO){SupportChatApi.call("admin_close",JSONObject().put("conversation_id",selected!!.id),token)};selected=null;loadList()}catch(e:Exception){error=e.message?: "تعذر الإنهاء"}}}){Text("إنهاء المحادثة")}
+                    OutlinedButton(onClick={confirmClose=true}){Text("إنهاء المحادثة")}
                 }
             }
             OutlinedButton(onClick={scope.launch{try{withContext(Dispatchers.IO){SupportChatApi.call("admin_block",JSONObject().put("target_device_id",selected!!.deviceId).put("blocked",!selected!!.blocked),token)};loadList();selected=selected!!.copy(blocked=!selected!!.blocked)}catch(e:Exception){error=e.message?: "تعذر الحظر"}}}){Text(if(selected!!.blocked)"إلغاء الحظر" else "حظر الزبون")}
         }
         if(error.isNotBlank())Text(error,color=Color.Red,fontSize=12.sp)
+    }
+    if(confirmClose){
+        AlertDialog(
+            onDismissRequest={confirmClose=false},
+            title={Text("إنهاء المحادثة؟")},
+            text={Text("هل أنت متأكد من إنهاء المحادثة مع هذا الزبون؟ لن يتمكن من متابعة المحادثة الحالية، وستبقى الرسائل محفوظة.")},
+            confirmButton={
+                TextButton(onClick={
+                    val conversationId=selected?.id
+                    confirmClose=false
+                    if(conversationId!=null)scope.launch{try{
+                        withContext(Dispatchers.IO){SupportChatApi.call("admin_close",JSONObject().put("conversation_id",conversationId),token)}
+                        selected=null
+                        loadList()
+                    }catch(e:Exception){error=e.message?: "تعذر الإنهاء"}}
+                }){Text("نعم، إنهاء المحادثة",color=Color(0xFFB3261E))}
+            },
+            dismissButton={TextButton(onClick={confirmClose=false}){Text("إلغاء")}}
+        )
     }
 }
