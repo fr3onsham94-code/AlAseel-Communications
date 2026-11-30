@@ -35,6 +35,9 @@ internal data class HomePackage(
     val aspect: String = "portrait",
     val enabled: Boolean = true,
     val price: String = "",
+    val cardType: String = "normal",
+    val rechargeUnitLabel: String = "كونزة",
+    val rechargeUsdPer1000: Double? = null,
     val rectangleHeight: Float? = null,
     val rectangleImageSize: Float? = null,
     val rectangleTitleFontSize: Float? = null,
@@ -49,6 +52,8 @@ internal data class HomePackage(
         .put("title", title).put("description", description)
         .put("image_url", imageUrl).put("target_url", targetUrl)
         .put("aspect", aspect).put("enabled", enabled).put("price", price)
+        .put("card_type", cardType).put("recharge_unit_label", rechargeUnitLabel)
+        .put("recharge_usd_per_1000", rechargeUsdPer1000)
         .put("rectangle_height_dp", rectangleHeight).put("rectangle_image_size_dp", rectangleImageSize)
         .put("rectangle_title_font_size_sp", rectangleTitleFontSize).put("rectangle_description_font_size_sp", rectangleDescriptionFontSize)
         .put("rectangle_show_image", rectangleShowImage).put("rectangle_title_align", rectangleTitleAlign)
@@ -65,6 +70,9 @@ internal data class HomePackage(
             aspect = json.optString("aspect", "portrait").takeIf { it in setOf("portrait", "square", "landscape", "rectangle") } ?: "portrait",
             enabled = json.optBoolean("enabled", true),
             price = json.optString("price"),
+            cardType = json.optString("card_type", "normal").takeIf { it in setOf("normal", "recharge") } ?: "normal",
+            rechargeUnitLabel = json.optString("recharge_unit_label", "كونزة"),
+            rechargeUsdPer1000 = json.optDouble("recharge_usd_per_1000", Double.NaN).takeIf { it.isFinite() && it > 0.0 },
             rectangleHeight = json.optDouble("rectangle_height_dp", Double.NaN).toFloat().takeIf { it.isFinite() && it in 5f..500f },
             rectangleImageSize = json.optDouble("rectangle_image_size_dp", Double.NaN).toFloat().takeIf { it.isFinite() && it in 55f..180f },
             rectangleTitleFontSize = json.optDouble("rectangle_title_font_size_sp", Double.NaN).toFloat().takeIf { it.isFinite() && it in 10f..28f },
@@ -191,6 +199,9 @@ internal fun HomePackagesAdminSection(
     var imageUrl by remember { mutableStateOf("") }
     var targetUrl by remember { mutableStateOf("") }
     var price by remember { mutableStateOf("") }
+    var cardType by remember { mutableStateOf("normal") }
+    var rechargeUnitLabel by remember { mutableStateOf("كونزة") }
+    var rechargeRate by remember { mutableStateOf("1") }
     var parentId by remember { mutableStateOf("") }
     var aspect by remember { mutableStateOf("portrait") }
     var enabled by remember { mutableStateOf(true) }
@@ -213,6 +224,9 @@ internal fun HomePackagesAdminSection(
         imageUrl = ""
         targetUrl = ""
         price = ""
+        cardType = "normal"
+        rechargeUnitLabel = "كونزة"
+        rechargeRate = "1"
         parentId = parent
         aspect = "portrait"
         enabled = true
@@ -234,6 +248,9 @@ internal fun HomePackagesAdminSection(
         imageUrl = item.imageUrl
         targetUrl = item.targetUrl
         price = item.price
+        cardType = item.cardType
+        rechargeUnitLabel = item.rechargeUnitLabel
+        rechargeRate = item.rechargeUsdPer1000?.toString() ?: "1"
         parentId = item.parentId
         aspect = item.aspect
         enabled = item.enabled
@@ -255,6 +272,9 @@ internal fun HomePackagesAdminSection(
         imageUrl = ""
         targetUrl = ""
         price = ""
+        cardType = "normal"
+        rechargeUnitLabel = "كونزة"
+        rechargeRate = "1"
         parentId = currentParentId
         aspect = "portrait"
         enabled = true
@@ -370,6 +390,16 @@ internal fun HomePackagesAdminSection(
                     OutlinedTextField(imageUrl, { imageUrl = it }, label = { Text("رابط صورة البوستر (HTTPS)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     OutlinedTextField(targetUrl, { targetUrl = it }, label = { Text("رابط صفحة أو كتاب PDF / EPUB") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     OutlinedTextField(price, { price = it }, label = { Text("السعر (اختياري) — مثال: 150$ أو 250,000 ل.س") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    Text("نوع البطاقة", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = cardType == "normal", onClick = { cardType = "normal" }, label = { Text("بطاقة عادية") })
+                        FilterChip(selected = cardType == "recharge", onClick = { cardType = "recharge" }, label = { Text("بطاقة شحن ذكية") })
+                    }
+                    if (cardType == "recharge") {
+                        OutlinedTextField(rechargeUnitLabel, { rechargeUnitLabel = it }, label = { Text("اسم وحدة الشحن (كونزة / نقطة / UC)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                        OutlinedTextField(rechargeRate, { rechargeRate = it }, label = { Text("سعر كل 1000 وحدة بالدولار") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal))
+                        Text("سعر الليرة سيُحسب لاحقاً من سعر دولار الشحن المركزي.", color = Color(0xFF68736C), fontSize = 11.sp)
+                    }
                     Text("شكل البطاقة", color = Color(0xFF0B3B36))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("portrait" to "بوستر", "square" to "مربع", "landscape" to "عريض", "rectangle" to "مستطيل").forEach { (key, label) ->
@@ -410,6 +440,9 @@ internal fun HomePackagesAdminSection(
                                     aspect = aspect,
                                     enabled = enabled,
                                     price = price.trim(),
+                                    cardType = cardType,
+                                    rechargeUnitLabel = rechargeUnitLabel.trim().ifBlank { "وحدة" },
+                                    rechargeUsdPer1000 = if (cardType == "recharge") rechargeRate.toDoubleOrNull()?.takeIf { it > 0.0 } else null,
                                     rectangleHeight = if (aspect == "rectangle") itemRectangleHeight else null,
                                     rectangleImageSize = if (aspect == "rectangle") itemRectangleImageSize else null,
                                     rectangleTitleFontSize = if (aspect == "rectangle") itemRectangleTitleFontSize else null,
