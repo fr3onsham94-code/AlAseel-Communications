@@ -20,10 +20,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material3.*
@@ -88,8 +86,6 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private data class Product(val id: String, val name: String, val buyUsd: Double, val sellUsd: Double, val sellSyp: Double)
-private data class Repair(val id: String, val customer: String, val phone: String, val device: String, val issue: String, val status: String)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -158,16 +154,12 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
             }
         }
     }
-    var products by remember { mutableStateOf(listOf<Product>()) }
-    var repairs by remember { mutableStateOf(listOf<Repair>()) }
-    var exchange by remember { mutableStateOf(prefs.getString("exchange", "15000") ?: "15000") }
     var rechargeDollarRate by remember { mutableStateOf(prefs.getFloat("recharge_dollar_rate", 16000f).toDouble()) }
     var orderWhatsapp by remember { mutableStateOf(prefs.getString("order_whatsapp", "") ?: "") }
     var orderMessage by remember { mutableStateOf(prefs.getString("order_message", "") ?: "") }
     var showOrderButton by remember { mutableStateOf(prefs.getBoolean("show_order_button", true)) }
     var selectedRechargePackage by remember { mutableStateOf<HomePackage?>(null) }
     var selectedOrderPackage by remember { mutableStateOf<HomePackage?>(null) }
-    var currency by rememberSaveable { mutableStateOf("العملتان") }
     var tickerDuration by remember { mutableFloatStateOf(prefs.getFloat("ticker_duration", 24f)) }
     var tickerHeight by remember { mutableFloatStateOf(prefs.getFloat("ticker_height", 46f)) }
     var tickerFontSize by remember { mutableFloatStateOf(prefs.getFloat("ticker_font_size", 13f)) }
@@ -351,7 +343,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                 },
                 bottomBar = {
                     NavigationBar(modifier = Modifier.height(bottomBarHeight.dp), containerColor = DeepGreen) {
-                        listOf(Triple("home", "الرئيسية", Icons.Default.Home), Triple("exchange", "البورصة", Icons.Default.ShowChart), Triple("products", "المنتجات", Icons.Default.Inventory2), Triple("repair", "الصيانة", Icons.Default.Build), Triple("admin", "الإدارة", Icons.Default.Settings)).forEach { item ->
+                        listOf(Triple("home", "الرئيسية", Icons.Default.Home), Triple("exchange", "البورصة", Icons.Default.ShowChart), Triple("admin", "الإدارة", Icons.Default.Settings)).forEach { item ->
                             NavigationBarItem(modifier = Modifier.padding(horizontal = bottomBarItemSpacing.dp), selected = page == item.first, onClick = { page = item.first }, icon = { Icon(item.third, null, modifier = Modifier.size(bottomBarIconSize.dp)) }, label = if (bottomBarShowLabels) ({ Text(item.second, fontSize = bottomBarLabelSize.sp) }) else null, alwaysShowLabel = bottomBarShowLabels, colors = NavigationBarItemDefaults.colors(selectedIconColor = DeepGreen, selectedTextColor = Color.White, indicatorColor = Gold, unselectedIconColor = Color(0xFFE8E1D0), unselectedTextColor = Color(0xFFE8E1D0)))
                         }
                     }
@@ -403,8 +395,6 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                         "packageWeb" -> Column(Modifier.fillMaxSize()) {
                             EbookReaderPage(packageWebUrl)
                         }
-                        "products" -> ProductsPage(products, exchange.toDoubleOrNull() ?: 0.0, currency, onCurrency = { currency = it })
-                        "repair" -> RepairPage(repairs, onAdd = { c, p, d, i -> repairs = repairs + Repair(UUID.randomUUID().toString(), c, p, d, i, "تم استلام الجهاز") })
                         "admin" -> AdminPage(
                             isAdmin = isAdmin,
                             adminAccessToken = adminAccessToken,
@@ -515,9 +505,6 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                             rectangleTitleAlign = rectangleTitleAlign, onRectangleTitleAlign = { rectangleTitleAlign = it },
                             rectangleDescriptionAlign = rectangleDescriptionAlign, onRectangleDescriptionAlign = { rectangleDescriptionAlign = it },
                             rectangleClickable = rectangleClickable, onRectangleClickable = { rectangleClickable = it },
-                            products = products,
-                            repairs = repairs,
-                            exchange = exchange,
                             rechargeDollarRate = rechargeDollarRate,
                             onRechargeDollarRate = { value -> if (value.isFinite() && value > 0.0) { rechargeDollarRate = value; prefs.edit().putFloat("recharge_dollar_rate", rechargeDollarRate.toFloat()).apply() } },
                             orderWhatsapp = orderWhatsapp,
@@ -526,13 +513,6 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                             onOrderMessage = { orderMessage = it; prefs.edit().putString("order_message", it).apply() },
                             showOrderButton = showOrderButton,
                             onShowOrderButton = { showOrderButton = it; prefs.edit().putBoolean("show_order_button", it).apply() },
-                            onExchange = { exchange = it; prefs.edit().putString("exchange", it).apply() },
-                            onAddProduct = { name, buy, margin ->
-                                val usd = buy * (1.0 + margin / 100.0)
-                                val rate = exchange.toDoubleOrNull() ?: 0.0
-                                products = products + Product(UUID.randomUUID().toString(), name, buy, usd, usd * rate)
-                            },
-                            onStatus = { id, status -> repairs = repairs.map { if (it.id == id) it.copy(status = status) else it } },
                             onAddAdmin = { email, password ->
                                 val token = adminAccessToken
                                 if (token != null) adminScope.launch { adminMessage = "جارٍ إنشاء المدير..."; adminMessage = withContext(Dispatchers.IO) { RemoteAdmin.addAdmin(token, email, password) } } else adminMessage = "سجّل الدخول أولاً"
@@ -1674,57 +1654,7 @@ private fun HomePage(showIntro: Boolean, greeting: String, introTitle: String, d
 }
 
 @Composable
-private fun ProductsPage(products: List<Product>, rate: Double, currency: String, onCurrency: (String) -> Unit) {
-    Text("المنتجات", color = DeepGreen, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("عرض الأسعار:", color = Cream)
-        Spacer(Modifier.width(8.dp))
-        listOf("العملتان", "دولار", "ليرة").forEach { value ->
-            FilterChip(selected = currency == value, onClick = { onCurrency(value) }, label = { Text(value) })
-        }
-    }
-    if (products.isEmpty()) EmptyMessage("لا توجد منتجات حالياً. يمكن للمدير إضافتها من لوحة الإدارة.")
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        items(products) { p ->
-            Card(colors = CardDefaults.cardColors(containerColor = CardWhite), modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp)) {
-                    Text(p.name, color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    if (currency != "ليرة") Text("$" + "%.2f".format(p.sellUsd), color = Cream)
-                    if (currency != "دولار") Text("%.0f ل.س".format(p.sellSyp), color = Cream)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RepairPage(repairs: List<Repair>, onAdd: (String, String, String, String) -> Unit) {
-    var customer by rememberSaveable { mutableStateOf("") }
-    var phone by rememberSaveable { mutableStateOf("") }
-    var device by rememberSaveable { mutableStateOf("") }
-    var issue by rememberSaveable { mutableStateOf("") }
-    Text("طلب صيانة", color = DeepGreen, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-    OutlinedTextField(customer, { customer = it }, label = { Text("اسم الزبون") }, modifier = Modifier.fillMaxWidth())
-    OutlinedTextField(phone, { phone = it }, label = { Text("رقم الهاتف") }, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
-    OutlinedTextField(device, { device = it }, label = { Text("نوع الجهاز") }, modifier = Modifier.fillMaxWidth())
-    OutlinedTextField(issue, { issue = it }, label = { Text("العطل أو المشكلة") }, modifier = Modifier.fillMaxWidth())
-    GoldButton("إرسال طلب الصيانة", { if (customer.isNotBlank() && device.isNotBlank() && issue.isNotBlank()) { onAdd(customer, phone, device, issue); customer = ""; phone = ""; device = ""; issue = "" } })
-    Text("متابعة طلبات الصيانة", color = DeepGreen, fontWeight = FontWeight.Bold)
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(repairs) { r ->
-            Card(colors = CardDefaults.cardColors(containerColor = CardWhite)) {
-                Column(Modifier.padding(12.dp)) {
-                    Text(r.device + " — " + r.customer, color = DeepGreen, fontWeight = FontWeight.Bold)
-                    Text(r.issue, color = Cream)
-                    Text("الحالة: " + r.status, color = Gold)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, appTitleFontSize: Float, onAppTitleFontSize: (Float) -> Unit, appTitleBarHeight: Float, onAppTitleBarHeight: (Float) -> Unit, appTitle: String, onAppTitle: (String) -> Unit, showTopHeader: Boolean, onShowTopHeader: (Boolean) -> Unit, showTicker: Boolean, onShowTicker: (Boolean) -> Unit, showHomeIntro: Boolean, onShowHomeIntro: (Boolean) -> Unit, homeGreeting: String, onHomeGreeting: (String) -> Unit, homeIntroTitle: String, onHomeIntroTitle: (String) -> Unit, homeIntroDescription: String, onHomeIntroDescription: (String) -> Unit, homeIntroTitleSize: Float, onHomeIntroTitleSize: (Float) -> Unit, homeIntroDescriptionSize: Float, onHomeIntroDescriptionSize: (Float) -> Unit, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, currencyCardHeight: Float, onCurrencyCardHeight: (Float) -> Unit, onLogin: (String, String) -> Unit, onForgotPassword: (String) -> Unit, products: List<Product>, repairs: List<Repair>, exchange: String, rechargeDollarRate: Double, onRechargeDollarRate: (Double) -> Unit, orderWhatsapp: String, onOrderWhatsapp: (String) -> Unit, orderMessage: String, onOrderMessage: (String) -> Unit, showOrderButton: Boolean, onShowOrderButton: (Boolean) -> Unit, onExchange: (String) -> Unit, onAddProduct: (String, Double, Double) -> Unit, onStatus: (String, String) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit, onPublish: () -> Unit, publishMessage: String, supportSettings: SupportUiSettings, onSupportSettings: (SupportUiSettings) -> Unit, onSupportAdmin: () -> Unit, homePackages: List<HomePackage>, homePackageColumns: Int, onHomePackages: (List<HomePackage>) -> Unit, onHomePackageColumns: (Int) -> Unit, packageTitleFontSize: Float, onPackageTitleFontSize: (Float) -> Unit, packageDescriptionFontSize: Float, onPackageDescriptionFontSize: (Float) -> Unit, rectangleHeight: Float, onRectangleHeight: (Float) -> Unit, rectangleImageSize: Float, onRectangleImageSize: (Float) -> Unit, rectangleTitleFontSize: Float, onRectangleTitleFontSize: (Float) -> Unit, rectangleDescriptionFontSize: Float, onRectangleDescriptionFontSize: (Float) -> Unit, rectangleShowImage: Boolean, onRectangleShowImage: (Boolean) -> Unit, rectangleTitleAlign: String, onRectangleTitleAlign: (String) -> Unit, rectangleDescriptionAlign: String, onRectangleDescriptionAlign: (String) -> Unit, rectangleClickable: Boolean, onRectangleClickable: (Boolean) -> Unit, onAddAdmin: (String, String) -> Unit, bottomBarHeight: Float = 78f, onBottomBarHeight: (Float) -> Unit = {}, bottomBarIconSize: Float = 24f, onBottomBarIconSize: (Float) -> Unit = {}, bottomBarLabelSize: Float = 11f, onBottomBarLabelSize: (Float) -> Unit = {}, bottomBarItemSpacing: Float = 0f, onBottomBarItemSpacing: (Float) -> Unit = {}, bottomBarShowLabels: Boolean = true, onBottomBarShowLabels: (Boolean) -> Unit = {}, applications: List<AppCatalogItem> = emptyList(), onApplications: (List<AppCatalogItem>) -> Unit = {}, books: List<BookCatalogItem> = emptyList(), onBooks: (List<BookCatalogItem>) -> Unit = {}) {
+private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, appTitleFontSize: Float, onAppTitleFontSize: (Float) -> Unit, appTitleBarHeight: Float, onAppTitleBarHeight: (Float) -> Unit, appTitle: String, onAppTitle: (String) -> Unit, showTopHeader: Boolean, onShowTopHeader: (Boolean) -> Unit, showTicker: Boolean, onShowTicker: (Boolean) -> Unit, showHomeIntro: Boolean, onShowHomeIntro: (Boolean) -> Unit, homeGreeting: String, onHomeGreeting: (String) -> Unit, homeIntroTitle: String, onHomeIntroTitle: (String) -> Unit, homeIntroDescription: String, onHomeIntroDescription: (String) -> Unit, homeIntroTitleSize: Float, onHomeIntroTitleSize: (Float) -> Unit, homeIntroDescriptionSize: Float, onHomeIntroDescriptionSize: (Float) -> Unit, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, currencyCardHeight: Float, onCurrencyCardHeight: (Float) -> Unit, onLogin: (String, String) -> Unit, onForgotPassword: (String) -> Unit, rechargeDollarRate: Double, onRechargeDollarRate: (Double) -> Unit, orderWhatsapp: String, onOrderWhatsapp: (String) -> Unit, orderMessage: String, onOrderMessage: (String) -> Unit, showOrderButton: Boolean, onShowOrderButton: (Boolean) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit, onPublish: () -> Unit, publishMessage: String, supportSettings: SupportUiSettings, onSupportSettings: (SupportUiSettings) -> Unit, onSupportAdmin: () -> Unit, homePackages: List<HomePackage>, homePackageColumns: Int, onHomePackages: (List<HomePackage>) -> Unit, onHomePackageColumns: (Int) -> Unit, packageTitleFontSize: Float, onPackageTitleFontSize: (Float) -> Unit, packageDescriptionFontSize: Float, onPackageDescriptionFontSize: (Float) -> Unit, rectangleHeight: Float, onRectangleHeight: (Float) -> Unit, rectangleImageSize: Float, onRectangleImageSize: (Float) -> Unit, rectangleTitleFontSize: Float, onRectangleTitleFontSize: (Float) -> Unit, rectangleDescriptionFontSize: Float, onRectangleDescriptionFontSize: (Float) -> Unit, rectangleShowImage: Boolean, onRectangleShowImage: (Boolean) -> Unit, rectangleTitleAlign: String, onRectangleTitleAlign: (String) -> Unit, rectangleDescriptionAlign: String, onRectangleDescriptionAlign: (String) -> Unit, rectangleClickable: Boolean, onRectangleClickable: (Boolean) -> Unit, onAddAdmin: (String, String) -> Unit, bottomBarHeight: Float = 78f, onBottomBarHeight: (Float) -> Unit = {}, bottomBarIconSize: Float = 24f, onBottomBarIconSize: (Float) -> Unit = {}, bottomBarLabelSize: Float = 11f, onBottomBarLabelSize: (Float) -> Unit = {}, bottomBarItemSpacing: Float = 0f, onBottomBarItemSpacing: (Float) -> Unit = {}, bottomBarShowLabels: Boolean = true, onBottomBarShowLabels: (Boolean) -> Unit = {}, applications: List<AppCatalogItem> = emptyList(), onApplications: (List<AppCatalogItem>) -> Unit = {}, books: List<BookCatalogItem> = emptyList(), onBooks: (List<BookCatalogItem>) -> Unit = {}) {
     if (!isAdmin) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             var user by rememberSaveable { mutableStateOf("") }
@@ -1743,9 +1673,6 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, appTitleFontS
 
     var section by rememberSaveable { mutableStateOf("الرئيسية") }
     BackHandler(enabled = isAdmin && section != "الرئيسية") { section = "الرئيسية" }
-    var name by rememberSaveable { mutableStateOf("") }
-    var buy by rememberSaveable { mutableStateOf("") }
-    var margin by rememberSaveable { mutableStateOf("20") }
     var newAdminEmail by rememberSaveable { mutableStateOf("") }
     var newAdminPassword by rememberSaveable { mutableStateOf("") }
 
@@ -1763,8 +1690,6 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, appTitleFontS
             AdminNavigationCard("الهوية والمقدمة", "اسم المركز ومقدمة الصفحة الرئيسية", "badge") { section = "الهوية والمقدمة" }
             AdminNavigationCard("الخلفية والمظهر", "الخلفية والإطارات وأحجام البطاقات", "palette") { section = "الخلفية والمظهر" }
             AdminNavigationCard("شريط أسعار العملات", "إظهار الشريط والتحكم بحركته ومحتواه", "trending_up") { section = "شريط أسعار العملات" }
-            AdminNavigationCard("الأسعار والمنتجات", "سعر الصرف وإضافة المنتجات", "inventory") { section = "الأسعار والمنتجات" }
-            AdminNavigationCard("طلبات الصيانة", "متابعة الطلبات وتحديث حالتها", "build") { section = "طلبات الصيانة" }
             AdminNavigationCard("إدارة المديرين", "إضافة حساب مدير جديد", "admin") { section = "إدارة المديرين" }
             AdminNavigationCard("النشر", "حفظ الإعدادات ونشرها على جميع الأجهزة", "cloud_upload") { section = "النشر" }
             GoldButton("تسجيل الخروج", onLogout)
@@ -1953,40 +1878,6 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, appTitleFontS
                         OutlinedTextField(extraCurrency, { extraCurrency = it.uppercase().take(3) }, label = { Text("رمز عملة من 3 أحرف (اختياري)") }, modifier = Modifier.weight(1f), singleLine = true)
                         Spacer(Modifier.width(8.dp))
                         Button(onClick = { if (extraCurrency.length == 3) { onAddCurrency(extraCurrency); extraCurrency = "" } }) { Text("إضافة الرمز") }
-                    }
-                }
-                "الأسعار والمنتجات" -> AdminSection("الأسعار والمنتجات", "سعر الصرف وإضافة المنتجات", true) {
-                    OutlinedTextField(exchange, onExchange, label = { Text("سعر صرف الدولار بالليرة") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
-                    Text("إضافة منتج", color = DeepGreen, fontWeight = FontWeight.Bold)
-                    OutlinedTextField(name, { name = it }, label = { Text("اسم المنتج") }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(buy, { buy = it }, label = { Text("سعر الشراء بالدولار") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(margin, { margin = it }, label = { Text("نسبة الربح %") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
-                    GoldButton("حفظ المنتج", {
-                        val b = buy.toDoubleOrNull(); val m = margin.toDoubleOrNull()
-                        if (name.isNotBlank() && b != null && m != null && b >= 0 && m >= 0) { onAddProduct(name, b, m); name = ""; buy = "" }
-                    })
-                    Text("المنتجات المسجلة: ${products.size}", color = Cream)
-                }
-                "طلبات الصيانة" -> AdminSection("طلبات الصيانة", "متابعة حالة الأجهزة", true) {
-                    if (repairs.isEmpty()) EmptyMessage("لا توجد طلبات صيانة حالياً")
-                    LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(repairs) { repair ->
-                            Card(colors = CardDefaults.cardColors(containerColor = CardWhite)) {
-                                Column(Modifier.padding(10.dp)) {
-                                    Text("${repair.customer} — ${repair.device}", color = Cream)
-                                    Text("الحالة الحالية: ${repair.status}", color = Gold)
-                                    var expanded by remember { mutableStateOf(false) }
-                                    Box {
-                                        Text("تغيير الحالة ▼", color = Gold, modifier = Modifier.clickable { expanded = true }.padding(6.dp))
-                                        DropdownMenu(expanded, { expanded = false }) {
-                                            listOf("تم استلام الجهاز", "قيد الفحص", "قيد الإصلاح", "جاهز للاستلام", "تم التسليم").forEach { status ->
-                                                DropdownMenuItem(text = { Text(status) }, onClick = { onStatus(repair.id, status); expanded = false })
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
                     }
                 }
                 "إدارة المديرين" -> AdminSection("إضافة مدير جديد", "إنشاء حساب مدير إضافي بشكل آمن", true) {
