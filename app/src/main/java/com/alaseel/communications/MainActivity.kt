@@ -60,6 +60,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import org.json.JSONObject
 import org.json.JSONArray
 
@@ -128,6 +130,34 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
     var adminAccessToken by remember { mutableStateOf<String?>(null) }
     var adminMessage by remember { mutableStateOf("") }
     val adminScope = rememberCoroutineScope()
+    var adminSessionJob by remember { mutableStateOf<Job?>(null) }
+    fun beginAdminSession(initialRefreshToken: String, refreshImmediately: Boolean = true) {
+        adminSessionJob?.cancel()
+        adminSessionJob = adminScope.launch {
+            var currentRefreshToken = initialRefreshToken
+            var waitSeconds = if (refreshImmediately) 0L else 45L * 60L
+            while (isActive) {
+                if (waitSeconds > 0) delay(waitSeconds * 1000L)
+                val refreshed = withContext(Dispatchers.IO) { RemoteAdmin.refreshSession(currentRefreshToken) }
+                if (refreshed.accessToken != null && refreshed.refreshToken != null) {
+                    adminAccessToken = refreshed.accessToken
+                    isAdmin = true
+                    currentRefreshToken = refreshed.refreshToken
+                    AdminSessionStore.save(context, currentRefreshToken)
+                    waitSeconds = (refreshed.expiresInSeconds - 300).coerceAtLeast(60).toLong()
+                } else if (refreshed.invalidSession) {
+                    AdminSessionStore.clear(context)
+                    adminAccessToken = null
+                    isAdmin = false
+                    adminSessionJob = null
+                    break
+                } else {
+                    // Keep the encrypted refresh token and retry later; temporary network errors are not logout.
+                    waitSeconds = 60L
+                }
+            }
+        }
+    }
     var products by remember { mutableStateOf(listOf<Product>()) }
     var repairs by remember { mutableStateOf(listOf<Repair>()) }
     var exchange by remember { mutableStateOf(prefs.getString("exchange", "15000") ?: "15000") }
@@ -181,6 +211,10 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
     var rectangleClickable by remember { mutableStateOf(true) }
     var packageParentId by rememberSaveable { mutableStateOf("") }
     var packageWebUrl by rememberSaveable { mutableStateOf("") }
+
+    LaunchedEffect(Unit) {
+        AdminSessionStore.load(context)?.let { beginAdminSession(it, refreshImmediately = true) }
+    }
 
     BackHandler(enabled = page != "home") {
         when (page) {
@@ -425,13 +459,13 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                                 adminScope.launch {
                                     adminMessage = "جارٍ التحقق من حساب المدير..."
                                     val result = withContext(Dispatchers.IO) { RemoteAdmin.signIn(email, pass) }
-                                    if (result.accessToken != null) {
+                                    if (result.accessToken != null && result.refreshToken != null) {
+                                        AdminSessionStore.save(context, result.refreshToken)
                                         adminAccessToken = result.accessToken
                                         isAdmin = true
+                                        beginAdminSession(result.refreshToken, refreshImmediately = false)
                                         adminMessage = "تم تسجيل الدخول بنجاح"
                                     } else {
-                                        isAdmin = false
-                                        adminAccessToken = null
                                         adminMessage = result.error ?: "تعذر تسجيل الدخول"
                                     }
                                 }
@@ -503,7 +537,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                                 val token = adminAccessToken
                                 if (token != null) adminScope.launch { adminMessage = "جارٍ إنشاء المدير..."; adminMessage = withContext(Dispatchers.IO) { RemoteAdmin.addAdmin(token, email, password) } } else adminMessage = "سجّل الدخول أولاً"
                             },
-                            onLogout = { isAdmin = false; adminAccessToken = null; adminMessage = "تم تسجيل الخروج" },
+                            onLogout = { adminSessionJob?.cancel(); adminSessionJob = null; AdminSessionStore.clear(context); isAdmin = false; adminAccessToken = null; adminMessage = "تم تسجيل الخروج" },
                             bottomBarHeight = bottomBarHeight, onBottomBarHeight = { bottomBarHeight = it; prefs.edit().putFloat("bottom_bar_height", it).apply() },
                             bottomBarIconSize = bottomBarIconSize, onBottomBarIconSize = { bottomBarIconSize = it; prefs.edit().putFloat("bottom_bar_icon_size", it).apply() },
                             bottomBarLabelSize = bottomBarLabelSize, onBottomBarLabelSize = { bottomBarLabelSize = it; prefs.edit().putFloat("bottom_bar_label_size", it).apply() },
