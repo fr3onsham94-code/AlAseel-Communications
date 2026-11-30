@@ -83,7 +83,7 @@ internal object RemoteAdmin {
         appTitleBarHeight: Float, appTitle: String, showTopHeader: Boolean, showTicker: Boolean, showHomeIntro: Boolean,
         homeGreeting: String, homeIntroTitle: String, homeIntroDescription: String,
         homeIntroTitleSize: Float, homeIntroDescriptionSize: Float,
-        homePackages: List<HomePackage>, homePackageColumns: Int, applications: List<AppCatalogItem> = emptyList(),
+        homePackages: List<HomePackage>, homePackageColumns: Int, applications: List<AppCatalogItem> = emptyList(), books: List<BookCatalogItem> = emptyList(),
         packageTitleFontSize: Float, packageDescriptionFontSize: Float,
         rectangleHeight: Float, rectangleImageSize: Float, rectangleTitleFontSize: Float, rectangleDescriptionFontSize: Float,
         rectangleShowImage: Boolean, rectangleTitleAlign: String, rectangleDescriptionAlign: String, rectangleClickable: Boolean,
@@ -117,6 +117,7 @@ internal object RemoteAdmin {
         .put("support", JSONObject().put("enabled",supportSettings.enabled).put("auto_open",supportSettings.autoOpen).put("position",supportSettings.position).put("size_dp",supportSettings.sizeDp.toInt()).put("width_dp",supportSettings.widthDp.toInt()).put("height_dp",supportSettings.heightDp.toInt()).put("icon_url",supportSettings.iconUrl.trim().take(2048)))
         .put("bottom_bar", JSONObject().put("height_dp", bottomBarHeight.toInt()).put("icon_size_dp", bottomBarIconSize.toInt()).put("label_size_sp", bottomBarLabelSize.toInt()).put("item_spacing_dp", bottomBarItemSpacing.toInt()).put("show_labels", bottomBarShowLabels))
         .put("applications", appsToJson(applications))
+        .put("books", booksToJson(books))
         .put("home_packages", JSONObject()
             .put("columns", homePackageColumns.coerceIn(2, 4))
             .put("items", packagesToJson(homePackages))
