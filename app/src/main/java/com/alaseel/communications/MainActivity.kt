@@ -160,6 +160,11 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
     var marketRefreshSignal by remember { mutableIntStateOf(0) }
     var homePackages by remember { mutableStateOf(emptyList<HomePackage>()) }
     var supportSettings by remember { mutableStateOf(SupportUiSettings()) }
+    var bottomBarHeight by remember { mutableFloatStateOf(prefs.getFloat("bottom_bar_height", 78f)) }
+    var bottomBarIconSize by remember { mutableFloatStateOf(prefs.getFloat("bottom_bar_icon_size", 24f)) }
+    var bottomBarLabelSize by remember { mutableFloatStateOf(prefs.getFloat("bottom_bar_label_size", 11f)) }
+    var bottomBarItemSpacing by remember { mutableFloatStateOf(prefs.getFloat("bottom_bar_item_spacing", 0f)) }
+    var bottomBarShowLabels by remember { mutableStateOf(prefs.getBoolean("bottom_bar_show_labels", true)) }
     var homePackageColumns by remember { mutableIntStateOf(3) }
     var packageTitleFontSize by remember { mutableFloatStateOf(15f) }
     var packageDescriptionFontSize by remember { mutableFloatStateOf(11f) }
@@ -214,6 +219,11 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
         loaded.rectangleTitleAlign?.let { rectangleTitleAlign = it }
         loaded.rectangleDescriptionAlign?.let { rectangleDescriptionAlign = it }
         loaded.rectangleClickable?.let { rectangleClickable = it }
+        bottomBarHeight = loaded.bottomBarHeight ?: bottomBarHeight
+        bottomBarIconSize = loaded.bottomBarIconSize ?: bottomBarIconSize
+        bottomBarLabelSize = loaded.bottomBarLabelSize ?: bottomBarLabelSize
+        bottomBarItemSpacing = loaded.bottomBarItemSpacing ?: bottomBarItemSpacing
+        bottomBarShowLabels = loaded.bottomBarShowLabels ?: bottomBarShowLabels
         supportSettings = supportSettings.copy(enabled=loaded.supportEnabled ?: supportSettings.enabled,autoOpen=loaded.supportAutoOpen ?: supportSettings.autoOpen,position=loaded.supportPosition ?: supportSettings.position,sizeDp=loaded.supportSize ?: supportSettings.sizeDp,widthDp=loaded.supportWidth ?: supportSettings.widthDp,heightDp=loaded.supportHeight ?: supportSettings.heightDp,iconUrl=loaded.supportIconUrl ?: supportSettings.iconUrl)
 
         // Recheck published settings periodically while the app remains open.
@@ -256,6 +266,11 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
             refreshed.rectangleTitleAlign?.let { rectangleTitleAlign = it }
             refreshed.rectangleDescriptionAlign?.let { rectangleDescriptionAlign = it }
             refreshed.rectangleClickable?.let { rectangleClickable = it }
+            bottomBarHeight = refreshed.bottomBarHeight ?: bottomBarHeight
+            bottomBarIconSize = refreshed.bottomBarIconSize ?: bottomBarIconSize
+            bottomBarLabelSize = refreshed.bottomBarLabelSize ?: bottomBarLabelSize
+            bottomBarItemSpacing = refreshed.bottomBarItemSpacing ?: bottomBarItemSpacing
+            bottomBarShowLabels = refreshed.bottomBarShowLabels ?: bottomBarShowLabels
             supportSettings = supportSettings.copy(enabled=refreshed.supportEnabled ?: supportSettings.enabled,autoOpen=refreshed.supportAutoOpen ?: supportSettings.autoOpen,position=refreshed.supportPosition ?: supportSettings.position,sizeDp=refreshed.supportSize ?: supportSettings.sizeDp,widthDp=refreshed.supportWidth ?: supportSettings.widthDp,heightDp=refreshed.supportHeight ?: supportSettings.heightDp,iconUrl=refreshed.supportIconUrl ?: supportSettings.iconUrl)
         }
     }
@@ -280,9 +295,9 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                     )
                 },
                 bottomBar = {
-                    NavigationBar(containerColor = DeepGreen) {
+                    NavigationBar(modifier = Modifier.height(bottomBarHeight.dp), containerColor = DeepGreen) {
                         listOf(Triple("home", "الرئيسية", Icons.Default.Home), Triple("exchange", "البورصة", Icons.Default.ShowChart), Triple("products", "المنتجات", Icons.Default.Inventory2), Triple("repair", "الصيانة", Icons.Default.Build), Triple("admin", "الإدارة", Icons.Default.Settings)).forEach { item ->
-                            NavigationBarItem(selected = page == item.first, onClick = { page = item.first }, icon = { Icon(item.third, null) }, label = { Text(item.second) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = DeepGreen, selectedTextColor = Color.White, indicatorColor = Gold, unselectedIconColor = Color(0xFFE8E1D0), unselectedTextColor = Color(0xFFE8E1D0)))
+                            NavigationBarItem(modifier = Modifier.padding(horizontal = bottomBarItemSpacing.dp), selected = page == item.first, onClick = { page = item.first }, icon = { Icon(item.third, null, modifier = Modifier.size(bottomBarIconSize.dp)) }, label = if (bottomBarShowLabels) ({ Text(item.second, fontSize = bottomBarLabelSize.sp) }) else null, alwaysShowLabel = bottomBarShowLabels, colors = NavigationBarItemDefaults.colors(selectedIconColor = DeepGreen, selectedTextColor = Color.White, indicatorColor = Gold, unselectedIconColor = Color(0xFFE8E1D0), unselectedTextColor = Color(0xFFE8E1D0)))
                         }
                     }
                 }
@@ -418,7 +433,8 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                                             homePackages, homePackageColumns,
                                             packageTitleFontSize, packageDescriptionFontSize, rectangleHeight, rectangleImageSize, rectangleTitleFontSize, rectangleDescriptionFontSize,
                                             rectangleShowImage, rectangleTitleAlign, rectangleDescriptionAlign, rectangleClickable,
-                                            rechargeDollarRate, orderWhatsapp, orderMessage, showOrderButton, supportSettings
+                                            rechargeDollarRate, orderWhatsapp, orderMessage, showOrderButton, supportSettings,
+                                            bottomBarHeight, bottomBarIconSize, bottomBarLabelSize, bottomBarItemSpacing, bottomBarShowLabels
                                         )
                                         val result = withContext(Dispatchers.IO) { RemoteAdmin.publish(token, config) }
                                         adminMessage = result
@@ -465,7 +481,12 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                                 val token = adminAccessToken
                                 if (token != null) adminScope.launch { adminMessage = "جارٍ إنشاء المدير..."; adminMessage = withContext(Dispatchers.IO) { RemoteAdmin.addAdmin(token, email, password) } } else adminMessage = "سجّل الدخول أولاً"
                             },
-                            onLogout = { isAdmin = false; adminAccessToken = null; adminMessage = "تم تسجيل الخروج" }
+                            onLogout = { isAdmin = false; adminAccessToken = null; adminMessage = "تم تسجيل الخروج" },
+                            bottomBarHeight = bottomBarHeight, onBottomBarHeight = { bottomBarHeight = it; prefs.edit().putFloat("bottom_bar_height", it).apply() },
+                            bottomBarIconSize = bottomBarIconSize, onBottomBarIconSize = { bottomBarIconSize = it; prefs.edit().putFloat("bottom_bar_icon_size", it).apply() },
+                            bottomBarLabelSize = bottomBarLabelSize, onBottomBarLabelSize = { bottomBarLabelSize = it; prefs.edit().putFloat("bottom_bar_label_size", it).apply() },
+                            bottomBarItemSpacing = bottomBarItemSpacing, onBottomBarItemSpacing = { bottomBarItemSpacing = it; prefs.edit().putFloat("bottom_bar_item_spacing", it).apply() },
+                            bottomBarShowLabels = bottomBarShowLabels, onBottomBarShowLabels = { bottomBarShowLabels = it; prefs.edit().putBoolean("bottom_bar_show_labels", it).apply() }
                         )
                     }
                     }
@@ -1647,7 +1668,7 @@ private fun RepairPage(repairs: List<Repair>, onAdd: (String, String, String, St
 }
 
 @Composable
-private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontSize: (Float) -> Unit, appTitleBarHeight: Float, onAppTitleBarHeight: (Float) -> Unit, appTitle: String, onAppTitle: (String) -> Unit, showTopHeader: Boolean, onShowTopHeader: (Boolean) -> Unit, showTicker: Boolean, onShowTicker: (Boolean) -> Unit, showHomeIntro: Boolean, onShowHomeIntro: (Boolean) -> Unit, homeGreeting: String, onHomeGreeting: (String) -> Unit, homeIntroTitle: String, onHomeIntroTitle: (String) -> Unit, homeIntroDescription: String, onHomeIntroDescription: (String) -> Unit, homeIntroTitleSize: Float, onHomeIntroTitleSize: (Float) -> Unit, homeIntroDescriptionSize: Float, onHomeIntroDescriptionSize: (Float) -> Unit, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, currencyCardHeight: Float, onCurrencyCardHeight: (Float) -> Unit, onLogin: (String, String) -> Unit, onForgotPassword: (String) -> Unit, products: List<Product>, repairs: List<Repair>, exchange: String, rechargeDollarRate: Double, onRechargeDollarRate: (Double) -> Unit, orderWhatsapp: String, onOrderWhatsapp: (String) -> Unit, orderMessage: String, onOrderMessage: (String) -> Unit, showOrderButton: Boolean, onShowOrderButton: (Boolean) -> Unit, onExchange: (String) -> Unit, onAddProduct: (String, Double, Double) -> Unit, onStatus: (String, String) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit, onPublish: () -> Unit, publishMessage: String, supportSettings: SupportUiSettings, onSupportSettings: (SupportUiSettings) -> Unit, onSupportAdmin: () -> Unit, homePackages: List<HomePackage>, homePackageColumns: Int, onHomePackages: (List<HomePackage>) -> Unit, onHomePackageColumns: (Int) -> Unit, packageTitleFontSize: Float, onPackageTitleFontSize: (Float) -> Unit, packageDescriptionFontSize: Float, onPackageDescriptionFontSize: (Float) -> Unit, rectangleHeight: Float, onRectangleHeight: (Float) -> Unit, rectangleImageSize: Float, onRectangleImageSize: (Float) -> Unit, rectangleTitleFontSize: Float, onRectangleTitleFontSize: (Float) -> Unit, rectangleDescriptionFontSize: Float, onRectangleDescriptionFontSize: (Float) -> Unit, rectangleShowImage: Boolean, onRectangleShowImage: (Boolean) -> Unit, rectangleTitleAlign: String, onRectangleTitleAlign: (String) -> Unit, rectangleDescriptionAlign: String, onRectangleDescriptionAlign: (String) -> Unit, rectangleClickable: Boolean, onRectangleClickable: (Boolean) -> Unit, onAddAdmin: (String, String) -> Unit) {
+private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontSize: (Float) -> Unit, appTitleBarHeight: Float, onAppTitleBarHeight: (Float) -> Unit, appTitle: String, onAppTitle: (String) -> Unit, showTopHeader: Boolean, onShowTopHeader: (Boolean) -> Unit, showTicker: Boolean, onShowTicker: (Boolean) -> Unit, showHomeIntro: Boolean, onShowHomeIntro: (Boolean) -> Unit, homeGreeting: String, onHomeGreeting: (String) -> Unit, homeIntroTitle: String, onHomeIntroTitle: (String) -> Unit, homeIntroDescription: String, onHomeIntroDescription: (String) -> Unit, homeIntroTitleSize: Float, onHomeIntroTitleSize: (Float) -> Unit, homeIntroDescriptionSize: Float, onHomeIntroDescriptionSize: (Float) -> Unit, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, currencyCardHeight: Float, onCurrencyCardHeight: (Float) -> Unit, onLogin: (String, String) -> Unit, onForgotPassword: (String) -> Unit, products: List<Product>, repairs: List<Repair>, exchange: String, rechargeDollarRate: Double, onRechargeDollarRate: (Double) -> Unit, orderWhatsapp: String, onOrderWhatsapp: (String) -> Unit, orderMessage: String, onOrderMessage: (String) -> Unit, showOrderButton: Boolean, onShowOrderButton: (Boolean) -> Unit, onExchange: (String) -> Unit, onAddProduct: (String, Double, Double) -> Unit, onStatus: (String, String) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit, onPublish: () -> Unit, publishMessage: String, supportSettings: SupportUiSettings, onSupportSettings: (SupportUiSettings) -> Unit, onSupportAdmin: () -> Unit, homePackages: List<HomePackage>, homePackageColumns: Int, onHomePackages: (List<HomePackage>) -> Unit, onHomePackageColumns: (Int) -> Unit, packageTitleFontSize: Float, onPackageTitleFontSize: (Float) -> Unit, packageDescriptionFontSize: Float, onPackageDescriptionFontSize: (Float) -> Unit, rectangleHeight: Float, onRectangleHeight: (Float) -> Unit, rectangleImageSize: Float, onRectangleImageSize: (Float) -> Unit, rectangleTitleFontSize: Float, onRectangleTitleFontSize: (Float) -> Unit, rectangleDescriptionFontSize: Float, onRectangleDescriptionFontSize: (Float) -> Unit, rectangleShowImage: Boolean, onRectangleShowImage: (Boolean) -> Unit, rectangleTitleAlign: String, onRectangleTitleAlign: (String) -> Unit, rectangleDescriptionAlign: String, onRectangleDescriptionAlign: (String) -> Unit, rectangleClickable: Boolean, onRectangleClickable: (Boolean) -> Unit, onAddAdmin: (String, String) -> Unit, bottomBarHeight: Float = 78f, onBottomBarHeight: (Float) -> Unit = {}, bottomBarIconSize: Float = 24f, onBottomBarIconSize: (Float) -> Unit = {}, bottomBarLabelSize: Float = 11f, onBottomBarLabelSize: (Float) -> Unit = {}, bottomBarItemSpacing: Float = 0f, onBottomBarItemSpacing: (Float) -> Unit = {}, bottomBarShowLabels: Boolean = true, onBottomBarShowLabels: (Boolean) -> Unit = {}) {
     if (!isAdmin) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             var user by rememberSaveable { mutableStateOf("") }
@@ -1678,6 +1699,7 @@ private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontS
             AdminNavigationCard("إدارة الباقات", "إضافة وتعديل ونسخ وترتيب الباقات والبطاقات", "layers") { section = "إدارة الباقات" }
             AdminNavigationCard("الدعم الفني", "محادثات الزبائن والرد والحظر وإنهاء المحادثة", "message") { onSupportAdmin() }
             AdminNavigationCard("إعدادات الدعم الفني", "مكان الزر وحجمه وصورته وظهوره", "settings") { section = "إعدادات الدعم الفني" }
+            AdminNavigationCard("الشريط السفلي", "التحكم بارتفاع الشريط والأيقونات والأسماء والمسافات", "settings") { section = "الشريط السفلي" }
             AdminNavigationCard("معلومات الطلب", "سعر دولار الشحن ورقم واتساب ورسالة الطلب", "message") { section = "معلومات الطلب" }
             AdminNavigationCard("الهوية والمقدمة", "اسم المركز ومقدمة الصفحة الرئيسية", "badge") { section = "الهوية والمقدمة" }
             AdminNavigationCard("الخلفية والمظهر", "الخلفية والإطارات وأحجام البطاقات", "palette") { section = "الخلفية والمظهر" }
@@ -1704,6 +1726,21 @@ private fun AdminPage(isAdmin: Boolean, appTitleFontSize: Float, onAppTitleFontS
                     Text("ارتفاع نافذة المحادثة: ${supportSettings.heightDp.toInt()} dp"); Slider(value=supportSettings.heightDp,onValueChange={onSupportSettings(supportSettings.copy(heightDp=it))},valueRange=300f..600f)
                     OutlinedTextField(supportSettings.iconUrl,{onSupportSettings(supportSettings.copy(iconUrl=it.trim()))},label={Text("رابط صورة زر الدعم (HTTPS)")},modifier=Modifier.fillMaxWidth(),singleLine=true)
                     Text("اترك رابط الصورة فارغاً لاستخدام الأيقونة الافتراضية. انشر التعديلات من صفحة النشر.",color=MutedText,fontSize=11.sp)
+                }
+                "الشريط السفلي" -> AdminSection("الشريط السفلي", "تحكم مستقل بشكل شريط التنقل أسفل التطبيق", true) {
+                    Text("ارتفاع الشريط: ${bottomBarHeight.toInt()} dp", color = Cream)
+                    Slider(value = bottomBarHeight, onValueChange = onBottomBarHeight, valueRange = 64f..110f)
+                    Text("حجم الأيقونات: ${bottomBarIconSize.toInt()} dp", color = Cream)
+                    Slider(value = bottomBarIconSize, onValueChange = onBottomBarIconSize, valueRange = 16f..34f)
+                    Text("حجم أسماء الأقسام: ${bottomBarLabelSize.toInt()} sp", color = Cream)
+                    Slider(value = bottomBarLabelSize, onValueChange = onBottomBarLabelSize, valueRange = 8f..16f)
+                    Text("المسافة الجانبية بين أزرار الشريط: ${bottomBarItemSpacing.toInt()} dp", color = Cream)
+                    Slider(value = bottomBarItemSpacing, onValueChange = onBottomBarItemSpacing, valueRange = 0f..10f)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("إظهار أسماء الأقسام", modifier = Modifier.weight(1f), color = Cream)
+                        Switch(checked = bottomBarShowLabels, onCheckedChange = onBottomBarShowLabels)
+                    }
+                    Text("انشر التعديلات من صفحة النشر لتصل إلى جميع الأجهزة.", color = MutedText, fontSize = 11.sp)
                 }
                 "معلومات الطلب" -> AdminSection("معلومات الطلب", "إعدادات موحدة لجميع بطاقات الشحن والطلبات", true) {
                     OutlinedTextField(rechargeDollarRate.toString(), { onRechargeDollarRate(it.toDoubleOrNull() ?: rechargeDollarRate) }, label = { Text("سعر دولار شحن التطبيقات بالليرة السورية") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
