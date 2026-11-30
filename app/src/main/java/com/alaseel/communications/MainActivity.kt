@@ -508,7 +508,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                     }
                     }
                 }
-                if (page != "supportAdmin") CustomerSupportOverlay(context, supportSettings)
+                if (page != "supportAdmin") CustomerSupportOverlay(context, supportSettings, bottomBarHeight)
                 }
             }
             }
