@@ -129,7 +129,8 @@ internal fun HomePackagesGrid(
     titleFontSize: Float = 15f, descriptionFontSize: Float = 11f,
     rectangleHeight: Float = 112f, rectangleImageSize: Float = 88f,
     rectangleTitleFontSize: Float = 17f, rectangleDescriptionFontSize: Float = 12f,
-    rectangleShowImage: Boolean = true, rectangleTitleAlign: String = "وسط", rectangleDescriptionAlign: String = "وسط", rectangleClickable: Boolean = true
+    rectangleShowImage: Boolean = true, rectangleTitleAlign: String = "وسط", rectangleDescriptionAlign: String = "وسط", rectangleClickable: Boolean = true,
+    showOrderButton: Boolean = true
 ) {
     val visible = packages.filter { it.enabled && it.parentId == parentId }
     if (visible.isEmpty()) {
@@ -142,7 +143,7 @@ internal fun HomePackagesGrid(
                 line.forEach { item ->
                     val hasChildren = packages.any { it.enabled && it.parentId == item.id }
                     Box(Modifier.weight(1f)) {
-                        HomePackageCard(item, onClick = { onOpen(item) }, onOrder = if (item.cardType == "normal" && !hasChildren) ({ onOrder(item) }) else null, titleSize = titleFontSize, descriptionSize = descriptionFontSize)
+                        HomePackageCard(item, onClick = { onOpen(item) }, onOrder = if (showOrderButton && item.cardType == "normal" && !hasChildren) ({ onOrder(item) }) else null, titleSize = titleFontSize, descriptionSize = descriptionFontSize)
                     }
                 }
                 repeat((columns.coerceIn(2, 4) - line.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
