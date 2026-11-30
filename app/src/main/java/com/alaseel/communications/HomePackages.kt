@@ -493,10 +493,12 @@ internal fun HomePackagesAdminSection(
                                         }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                                             Checkbox(checked = alreadyAdded, onCheckedChange = { checked ->
                                                 if (checked && !alreadyAdded) onPackages(packages + HomePackage(id = UUID.randomUUID().toString(), parentId = currentParentId, title = app.title, description = app.description, imageUrl = app.imageUrl, targetUrl = app.targetUrl, cardType = app.cardType, rechargeUnitLabel = app.rechargeUnitLabel, rechargeUnitQuantity = app.rechargeUnitQuantity, rechargeUsdPerUnit = app.rechargeUsdPerUnit, catalogAppId = app.id))
+                                                else if (!checked && alreadyAdded) onPackages(packages.filterNot { it.parentId == currentParentId && it.catalogAppId == app.id })
                                             })
                                             if (app.imageUrl.isNotBlank()) AsyncImage(model = app.imageUrl, contentDescription = null, modifier = Modifier.size(42.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
                                             Column(Modifier.weight(1f).padding(start = 8.dp)) {
                                                 Text(app.title, fontWeight = FontWeight.Bold)
+                                                Text(if (app.cardType == "recharge") "بطاقة شحن ذكية" else "بطاقة عادية", fontSize = 10.sp, color = Color(0xFF9A742B))
                                                 if (app.description.isNotBlank()) Text(app.description, fontSize = 11.sp, color = Color.Gray)
                                             }
                                             if (alreadyAdded) Text("مضاف ✓", color = Color(0xFF16834A), fontSize = 11.sp)
