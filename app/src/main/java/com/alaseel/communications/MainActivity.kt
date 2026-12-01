@@ -12,8 +12,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.awaitPointerEvent
-import androidx.compose.ui.input.pointer.awaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -2050,7 +2048,7 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, splashDuratio
                                         deviceSearchMessage = if (deviceTechResults.isEmpty()) "لم نجد موديلات مطابقة في TechAPI." else "اختر الموديل الصحيح من النتائج."
                                     } catch (e: Exception) { deviceSearchMessage = e.message ?: "تعذر البحث في TechAPI" }
                                     try {
-                                        deviceImageResults = withContext(Dispatchers.IO) { RemoteAdmin.searchMobileDeviceImages(deviceSearchContext, deviceSearchQuery, adminAccessToken) }
+                                        deviceImageResults = withContext(Dispatchers.IO) { RemoteAdmin.searchMobileDeviceImages(deviceSearchContext, deviceSearchQuery, adminAccessToken.orEmpty()) }
                                         if (deviceImageResults.isEmpty()) deviceSearchMessage += "\nلم تُرجع خدمة الصور صورة قابلة للعرض."
                                     } catch (e: Exception) { deviceSearchMessage += "\nالصور: " + (e.message ?: "تعذر البحث") }
                                     deviceSearchBusy = false
@@ -2165,7 +2163,7 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, splashDuratio
                                             deviceSearchBusy = true
                                             deviceSearchMessage = "جاري حفظ الصورة في التخزين السحابي..."
                                             try {
-                                                appImage = withContext(Dispatchers.IO) { RemoteAdmin.uploadDeviceImage(appImage, deviceTechSlug.ifBlank { appTitle }, adminAccessToken) }
+                                                appImage = withContext(Dispatchers.IO) { RemoteAdmin.uploadDeviceImage(appImage, deviceTechSlug.ifBlank { appTitle }, adminAccessToken.orEmpty()) }
                                                 saveCatalogItem()
                                                 deviceSearchMessage = "تم حفظ الجهاز وصورته بنجاح."
                                             } catch (e: Exception) {
