@@ -486,9 +486,24 @@ internal fun HomePackagesAdminSection(
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("إعدادات عرض الباقات", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
-        OutlinedButton(onClick = { settingsPage = "تنسيق النصوص" }, modifier = Modifier.fillMaxWidth()) { Text("تنسيق النصوص وأحجام الخطوط") }
-        OutlinedButton(onClick = { settingsPage = "المستطيل" }, modifier = Modifier.fillMaxWidth()) { Text("إعدادات شكل المستطيل") }
-        OutlinedButton(onClick = { settingsPage = "تخطيط الشبكة" }, modifier = Modifier.fillMaxWidth()) { Text("تخطيط الشبكة وعدد البطاقات") }
+        Button(
+            onClick = { settingsPage = "تنسيق النصوص" },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B3B36), contentColor = Color.White)
+        ) { Text("تنسيق النصوص وأحجام الخطوط") }
+        Button(
+            onClick = { settingsPage = "المستطيل" },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B3B36), contentColor = Color.White)
+        ) { Text("إعدادات شكل المستطيل") }
+        Button(
+            onClick = { settingsPage = "تخطيط الشبكة" },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B3B36), contentColor = Color.White)
+        ) { Text("تخطيط الشبكة وعدد البطاقات") }
 
         Text("إدارة الباقات حسب المستويات", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
         if (currentParentId.isNotBlank()) {
