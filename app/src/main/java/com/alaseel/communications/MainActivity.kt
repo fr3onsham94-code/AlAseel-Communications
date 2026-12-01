@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.clip
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -201,7 +202,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
     }
     LaunchedEffect(initialRemoteConfigLoaded, splashImageUrl, splashDurationSeconds, promoOffers) {
         if (initialRemoteConfigLoaded && !promoHasShown) {
-            if (splashImageUrl.startsWith("https://")) delay(splashDurationSeconds.coerceIn(3, 50) * 1000L)
+            if (splashImageUrl.startsWith("https://")) delay(splashDurationSeconds.coerceIn(3, 50) * 1000L + 500L)
             val active = promoOffers.any { it.enabled }
             if (active) promoVisible = true
             promoHasShown = true
@@ -1850,7 +1851,7 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, brandLogoUrl:
                     if (promoShowImage) {
                         OutlinedTextField(promoImage, { promoImage = it.trim().take(2048) }, label = { Text("رابط صورة العرض HTTPS") }, modifier = Modifier.fillMaxWidth())
                         Text("شكل الصورة", color = Cream, fontWeight = FontWeight.Bold)
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("مربعة","عرضية","طولية","مستطيلة").forEach { shape -> FilterChip(selected = promoShape == shape, onClick = { promoShape = shape }, label = { Text(shape) }) } }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("مربعة","عرضية","طولية","مستطيلة").forEach { shape -> FilterChip(selected = promoShape == shape, onClick = { promoShape = shape; when (shape) { "مربعة" -> { promoImageWidth = 220f; promoImageHeight = 220f }; "عرضية" -> { promoImageWidth = 300f; promoImageHeight = 160f }; "طولية" -> { promoImageWidth = 180f; promoImageHeight = 280f }; else -> { promoImageWidth = 280f; promoImageHeight = 190f } } }, label = { Text(shape) }) } }
                         Text("عرض الصورة: ${promoImageWidth.toInt()} dp", color = Cream)
                         Slider(value = promoImageWidth, onValueChange = { promoImageWidth = it }, valueRange = 80f..340f)
                         Text("ارتفاع الصورة: ${promoImageHeight.toInt()} dp", color = Cream)
@@ -1863,6 +1864,16 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, brandLogoUrl:
                     Slider(value = promoWindowHeight, onValueChange = { promoWindowHeight = it }, valueRange = 300f..650f)
                     Row(verticalAlignment = Alignment.CenterVertically) { Text("إظهار زر اطلب الآن", Modifier.weight(1f), color = Cream); Switch(promoShowOrder, { promoShowOrder = it }) }
                     Row(verticalAlignment = Alignment.CenterVertically) { Text("تفعيل هذا العرض", Modifier.weight(1f), color = Cream); Switch(promoEnabled, { promoEnabled = it }) }
+                    Text("معاينة العرض قبل النشر", color = DeepGreen, fontWeight = FontWeight.Bold)
+                    Card(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { Text("×", color = DeepGreen, fontSize = 24.sp) }
+                            if (promoTitle.isNotBlank()) Text(promoTitle, color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 18.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            if (promoShowImage && promoImage.startsWith("https://")) AsyncImage(model = promoImage, contentDescription = "معاينة صورة العرض", modifier = Modifier.width(promoImageWidth.coerceIn(80f, 340f).dp).height(promoImageHeight.coerceIn(80f, 360f).dp), contentScale = if (promoCrop) ContentScale.Crop else ContentScale.Fit)
+                            if (promoText.isNotBlank()) Text(promoText, color = DeepGreen, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            if (promoShowOrder) Text("اطلب الآن", color = DeepGreen, fontWeight = FontWeight.Bold, modifier = Modifier.padding(8.dp))
+                        }
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         GoldButton(if (editPromoId.isBlank()) "إضافة العرض" else "حفظ التعديل") {
                             if (promoTitle.isNotBlank() || promoText.isNotBlank() || promoImage.startsWith("https://")) {
