@@ -125,14 +125,6 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
     var splashDurationSeconds by remember { mutableIntStateOf(prefs.getInt("splash_duration_seconds", 5).coerceIn(3, 50)) }
     var splashVisible by remember { mutableStateOf(false) }
     var splashHasShown by remember { mutableStateOf(false) }
-    LaunchedEffect(initialRemoteConfigLoaded) {
-        if (initialRemoteConfigLoaded && splashImageUrl.startsWith("https://") && !splashHasShown) {
-            splashHasShown = true
-            splashVisible = true
-            delay(splashDurationSeconds.coerceIn(3, 50) * 1000L)
-            splashVisible = false
-        }
-    }
     var page by rememberSaveable { mutableStateOf("home") }
     var isAdmin by rememberSaveable { mutableStateOf(false) }
     var adminAccessToken by remember { mutableStateOf<String?>(null) }
@@ -196,6 +188,14 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
     var homeIntroDescriptionSize by remember { mutableFloatStateOf(14f) }
     var brandLogoUrl by remember { mutableStateOf("https://up6.cc/2026/12/179611223479821.jpg") }
     var splashImageUrl by remember { mutableStateOf("") }
+    LaunchedEffect(initialRemoteConfigLoaded) {
+        if (initialRemoteConfigLoaded && splashImageUrl.startsWith("https://") && !splashHasShown) {
+            splashHasShown = true
+            splashVisible = true
+            delay(splashDurationSeconds.coerceIn(3, 50) * 1000L)
+            splashVisible = false
+        }
+    }
     var marketRefreshSignal by remember { mutableIntStateOf(0) }
     var homePackages by remember { mutableStateOf(emptyList<HomePackage>()) }
     var applications by remember { mutableStateOf(emptyList<AppCatalogItem>()) }
