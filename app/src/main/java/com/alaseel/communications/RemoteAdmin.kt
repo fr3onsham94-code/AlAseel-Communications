@@ -121,8 +121,7 @@ internal object RemoteAdmin {
         supportWhatsappNumber: String,
         supportButtonEnabled: Boolean, supportButtonPosition: String, supportButtonSize: Float, supportButtonGap: Float, supportButtonLabel: String, supportButtonIconUrl: String,
         bottomBarHeight: Float, bottomBarIconSize: Float, bottomBarLabelSize: Float, bottomBarItemSpacing: Float, bottomBarShowLabels: Boolean,
-        promoOffers: List<PromoOffer> = emptyList()
-    ): JSONObject = JSONObject()
+        promoOffers: List<PromoOffer> = emptyList(),\n        updateVersionCode: Int = 0, updateVersionName: String = "", forceUpdate: Boolean = false, updateReleaseNotes: String = "",\n        updateApkUrl: String = "https://github.com/fr3onsham94-code/AlAseel-Communications/releases/latest/download/alaseel-release.apk"\n    ): JSONObject = JSONObject()
         .put("ticker", JSONObject()
             .put("duration_seconds", tickerDuration.toInt())
             .put("height_dp", tickerHeight.toInt())
@@ -171,7 +170,7 @@ internal object RemoteAdmin {
             .put("rectangle_show_image", rectangleShowImage)
             .put("rectangle_title_align", rectangleTitleAlign)
             .put("rectangle_description_align", rectangleDescriptionAlign)
-            .put("rectangle_clickable", rectangleClickable))
+            .put("rectangle_clickable", rectangleClickable))\n        .put("app_update", JSONObject()\n            .put("version_code", updateVersionCode.coerceAtLeast(0))\n            .put("version_name", updateVersionName.trim().take(40))\n            .put("force_update", forceUpdate)\n            .put("release_notes", updateReleaseNotes.trim().take(1000))\n            .put("apk_url", updateApkUrl.trim().takeIf { it.startsWith("https://github.com/fr3onsham94-code/AlAseel-Communications/releases/") }.orEmpty()))
 
     fun publish(accessToken: String, config: JSONObject): String {
         return try {
