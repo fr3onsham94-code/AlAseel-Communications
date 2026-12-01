@@ -1797,7 +1797,14 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, splashDuratio
     }
 
     var section by rememberSaveable { mutableStateOf("الرئيسية") }
-    BackHandler(enabled = isAdmin && section != "الرئيسية") { section = "الرئيسية" }
+    BackHandler(enabled = isAdmin && section != "الرئيسية") {
+        section = when (section) {
+            "إدارة الباقات", "إدارة الإضافات" -> "الإضافات والباقات"
+            "الهوية والمقدمة", "الخلفية والمظهر", "شريط أسعار العملات", "الشريط السفلي" -> "إعدادات شكل التطبيق"
+            "إعدادات الدعم الفني" -> "الدعم الفني"
+            else -> "الرئيسية"
+        }
+    }
     var newAdminEmail by rememberSaveable { mutableStateOf("") }
     var newAdminPassword by rememberSaveable { mutableStateOf("") }
 
@@ -1805,16 +1812,11 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, splashDuratio
         if (section == "الرئيسية") {
             Text("لوحة الإدارة", color = DeepGreen, fontSize = 23.sp, fontWeight = FontWeight.Bold)
             Text("اختر القسم الذي تريد إدارته. كل قسم يفتح بصفحة مستقلة لتسهيل العمل.", color = MutedText, fontSize = 12.sp)
-            AdminNavigationCard("الهوية والمقدمة", "صورة شاشة البداية ومحتوى الرئيسية", "badge") { section = "الهوية والمقدمة" }
-            AdminNavigationCard("شريط أسعار العملات", "المسافة والارتفاع والحركة والفاصل والعملات", "trending_up") { section = "شريط أسعار العملات" }
-            AdminNavigationCard("الخلفية والمظهر", "الخلفية والإطارات وأحجام البطاقات", "palette") { section = "الخلفية والمظهر" }
-            AdminNavigationCard("إدارة الباقات", "إضافة وتعديل ونسخ وترتيب الباقات والبطاقات", "layers") { section = "إدارة الباقات" }
-            AdminNavigationCard("إدارة الإضافات", "إدارة الأجهزة والإكسسوارات والتطبيقات والكتب", "apps") { section = "إدارة الإضافات" }
+            AdminNavigationCard("الإضافات والباقات", "إدارة الباقات والإضافات والأجهزة والكتب", "apps") { section = "الإضافات والباقات" }
+            AdminNavigationCard("إعدادات شكل التطبيق", "الهوية والخلفية وشريط العملات والشريط السفلي", "palette") { section = "إعدادات شكل التطبيق" }
             AdminNavigationCard("العروض", "إضافة عروض منبثقة بصور ونصوص وأزرار طلب", "campaign") { section = "العروض" }
+            AdminNavigationCard("الدعم الفني", "محادثات الزبائن وإعدادات الدعم الفني", "message") { section = "الدعم الفني" }
             AdminNavigationCard("معلومات الطلب", "سعر دولار الشحن ورقم واتساب ورسالة الطلب", "message") { section = "معلومات الطلب" }
-            AdminNavigationCard("الدعم الفني", "محادثات الزبائن والرد والحظر وإنهاء المحادثة", "message") { onSupportAdmin() }
-            AdminNavigationCard("إعدادات الدعم الفني", "مكان الزر وحجمه وصورته وظهوره", "settings") { section = "إعدادات الدعم الفني" }
-            AdminNavigationCard("الشريط السفلي", "التحكم بارتفاع الشريط والأيقونات والأسماء والمسافات", "settings") { section = "الشريط السفلي" }
             AdminNavigationCard("إدارة المديرين", "إضافة حساب مدير جديد", "admin") { section = "إدارة المديرين" }
             AdminNavigationCard("النشر", "حفظ الإعدادات ونشرها على جميع الأجهزة", "cloud_upload") { section = "النشر" }
             GoldButton("تسجيل الخروج", onLogout)
@@ -1826,6 +1828,20 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, splashDuratio
             if (publishMessage.isNotBlank()) Text(publishMessage, color = MutedText, fontSize = 11.sp)
 
             when (section) {
+                "الإضافات والباقات" -> {
+                    AdminNavigationCard("إدارة الباقات", "إضافة وتعديل ونسخ وترتيب الباقات والبطاقات", "layers") { section = "إدارة الباقات" }
+                    AdminNavigationCard("إدارة الإضافات", "إدارة الأجهزة والإكسسوارات والتطبيقات والكتب", "apps") { section = "إدارة الإضافات" }
+                }
+                "إعدادات شكل التطبيق" -> {
+                    AdminNavigationCard("الهوية والمقدمة", "صورة شاشة البداية ومحتوى الرئيسية", "badge") { section = "الهوية والمقدمة" }
+                    AdminNavigationCard("الخلفية والمظهر", "الخلفية والإطارات وأحجام البطاقات", "palette") { section = "الخلفية والمظهر" }
+                    AdminNavigationCard("شريط أسعار العملات", "المسافة والارتفاع والحركة والفاصل والعملات", "trending_up") { section = "شريط أسعار العملات" }
+                    AdminNavigationCard("الشريط السفلي", "التحكم بارتفاع الشريط والأيقونات والأسماء والمسافات", "settings") { section = "الشريط السفلي" }
+                }
+                "الدعم الفني" -> {
+                    AdminNavigationCard("الدعم الفني", "محادثات الزبائن والرد والحظر وإنهاء المحادثة", "message") { onSupportAdmin() }
+                    AdminNavigationCard("إعدادات الدعم الفني", "مكان الزر وحجمه وصورته وظهوره", "settings") { section = "إعدادات الدعم الفني" }
+                }
                 "العروض" -> AdminSection("العروض", "إدارة النوافذ الترويجية التي تظهر بعد شاشة البداية", true) {
                     var editPromoId by rememberSaveable { mutableStateOf("") }
                     var promoTitle by rememberSaveable { mutableStateOf("") }
