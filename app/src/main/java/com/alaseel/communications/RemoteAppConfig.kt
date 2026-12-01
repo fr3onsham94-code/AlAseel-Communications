@@ -210,7 +210,7 @@ internal data class RemoteAppConfig(
 
         private fun RemoteAppConfig.hasUsableValues(): Boolean =
             tickerDuration != null || tickerHeight != null || tickerFontSize != null ||
-                tickerDirection != null || tickerLayout != null ||
+                tickerDirection != null || tickerLayout != null || tickerTopSpacing != null || tickerSeparator != null || splashImageUrl != null ||
                 backgroundOpacity != null || cardBorderWidth != null ||
                 currencyCardHeight != null || appTitleFontSize != null || appTitleBarHeight != null || appTitle != null || showTopHeader != null || showTicker != null || showHomeIntro != null || homeGreeting != null || homeIntroTitle != null || homeIntroDescription != null || homeIntroTitleSize != null || homeIntroDescriptionSize != null || backgroundImageUrl != null || homePackages != null || applications != null || books != null || homePackageColumns != null || packageTitleFontSize != null || packageDescriptionFontSize != null || rectangleHeight != null || rectangleImageSize != null || rectangleTitleFontSize != null || rectangleDescriptionFontSize != null || rectangleShowImage != null || rectangleTitleAlign != null || rectangleDescriptionAlign != null || rectangleClickable != null || rechargeDollarRate != null || orderWhatsapp != null || orderMessage != null || showOrderButton != null || supportEnabled!=null || supportAutoOpen!=null || supportPosition!=null || supportSize!=null || supportWidth!=null || supportHeight!=null || supportIconUrl!=null || bottomBarHeight!=null || bottomBarIconSize!=null || bottomBarLabelSize!=null || bottomBarItemSpacing!=null || bottomBarShowLabels!=null
     }
