@@ -106,11 +106,11 @@ internal object RemoteAdmin {
 
     fun buildConfig(
         tickerDuration: Float, tickerHeight: Float, tickerFontSize: Float,
-        tickerDirection: String, tickerLayout: String, backgroundOpacity: Float,
+        tickerDirection: String, tickerLayout: String, tickerTopSpacing: Float, tickerSeparator: String, backgroundOpacity: Float,
         cardBorderWidth: Float, currencyCardHeight: Float, appTitleFontSize: Float,
         appTitleBarHeight: Float, appTitle: String, showTopHeader: Boolean, showTicker: Boolean, showHomeIntro: Boolean,
         homeGreeting: String, homeIntroTitle: String, homeIntroDescription: String,
-        homeIntroTitleSize: Float, homeIntroDescriptionSize: Float, brandLogoUrl: String = "",
+        homeIntroTitleSize: Float, homeIntroDescriptionSize: Float, brandLogoUrl: String = "", splashImageUrl: String = "",
         homePackages: List<HomePackage>, homePackageColumns: Int, applications: List<AppCatalogItem> = emptyList(), books: List<BookCatalogItem> = emptyList(),
         packageTitleFontSize: Float, packageDescriptionFontSize: Float,
         rectangleHeight: Float, rectangleImageSize: Float, rectangleTitleFontSize: Float, rectangleDescriptionFontSize: Float,
@@ -122,6 +122,8 @@ internal object RemoteAdmin {
         .put("ticker", JSONObject()
             .put("duration_seconds", tickerDuration.toInt())
             .put("height_dp", tickerHeight.toInt())
+            .put("top_spacing_dp", tickerTopSpacing.toInt())
+            .put("separator", tickerSeparator.trim().take(20))
             .put("font_size_sp", tickerFontSize.toInt())
             .put("direction", tickerDirection)
             .put("layout", tickerLayout)
@@ -140,7 +142,8 @@ internal object RemoteAdmin {
             .put("home_intro_description", homeIntroDescription.trim().take(180))
             .put("home_intro_title_size_sp", homeIntroTitleSize.toInt())
             .put("home_intro_description_size_sp", homeIntroDescriptionSize.toInt())
-            .put("brand_logo_url", brandLogoUrl.trim().take(2048)))
+            .put("brand_logo_url", brandLogoUrl.trim().take(2048))
+            .put("splash_image_url", splashImageUrl.trim().take(2048)))
         .put("recharge", JSONObject().put("dollar_rate_syp", rechargeDollarRate))
         .put("order_info", JSONObject().put("whatsapp_number", orderWhatsapp.trim()).put("extra_message", orderMessage.trim().take(300)).put("show_order_button", showOrderButton))
         .put("support", JSONObject().put("enabled",supportSettings.enabled).put("auto_open",supportSettings.autoOpen).put("position",supportSettings.position).put("size_dp",supportSettings.sizeDp.toInt()).put("width_dp",supportSettings.widthDp.toInt()).put("height_dp",supportSettings.heightDp.toInt()).put("icon_url",supportSettings.iconUrl.trim().take(2048)))
