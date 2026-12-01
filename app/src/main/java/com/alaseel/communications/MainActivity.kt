@@ -1960,11 +1960,20 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, brandLogoUrl:
                     var unitLabel by rememberSaveable { mutableStateOf("كونزة") }
                     var unitQuantity by rememberSaveable { mutableStateOf("1000") }
                     var usdRate by rememberSaveable { mutableStateOf("") }
+                    var itemPriceUsd by rememberSaveable { mutableStateOf("") }
+                    var itemAspect by rememberSaveable { mutableStateOf("portrait") }
+                    var itemRectHeight by rememberSaveable { mutableFloatStateOf(112f) }
+                    var itemImageSize by rememberSaveable { mutableFloatStateOf(88f) }
+                    var itemTitleSize by rememberSaveable { mutableFloatStateOf(17f) }
+                    var itemDescriptionSize by rememberSaveable { mutableFloatStateOf(12f) }
+                    var itemShowImage by rememberSaveable { mutableStateOf(true) }
+                    var itemTitleAlign by rememberSaveable { mutableStateOf("وسط") }
+                    var itemDescriptionAlign by rememberSaveable { mutableStateOf("وسط") }
                     var appToDelete by remember { mutableStateOf<AppCatalogItem?>(null) }
                     val catalogTitle = when (catalogType) { "device" -> "الجهاز"; "accessory" -> "الإكسسوار"; else -> "التطبيق" }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         listOf("device" to "الأجهزة", "accessory" to "الإكسسوارات", "application" to "التطبيقات", "books" to "الكتب").forEach { (type, label) ->
-                            FilterChip(selected = catalogType == type, onClick = { catalogType = type; editId = ""; appTitle = ""; appDescription = ""; appImage = ""; appTarget = ""; appType = "normal"; unitLabel = "كونزة"; unitQuantity = "1000"; usdRate = "" }, label = { Text(label, fontSize = 11.sp) })
+                            FilterChip(selected = catalogType == type, onClick = { catalogType = type; editId = ""; appTitle = ""; appDescription = ""; appImage = ""; appTarget = ""; appType = "normal"; unitLabel = "كونزة"; unitQuantity = "1000"; usdRate = ""; itemPriceUsd = ""; itemAspect = "portrait"; itemRectHeight = 112f; itemImageSize = 88f; itemTitleSize = 17f; itemDescriptionSize = 12f; itemShowImage = true; itemTitleAlign = "وسط"; itemDescriptionAlign = "وسط" }, label = { Text(label, fontSize = 11.sp) })
                         }
                     }
                     if (catalogType == "books") {
@@ -1974,6 +1983,32 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, brandLogoUrl:
                         OutlinedTextField(appDescription, { appDescription = it }, label = { Text("وصف اختياري") }, modifier = Modifier.fillMaxWidth())
                         OutlinedTextField(appImage, { appImage = it }, label = { Text("رابط صورة $catalogTitle HTTPS") }, modifier = Modifier.fillMaxWidth())
                         OutlinedTextField(appTarget, { appTarget = it }, label = { Text(if (catalogType == "device" || catalogType == "accessory") "رابط تفاصيل أو صفحة المنتج (اختياري)" else "رابط التطبيق أو التحميل") }, modifier = Modifier.fillMaxWidth())
+                        Text("سعر الإضافة بالدولار (اختياري)")
+                        OutlinedTextField(itemPriceUsd, { itemPriceUsd = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' } }, label = { Text("السعر بالدولار") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                        Text("شكل بطاقة الإضافة")
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            listOf("portrait" to "عمودية", "square" to "مربعة", "landscape" to "أفقية", "rectangle" to "مستطيلة").forEach { (shape, label) ->
+                                FilterChip(selected = itemAspect == shape, onClick = { itemAspect = shape }, label = { Text(label, fontSize = 10.sp) })
+                            }
+                        }
+                        if (itemAspect == "rectangle") {
+                            Text("ارتفاع البطاقة: ${itemRectHeight.toInt()} dp")
+                            Slider(value = itemRectHeight, onValueChange = { itemRectHeight = it }, valueRange = 60f..300f)
+                            Text("حجم الصورة: ${itemImageSize.toInt()} dp")
+                            Slider(value = itemImageSize, onValueChange = { itemImageSize = it }, valueRange = 40f..180f)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("إظهار الصورة", modifier = Modifier.weight(1f))
+                                Switch(checked = itemShowImage, onCheckedChange = { itemShowImage = it })
+                            }
+                            Text("حجم اسم الإضافة: ${itemTitleSize.toInt()} sp")
+                            Slider(value = itemTitleSize, onValueChange = { itemTitleSize = it }, valueRange = 10f..28f)
+                            Text("حجم الوصف: ${itemDescriptionSize.toInt()} sp")
+                            Slider(value = itemDescriptionSize, onValueChange = { itemDescriptionSize = it }, valueRange = 8f..22f)
+                            Text("محاذاة الاسم")
+                            Row { listOf("يمين", "وسط", "يسار").forEach { v -> FilterChip(selected = itemTitleAlign == v, onClick = { itemTitleAlign = v }, label = { Text(v) }) } }
+                            Text("محاذاة الوصف")
+                            Row { listOf("يمين", "وسط", "يسار").forEach { v -> FilterChip(selected = itemDescriptionAlign == v, onClick = { itemDescriptionAlign = v }, label = { Text(v) }) } }
+                        }
                         if (catalogType == "application") {
                             Text("نوع البطاقة")
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1991,12 +2026,12 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, brandLogoUrl:
                                 val qty = unitQuantity.toDoubleOrNull()
                                 val rate = usdRate.toDoubleOrNull()
                                 if (appTitle.isNotBlank() && (catalogType != "application" || appType != "recharge" || (qty != null && qty > 0 && rate != null && rate > 0))) {
-                                    val item = AppCatalogItem(id = editId.ifBlank { UUID.randomUUID().toString() }, title = appTitle.trim(), description = appDescription.trim(), imageUrl = appImage.trim(), targetUrl = appTarget.trim(), cardType = if (catalogType == "application") appType else "normal", rechargeUnitLabel = unitLabel.trim().ifBlank { "وحدة" }, rechargeUnitQuantity = qty ?: 1000.0, rechargeUsdPerUnit = rate, catalogType = catalogType)
+                                    val item = AppCatalogItem(id = editId.ifBlank { UUID.randomUUID().toString() }, title = appTitle.trim(), description = appDescription.trim(), imageUrl = appImage.trim(), targetUrl = appTarget.trim(), cardType = if (catalogType == "application") appType else "normal", rechargeUnitLabel = unitLabel.trim().ifBlank { "وحدة" }, rechargeUnitQuantity = qty ?: 1000.0, rechargeUsdPerUnit = rate, catalogType = catalogType, aspect = itemAspect, priceUsd = itemPriceUsd.replace(',', '.').trim(), rectangleHeight = itemRectHeight, rectangleImageSize = itemImageSize, rectangleTitleFontSize = itemTitleSize, rectangleDescriptionFontSize = itemDescriptionSize, rectangleShowImage = itemShowImage, rectangleTitleAlign = itemTitleAlign, rectangleDescriptionAlign = itemDescriptionAlign)
                                     onApplications(if (editId.isBlank()) applications + item else applications.map { if (it.id == editId) item else it })
-                                    editId = ""; appTitle = ""; appDescription = ""; appImage = ""; appTarget = ""; appType = "normal"; unitLabel = "كونزة"; unitQuantity = "1000"; usdRate = ""
+                                    editId = ""; appTitle = ""; appDescription = ""; appImage = ""; appTarget = ""; appType = "normal"; unitLabel = "كونزة"; unitQuantity = "1000"; usdRate = ""; itemPriceUsd = ""; itemAspect = "portrait"; itemRectHeight = 112f; itemImageSize = 88f; itemTitleSize = 17f; itemDescriptionSize = 12f; itemShowImage = true; itemTitleAlign = "وسط"; itemDescriptionAlign = "وسط"
                                 }
                             }
-                            OutlinedButton(onClick = { editId = ""; appTitle = ""; appDescription = ""; appImage = ""; appTarget = ""; appType = "normal"; unitLabel = "كونزة"; unitQuantity = "1000"; usdRate = "" }) { Text("عنصر جديد") }
+                            OutlinedButton(onClick = { editId = ""; appTitle = ""; appDescription = ""; appImage = ""; appTarget = ""; appType = "normal"; unitLabel = "كونزة"; unitQuantity = "1000"; usdRate = ""; itemPriceUsd = ""; itemAspect = "portrait"; itemRectHeight = 112f; itemImageSize = 88f; itemTitleSize = 17f; itemDescriptionSize = 12f; itemShowImage = true; itemTitleAlign = "وسط"; itemDescriptionAlign = "وسط" }) { Text("عنصر جديد") }
                         }
                         val catalogItems = applications.filter { it.catalogType == catalogType }
                         if (catalogItems.isEmpty()) Text("لم تتم إضافة عناصر بعد.", color = MutedText)
@@ -2009,7 +2044,7 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, brandLogoUrl:
                                         if (catalogType == "application") Text(if (app.cardType == "recharge") "بطاقة شحن ذكية" else "بطاقة عادية", color = Gold, fontSize = 11.sp)
                                         if (app.description.isNotBlank()) Text(app.description, color = MutedText, fontSize = 11.sp)
                                     }
-                                    TextButton(onClick = { editId = app.id; appTitle = app.title; appDescription = app.description; appImage = app.imageUrl; appTarget = app.targetUrl; appType = app.cardType; unitLabel = app.rechargeUnitLabel; unitQuantity = app.rechargeUnitQuantity.toString(); usdRate = app.rechargeUsdPerUnit?.toString().orEmpty() }) { Text("تعديل") }
+                                    TextButton(onClick = { editId = app.id; appTitle = app.title; appDescription = app.description; appImage = app.imageUrl; appTarget = app.targetUrl; appType = app.cardType; unitLabel = app.rechargeUnitLabel; unitQuantity = app.rechargeUnitQuantity.toString(); usdRate = app.rechargeUsdPerUnit?.toString().orEmpty(); itemPriceUsd = app.priceUsd; itemAspect = app.aspect; itemRectHeight = app.rectangleHeight; itemImageSize = app.rectangleImageSize; itemTitleSize = app.rectangleTitleFontSize; itemDescriptionSize = app.rectangleDescriptionFontSize; itemShowImage = app.rectangleShowImage; itemTitleAlign = app.rectangleTitleAlign; itemDescriptionAlign = app.rectangleDescriptionAlign }) { Text("تعديل") }
                                     TextButton(onClick = { appToDelete = app }) { Text("حذف", color = Color(0xFFB3261E)) }
                                 }
                             }
