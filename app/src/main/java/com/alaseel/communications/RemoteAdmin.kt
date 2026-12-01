@@ -250,6 +250,19 @@ internal object RemoteAdmin {
         return DeviceCatalogSearchResult(json.optString("name"), slug, json.optJSONObject("brand")?.optString("name").orEmpty(), detail)
     }
 
+    fun uploadDeviceImage(imageDataUri: String, deviceSlug: String, accessToken: String): String {
+        val response = request(
+            "$PROJECT_URL/functions/v1/device-catalog",
+            "POST",
+            JSONObject().put("image_b64", imageDataUri).put("device_slug", deviceSlug).toString(),
+            accessToken
+        )
+        val json = JSONObject(response)
+        if (!json.optBoolean("ok")) throw IllegalStateException(json.optString("error").ifBlank { "تعذر حفظ صورة الجهاز" })
+        return json.optString("image_url").takeIf { it.startsWith("https://") }
+            ?: throw IllegalStateException("لم يرجع التخزين رابط الصورة")
+    }
+
     fun searchMobileDeviceImages(context: Context, query: String, accessToken: String): List<DeviceImageSearchResult> {
         val normalizedQuery = query.trim()
         val cacheFile = java.io.File(context.cacheDir, "mobileapi-images-${normalizedQuery.lowercase().hashCode()}.json")
