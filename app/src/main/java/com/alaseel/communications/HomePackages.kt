@@ -208,13 +208,12 @@ private fun PackagePriceDisplay(item: HomePackage, dollarRate: Double, fontSize:
         val usd = item.priceUsd.replace(',', '.').toBigDecimalOrNull()
         if (usd != null && usd > java.math.BigDecimal.ZERO) {
             val local = usd.multiply(java.math.BigDecimal.valueOf(dollarRate)).setScale(0, java.math.RoundingMode.HALF_UP)
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text("${java.text.DecimalFormat("0.##").format(usd)} $", color = Color(0xFF0B3B36), fontSize = (fontSize + 2f).sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Spacer(Modifier.width(8.dp))
                 Text("${java.text.DecimalFormat("#,##0").format(local)} ل.س", color = Color(0xFF9A742B), fontSize = fontSize.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             }
         }
@@ -237,7 +236,7 @@ private fun HomePackageCard(item: HomePackage, onClick: () -> Unit, onOrder: (()
                         else Text("✦", color = Color(0xFFD8BD7A), fontSize = 30.sp, fontWeight = FontWeight.Bold)
                     }
                 }
-                val titleTextAlign = androidx.compose.ui.text.style.TextAlign.Center
+                val titleTextAlign = when (titleAlign) { "يمين" -> androidx.compose.ui.text.style.TextAlign.End; "يسار" -> androidx.compose.ui.text.style.TextAlign.Start; else -> androidx.compose.ui.text.style.TextAlign.Center }
                 val descriptionTextAlign = when (descriptionAlign) { "يمين" -> androidx.compose.ui.text.style.TextAlign.End; "يسار" -> androidx.compose.ui.text.style.TextAlign.Start; else -> androidx.compose.ui.text.style.TextAlign.Center }
                 val titleHorizontal = Alignment.CenterHorizontally
                 Column(Modifier.weight(1f).fillMaxHeight().padding(8.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = titleHorizontal) {
