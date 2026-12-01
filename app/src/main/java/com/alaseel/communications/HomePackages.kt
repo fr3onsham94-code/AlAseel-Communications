@@ -235,7 +235,7 @@ private fun HomePackageCard(item: HomePackage, onClick: () -> Unit, onOrder: (()
                 val titleHorizontal = Alignment.CenterHorizontally
                 Column(Modifier.weight(1f).fillMaxHeight().padding(8.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = titleHorizontal) {
                     Text(item.title, modifier = Modifier.fillMaxWidth(), color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = titleSize.sp, maxLines = 3, textAlign = titleTextAlign)
-                    PackagePriceDisplay(item, dollarRate, descriptionSize.sp, descriptionTextAlign)
+                    PackagePriceDisplay(item, dollarRate, descriptionSize, descriptionTextAlign)
                     if (item.description.isNotBlank()) Text(item.description, modifier = Modifier.fillMaxWidth(), color = Color(0xFF68736C), fontSize = descriptionSize.sp, maxLines = 5, textAlign = descriptionTextAlign)
                     if (onOrder != null && orderPosition == "bottom") TextButton(onClick = onOrder, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) { Text("اطلب الآن", color = Color(0xFF16834A), fontWeight = FontWeight.Bold, fontSize = 12.sp) }
                 }
@@ -251,7 +251,7 @@ private fun HomePackageCard(item: HomePackage, onClick: () -> Unit, onOrder: (()
                 }
                 Column(Modifier.fillMaxWidth().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(item.title, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = titleSize.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    PackagePriceDisplay(item, dollarRate, descriptionSize.sp, androidx.compose.ui.text.style.TextAlign.Center)
+                    PackagePriceDisplay(item, dollarRate, descriptionSize, androidx.compose.ui.text.style.TextAlign.Center)
                     if (item.description.isNotBlank()) Text(item.description, color = Color(0xFF68736C), fontSize = descriptionSize.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     if (onOrder != null) TextButton(onClick = onOrder, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) { Text("اطلب الآن", color = Color(0xFF16834A), fontWeight = FontWeight.Bold, fontSize = 12.sp) }
                 }
