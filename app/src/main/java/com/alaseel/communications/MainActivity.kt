@@ -656,7 +656,21 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null, notificationScreen:
                             bottomBarLabelSize = bottomBarLabelSize, onBottomBarLabelSize = { bottomBarLabelSize = it; prefs.edit().putFloat("bottom_bar_label_size", it).apply() },
                             bottomBarItemSpacing = bottomBarItemSpacing, onBottomBarItemSpacing = { bottomBarItemSpacing = it; prefs.edit().putFloat("bottom_bar_item_spacing", it).apply() },
                             bottomBarShowLabels = bottomBarShowLabels, onBottomBarShowLabels = { bottomBarShowLabels = it; prefs.edit().putBoolean("bottom_bar_show_labels", it).apply() },
-                            bottomBarAutoHideEnabled = bottomBarAutoHideEnabled, onBottomBarAutoHideEnabled = { bottomBarAutoHideEnabled = it; bottomBarVisible = true; prefs.edit().putBoolean("bottom_bar_auto_hide_enabled", it).apply() }
+                            bottomBarAutoHideEnabled = bottomBarAutoHideEnabled, onBottomBarAutoHideEnabled = { bottomBarAutoHideEnabled = it; bottomBarVisible = true; prefs.edit().putBoolean("bottom_bar_auto_hide_enabled", it).apply() },
+                            notificationMessage = adminMessage,
+                            onSendNotification = { title, body, imageUrl, category, screen ->
+                                val token = adminAccessToken
+                                if (token == null) {
+                                    adminMessage = "سجّل الدخول أولاً"
+                                } else {
+                                    adminScope.launch {
+                                        adminMessage = "جارٍ إرسال الإشعار إلى الزبائن..."
+                                        adminMessage = withContext(Dispatchers.IO) {
+                                            PushNotifications.sendToCustomers(token, title, body, imageUrl, category, screen)
+                                        }
+                                    }
+                                }
+                            }
                         )
                     }
                     }
@@ -1856,7 +1870,7 @@ private fun HomePage(showIntro: Boolean, greeting: String, introTitle: String, d
 }
 
 @Composable
-private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, splashDurationSeconds: Int, onSplashDurationSeconds: (Int) -> Unit, showTicker: Boolean, onShowTicker: (Boolean) -> Unit, showHomeIntro: Boolean, onShowHomeIntro: (Boolean) -> Unit, homeGreeting: String, onHomeGreeting: (String) -> Unit, homeIntroTitle: String, onHomeIntroTitle: (String) -> Unit, homeIntroDescription: String, onHomeIntroDescription: (String) -> Unit, homeIntroTitleSize: Float, onHomeIntroTitleSize: (Float) -> Unit, homeIntroDescriptionSize: Float, onHomeIntroDescriptionSize: (Float) -> Unit, homeTopSpacing: Float, onHomeTopSpacing: (Float) -> Unit, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, currencyCardHeight: Float, onCurrencyCardHeight: (Float) -> Unit, onLogin: (String, String) -> Unit, onForgotPassword: (String) -> Unit, rechargeDollarRate: Double, onRechargeDollarRate: (Double) -> Unit, orderWhatsapp: String, onOrderWhatsapp: (String) -> Unit, orderMessage: String, onOrderMessage: (String) -> Unit, showOrderButton: Boolean, onShowOrderButton: (Boolean) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerTopSpacing: Float, onTickerTopSpacing: (Float) -> Unit, tickerSeparator: String, onTickerSeparator: (String) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit, onPublish: () -> Unit, publishMessage: String, supportWhatsappNumber: String, onSupportWhatsappNumber: (String) -> Unit, homePackages: List<HomePackage>, homePackageColumns: Int, onHomePackages: (List<HomePackage>) -> Unit, onHomePackageColumns: (Int) -> Unit, packageTitleFontSize: Float, onPackageTitleFontSize: (Float) -> Unit, packageDescriptionFontSize: Float, onPackageDescriptionFontSize: (Float) -> Unit, rectangleHeight: Float, onRectangleHeight: (Float) -> Unit, rectangleImageSize: Float, onRectangleImageSize: (Float) -> Unit, rectangleTitleFontSize: Float, onRectangleTitleFontSize: (Float) -> Unit, rectangleDescriptionFontSize: Float, onRectangleDescriptionFontSize: (Float) -> Unit, rectangleShowImage: Boolean, onRectangleShowImage: (Boolean) -> Unit, rectangleTitleAlign: String, onRectangleTitleAlign: (String) -> Unit, rectangleDescriptionAlign: String, onRectangleDescriptionAlign: (String) -> Unit, rectangleClickable: Boolean, onRectangleClickable: (Boolean) -> Unit, onAddAdmin: (String, String) -> Unit, bottomBarHeight: Float = 78f, onBottomBarHeight: (Float) -> Unit = {}, bottomBarIconSize: Float = 24f, onBottomBarIconSize: (Float) -> Unit = {}, bottomBarLabelSize: Float = 11f, onBottomBarLabelSize: (Float) -> Unit = {}, bottomBarItemSpacing: Float = 0f, onBottomBarItemSpacing: (Float) -> Unit = {}, bottomBarShowLabels: Boolean = true, onBottomBarShowLabels: (Boolean) -> Unit = {}, bottomBarAutoHideEnabled: Boolean = false, onBottomBarAutoHideEnabled: (Boolean) -> Unit = {}, applications: List<AppCatalogItem> = emptyList(), onApplications: (List<AppCatalogItem>) -> Unit = {}, books: List<BookCatalogItem> = emptyList(), onBooks: (List<BookCatalogItem>) -> Unit = {}, promoOffers: List<PromoOffer> = emptyList(), onPromoOffers: (List<PromoOffer>) -> Unit = {}) {
+private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, splashDurationSeconds: Int, onSplashDurationSeconds: (Int) -> Unit, showTicker: Boolean, onShowTicker: (Boolean) -> Unit, showHomeIntro: Boolean, onShowHomeIntro: (Boolean) -> Unit, homeGreeting: String, onHomeGreeting: (String) -> Unit, homeIntroTitle: String, onHomeIntroTitle: (String) -> Unit, homeIntroDescription: String, onHomeIntroDescription: (String) -> Unit, homeIntroTitleSize: Float, onHomeIntroTitleSize: (Float) -> Unit, homeIntroDescriptionSize: Float, onHomeIntroDescriptionSize: (Float) -> Unit, homeTopSpacing: Float, onHomeTopSpacing: (Float) -> Unit, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, currencyCardHeight: Float, onCurrencyCardHeight: (Float) -> Unit, onLogin: (String, String) -> Unit, onForgotPassword: (String) -> Unit, rechargeDollarRate: Double, onRechargeDollarRate: (Double) -> Unit, orderWhatsapp: String, onOrderWhatsapp: (String) -> Unit, orderMessage: String, onOrderMessage: (String) -> Unit, showOrderButton: Boolean, onShowOrderButton: (Boolean) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerTopSpacing: Float, onTickerTopSpacing: (Float) -> Unit, tickerSeparator: String, onTickerSeparator: (String) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit, onPublish: () -> Unit, publishMessage: String, supportWhatsappNumber: String, onSupportWhatsappNumber: (String) -> Unit, homePackages: List<HomePackage>, homePackageColumns: Int, onHomePackages: (List<HomePackage>) -> Unit, onHomePackageColumns: (Int) -> Unit, packageTitleFontSize: Float, onPackageTitleFontSize: (Float) -> Unit, packageDescriptionFontSize: Float, onPackageDescriptionFontSize: (Float) -> Unit, rectangleHeight: Float, onRectangleHeight: (Float) -> Unit, rectangleImageSize: Float, onRectangleImageSize: (Float) -> Unit, rectangleTitleFontSize: Float, onRectangleTitleFontSize: (Float) -> Unit, rectangleDescriptionFontSize: Float, onRectangleDescriptionFontSize: (Float) -> Unit, rectangleShowImage: Boolean, onRectangleShowImage: (Boolean) -> Unit, rectangleTitleAlign: String, onRectangleTitleAlign: (String) -> Unit, rectangleDescriptionAlign: String, onRectangleDescriptionAlign: (String) -> Unit, rectangleClickable: Boolean, onRectangleClickable: (Boolean) -> Unit, onAddAdmin: (String, String) -> Unit, bottomBarHeight: Float = 78f, onBottomBarHeight: (Float) -> Unit = {}, bottomBarIconSize: Float = 24f, onBottomBarIconSize: (Float) -> Unit = {}, bottomBarLabelSize: Float = 11f, onBottomBarLabelSize: (Float) -> Unit = {}, bottomBarItemSpacing: Float = 0f, onBottomBarItemSpacing: (Float) -> Unit = {}, bottomBarShowLabels: Boolean = true, onBottomBarShowLabels: (Boolean) -> Unit = {}, bottomBarAutoHideEnabled: Boolean = false, onBottomBarAutoHideEnabled: (Boolean) -> Unit = {}, applications: List<AppCatalogItem> = emptyList(), onApplications: (List<AppCatalogItem>) -> Unit = {}, books: List<BookCatalogItem> = emptyList(), onBooks: (List<BookCatalogItem>) -> Unit = {}, promoOffers: List<PromoOffer> = emptyList(), onPromoOffers: (List<PromoOffer>) -> Unit = {}, notificationMessage: String = "", onSendNotification: (String, String, String, String, String) -> Unit = { _, _, _, _, _ -> }) {
     if (!isAdmin) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             var user by rememberSaveable { mutableStateOf("") }
@@ -1891,6 +1905,7 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, splashDuratio
             AdminNavigationCard("الإضافات والباقات", "إدارة الباقات والإضافات والأجهزة والكتب", "apps") { section = "الإضافات والباقات" }
             AdminNavigationCard("إعدادات شكل التطبيق", "الهوية والخلفية وشريط العملات والشريط السفلي", "palette") { section = "إعدادات شكل التطبيق" }
             AdminNavigationCard("العروض", "إضافة عروض منبثقة بصور ونصوص وأزرار طلب", "campaign") { section = "العروض" }
+            AdminNavigationCard("الإشعارات", "إرسال تنبيه للزبائن مع صورة وفتح القسم المرتبط", "notifications") { section = "الإشعارات" }
             AdminNavigationCard("الدعم الفني", "إضافة رقم واتساب الدعم الفني", "message") { section = "الدعم الفني" }
             AdminNavigationCard("معلومات الطلب", "سعر دولار الشحن ورقم واتساب ورسالة الطلب", "message") { section = "معلومات الطلب" }
             AdminNavigationCard("إدارة المديرين", "إضافة حساب مدير جديد", "admin") { section = "إدارة المديرين" }
@@ -1990,6 +2005,38 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, splashDuratio
                     }
                     if (promoOffers.isEmpty()) Text("ما في عروض مضافة حالياً.", color = MutedText)
                     promoToDelete?.let { target -> AlertDialog(onDismissRequest = { promoToDelete = null }, title = { Text("حذف العرض؟") }, text = { Text(target.title) }, confirmButton = { TextButton(onClick = { onPromoOffers(promoOffers.filterNot { it.id == target.id }); promoToDelete = null }) { Text("حذف") } }, dismissButton = { TextButton(onClick = { promoToDelete = null }) { Text("إلغاء") } }) }
+                }
+
+                "الإشعارات" -> AdminSection("الإشعارات", "إرسال إشعار إلى أجهزة الزبائن المسجلة في التطبيق", true) {
+                    var notificationTitle by rememberSaveable { mutableStateOf("") }
+                    var notificationBody by rememberSaveable { mutableStateOf("") }
+                    var notificationImage by rememberSaveable { mutableStateOf("") }
+                    var notificationCategory by rememberSaveable { mutableStateOf("general") }
+                    var notificationTarget by rememberSaveable { mutableStateOf("home") }
+                    Text("نوع الإشعار", color = Cream, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterChip(selected = notificationCategory == "general", onClick = { notificationCategory = "general" }, label = { Text("عام") })
+                        FilterChip(selected = notificationCategory == "offer", onClick = { notificationCategory = "offer" }, label = { Text("عرض جديد") })
+                        FilterChip(selected = notificationCategory == "package", onClick = { notificationCategory = "package" }, label = { Text("باقة أو إضافة") })
+                    }
+                    OutlinedTextField(notificationTitle, { notificationTitle = it.take(80) }, label = { Text("عنوان الإشعار") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(notificationBody, { notificationBody = it.take(500) }, label = { Text("نص الإشعار") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
+                    OutlinedTextField(notificationImage, { notificationImage = it.trim().take(2048) }, label = { Text("رابط صورة HTTPS (اختياري)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    Text("القسم الذي يفتح عند الضغط على الإشعار", color = Cream, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterChip(selected = notificationTarget == "home", onClick = { notificationTarget = "home" }, label = { Text("الرئيسية") })
+                        FilterChip(selected = notificationTarget == "packages", onClick = { notificationTarget = "packages" }, label = { Text("الباقات") })
+                        FilterChip(selected = notificationTarget == "exchange", onClick = { notificationTarget = "exchange" }, label = { Text("العملات") })
+                    }
+                    Text("سيصل الإشعار لكل جهاز زبون سجّل استقبال الإشعارات. المدير لا يستقبل هذا النوع.", color = MutedText, fontSize = 11.sp)
+                    GoldButton("إرسال الإشعار للزبائن") {
+                        if (notificationTitle.isNotBlank() && notificationBody.isNotBlank() &&
+                            (notificationImage.isBlank() || notificationImage.startsWith("https://"))
+                        ) {
+                            onSendNotification(notificationTitle.trim(), notificationBody.trim(), notificationImage.trim(), notificationCategory, notificationTarget)
+                        }
+                    }
+                    if (notificationMessage.isNotBlank()) Text(notificationMessage, color = MutedText, fontSize = 12.sp)
                 }
 
                 "الشريط السفلي" -> AdminSection("الشريط السفلي", "تحكم مستقل بشكل شريط التنقل أسفل التطبيق", true) {
