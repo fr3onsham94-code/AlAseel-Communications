@@ -150,6 +150,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null, notificationScreen:
     var forceUpdate by rememberSaveable { mutableStateOf(prefs.getBoolean("force_update", false)) }
     var updateReleaseNotes by rememberSaveable { mutableStateOf(prefs.getString("update_release_notes", "") ?: "") }
     var updateBusy by remember { mutableStateOf(false) }
+    var updateDismissedVersion by rememberSaveable { mutableIntStateOf(0) }
     var updateError by remember { mutableStateOf("") }
     val updateScope = rememberCoroutineScope()
     var initialRemoteConfigLoaded by remember { mutableStateOf(false) }
@@ -734,10 +735,10 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null, notificationScreen:
                 }
                 if (!splashVisible && initialRemoteConfigLoaded && supportButtonEnabled) CustomerWhatsAppSupportButton(context, supportWhatsapp, supportButtonPosition, supportButtonSize, bottomBarHeight, supportButtonGap, supportButtonLabel, supportButtonIconUrl)
                 val availableUpdate = remoteConfig.updateVersionCode?.takeIf { it > BuildConfig.VERSION_CODE }
-                if (initialRemoteConfigLoaded && availableUpdate != null) {
+                if (!splashVisible && initialRemoteConfigLoaded && availableUpdate != null && (remoteConfig.forceUpdate == true || updateDismissedVersion != availableUpdate)) {
                     val mandatory = remoteConfig.forceUpdate == true
                     AlertDialog(
-                        onDismissRequest = { if (!mandatory && !updateBusy) updateError = "" },
+                        onDismissRequest = { if (!mandatory && !updateBusy) { updateDismissedVersion = availableUpdate; updateError = "" } },
                         title = { Text("يتوفر تحديث جديد للتطبيق") },
                         text = {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -751,7 +752,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null, notificationScreen:
                             Button(
                                 enabled = !updateBusy,
                                 onClick = {
-                                    val activity = context as? Activity
+                                    val activity = AppUpdater.findActivity(context)
                                     if (activity == null) {
                                         updateError = "تعذر فتح مثبت أندرويد"
                                     } else if (!AppUpdater.canInstallPackages(context)) {
@@ -773,7 +774,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null, notificationScreen:
                             ) { Text(if (updateBusy) "جارٍ التحديث..." else "تحديث الآن") }
                         },
                         dismissButton = if (mandatory) null else ({
-                            TextButton(onClick = { updateError = "" }, enabled = !updateBusy) { Text("لاحقاً") }
+                            TextButton(onClick = { updateDismissedVersion = availableUpdate; updateError = "" }, enabled = !updateBusy) { Text("لاحقاً") }
                         })
                     )
                 }
