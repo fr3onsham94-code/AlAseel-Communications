@@ -2010,8 +2010,19 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, brandLogoUrl:
                             if (deviceSearchMessage.isNotBlank()) Text(deviceSearchMessage, color = MutedText, fontSize = 11.sp)
                             deviceTechResults.forEach { result ->
                                 Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFF8F7F2)), modifier = Modifier.fillMaxWidth().clickable {
-                                    appTitle = result.name; appDescription = result.brand; deviceSpecsJson = result.detailJson; deviceTechSlug = result.slug
-                                    deviceSearchMessage = "تم اختيار الموديل وجلب مواصفاته. اختر صورته أدناه."
+                                    deviceSearchScope.launch {
+                                        deviceSearchBusy = true
+                                        deviceSearchMessage = "جاري جلب مواصفات الموديل..."
+                                        try {
+                                            val detail = withContext(Dispatchers.IO) { RemoteAdmin.fetchTechDeviceDetail(result.slug) }
+                                            appTitle = detail.name
+                                            appDescription = detail.brand
+                                            deviceSpecsJson = detail.detailJson
+                                            deviceTechSlug = detail.slug
+                                            deviceSearchMessage = "تم جلب المواصفات ✓ اختر صورة الجهاز ثم احفظ."
+                                        } catch (e: Exception) { deviceSearchMessage = e.message ?: "تعذر جلب مواصفات الجهاز" }
+                                        deviceSearchBusy = false
+                                    }
                                 }) {
                                     Column(Modifier.fillMaxWidth().padding(10.dp)) { Text(result.name, color = DeepGreen, fontWeight = FontWeight.Bold); Text(result.brand, color = MutedText, fontSize = 11.sp); Text("المصدر: TechAPI — اضغط للاختيار", color = Color(0xFF9A742B), fontSize = 10.sp) }
                                 }
