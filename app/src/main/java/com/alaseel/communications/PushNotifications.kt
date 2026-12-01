@@ -69,6 +69,8 @@ internal object PushNotifications {
             .put("screen", screen)
         val result = callFunctionResult(payload, accessToken)
         if (result?.optBoolean("ok") == true) {
+            val serverMessage = result.optString("message")
+            if (serverMessage.isNotBlank()) return serverMessage
             return "تم الإرسال: ${result.optInt("sent")} جهاز، وفشل ${result.optInt("failed")}."
         }
         return result?.optString("error")?.ifBlank { "تعذر إرسال الإشعار" } ?: "تعذر الاتصال بخدمة الإشعارات"
