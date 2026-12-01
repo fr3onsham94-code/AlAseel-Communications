@@ -2,6 +2,7 @@ package com.alaseel.communications
 
 import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -17,6 +18,12 @@ internal object AppUpdater {
     private const val EXPECTED_PACKAGE = "com.alaseel.communications"
     private const val MAX_APK_BYTES = 180L * 1024L * 1024L
 
+    fun findActivity(context: Context): Activity? = when (context) {
+        is Activity -> context
+        is ContextWrapper -> findActivity(context.baseContext)
+        else -> null
+    }
+
     fun canInstallPackages(context: Context): Boolean =
         Build.VERSION.SDK_INT < 26 || context.packageManager.canRequestPackageInstalls()
 
@@ -31,8 +38,8 @@ internal object AppUpdater {
     }
 
     suspend fun downloadAndInstall(activity: Activity, apkUrl: String): String? = withContext(Dispatchers.IO) {
-        require(apkUrl.startsWith("https://github.com/fr3onsham94-code/AlAseel-Communications/releases/")) {
-            "رابط التحديث غير موثوق"
+        if (!apkUrl.startsWith("https://github.com/fr3onsham94-code/AlAseel-Communications/releases/")) {
+            return@withContext "رابط التحديث غير موثوق"
         }
         val connection = (URL(apkUrl).openConnection() as HttpURLConnection).apply {
             connectTimeout = 20000
