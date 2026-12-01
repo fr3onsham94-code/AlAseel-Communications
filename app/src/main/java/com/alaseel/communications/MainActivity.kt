@@ -1816,7 +1816,6 @@ private fun HomePage(showIntro: Boolean, greeting: String, introTitle: String, d
     HomePackagesGrid(packages, columns = packageColumns, onOpen = onPackage, onOrder = onOrder, showOrderButton = showOrderButton, titleFontSize = packageTitleFontSize, descriptionFontSize = packageDescriptionFontSize, rectangleHeight = rectangleHeight, rectangleImageSize = rectangleImageSize, rectangleTitleFontSize = rectangleTitleFontSize, rectangleDescriptionFontSize = rectangleDescriptionFontSize, rectangleShowImage = rectangleShowImage, rectangleTitleAlign = rectangleTitleAlign, rectangleDescriptionAlign = rectangleDescriptionAlign, rectangleClickable = rectangleClickable, dollarRate = dollarRate)
     Spacer(Modifier.height(20.dp))
     Spacer(Modifier.height(28.dp))
-    Text("نسخة تجريبية أولية — الأسعار والطلبات محفوظة محلياً أثناء تشغيل التطبيق", color = MutedText, fontSize = 11.sp)
     }
 }
 
