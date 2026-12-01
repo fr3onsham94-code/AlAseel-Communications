@@ -762,10 +762,15 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null, notificationScreen:
                                         updateScope.launch {
                                             updateBusy = true
                                             updateError = ""
-                                            val result = AppUpdater.downloadAndInstall(
-                                                activity,
-                                                remoteConfig.updateApkUrl ?: "https://github.com/fr3onsham94-code/AlAseel-Communications/releases/latest/download/alaseel-release.apk"
-                                            )
+                                            val result = try {
+                                                AppUpdater.downloadAndInstall(
+                                                    activity,
+                                                    remoteConfig.updateApkUrl ?: "https://github.com/fr3onsham94-code/AlAseel-Communications/releases/latest/download/alaseel-release.apk",
+                                                    availableUpdate
+                                                )
+                                            } catch (e: Exception) {
+                                                "فشل تجهيز التحديث: ${e.message ?: "حاول مجدداً"}"
+                                            }
                                             updateError = result.orEmpty()
                                             updateBusy = false
                                         }
