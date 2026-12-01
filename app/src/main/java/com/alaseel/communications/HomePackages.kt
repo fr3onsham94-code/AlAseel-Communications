@@ -794,17 +794,17 @@ internal fun HomePackagesAdminSection(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFF1F0EA)).padding(10.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Row(Modifier.fillMaxWidth().clickable { currentParentId = item.id; clearEditor() }, verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f).clickable { currentParentId = item.id; clearEditor() }) {
                             Text(item.title, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
                             Text("$childCount باقة ضمن هذا القسم  •  " + if (item.enabled) "ظاهرة" else "مخفية", color = Color(0xFF68736C), fontSize = 10.sp)
                         }
-                        Text("فتح  ←", color = Color(0xFF9A742B), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = { currentParentId = item.id; clearForParent(item.id) }) { Text("＋ داخلية") }
+                        TextButton(onClick = { currentParentId = item.id; clearEditor() }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)) { Text("فتح ←", color = Color(0xFF9A742B), fontWeight = FontWeight.Bold, fontSize = 12.sp) }
+                        TextButton(onClick = { currentParentId = item.id; clearForParent(item.id) }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)) { Text("＋ داخلية") }
                         Box {
-                            TextButton(onClick = { optionsExpanded = true }) { Text("⋮", color = Color(0xFF0B3B36), fontSize = 25.sp, fontWeight = FontWeight.Bold) }
+                            TextButton(onClick = { optionsExpanded = true }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)) { Text("⋮", color = Color(0xFF0B3B36), fontSize = 25.sp, fontWeight = FontWeight.Bold) }
                             DropdownMenu(expanded = optionsExpanded, onDismissRequest = { optionsExpanded = false }) {
                                 DropdownMenuItem(text = { Text("تعديل") }, onClick = { optionsExpanded = false; load(item) })
                                 DropdownMenuItem(text = { Text("نسخ") }, onClick = {
