@@ -552,16 +552,14 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                     }
                     }
                 }
-                if (!initialRemoteConfigLoaded) {
+                if (!initialRemoteConfigLoaded && splashImageUrl.startsWith("https://")) {
                     Box(Modifier.fillMaxSize().background(Color(0xFF0B3B36)), contentAlignment = Alignment.Center) {
-                        if (splashImageUrl.startsWith("https://")) {
-                            AsyncImage(
-                                model = splashImageUrl,
-                                contentDescription = "صورة شاشة بداية الأصيل للاتصالات",
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Fit
-                            )
-                        }
+                        AsyncImage(
+                            model = splashImageUrl,
+                            contentDescription = "صورة شاشة بداية الأصيل للاتصالات",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Fit
+                        )
                     }
                 }
                 if (page != "supportAdmin" && initialRemoteConfigLoaded) CustomerSupportOverlay(context, supportSettings, bottomBarHeight)
@@ -1944,9 +1942,7 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, brandLogoUrl:
                     GoldButton("إنشاء المدير", { if (newAdminEmail.contains("@") && newAdminPassword.length >= 8) { onAddAdmin(newAdminEmail, newAdminPassword); newAdminPassword = "" } })
                 }
                 "النشر" -> AdminSection("نشر الإعدادات", "تطبيق التعديلات على جميع الأجهزة", true) {
-                    Text("انشر بعد الانتهاء من التعديلات حتى تصل إلى الأجهزة الأخرى.", color = MutedText)
-                    GoldButton("نشر التحديثات الآن", onPublish)
-                    Text(publishMessage, color = MutedText, fontSize = 12.sp)
+                    Text("استخدم زر «نشر التعديلات» الموجود أعلى هذه الصفحة لتطبيق الإعدادات على جميع الأجهزة.", color = MutedText)
                 }
             }
         }
