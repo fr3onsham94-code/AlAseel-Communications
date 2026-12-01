@@ -2286,3 +2286,74 @@ private fun EmptyMessage(message: String) {
         Text(message, color = MutedText)
     }
 }
+
+
+@Composable
+private fun DeviceDetailsPage(device: HomePackage, onBack: () -> Unit) {
+    val specs = remember(device.specificationsJson) { runCatching { JSONObject(device.specificationsJson) }.getOrNull() }
+    val brand = specs?.optJSONObject("brand")?.optString("name").orEmpty()
+    val soc = specs?.optJSONObject("soc")?.optString("name").orEmpty()
+    val display = specs?.optJSONObject("display") ?: JSONObject()
+    val cameras = specs?.optJSONArray("cameras") ?: JSONArray()
+    val storage = specs?.optJSONArray("storage_options_gb") ?: JSONArray()
+    fun value(vararg keys: String): String {
+        for (key in keys) {
+            val v = specs?.opt(key)
+            if (v != null && v != JSONObject.NULL && v.toString().isNotBlank() && v.toString() != "0") return v.toString()
+        }
+        return ""
+    }
+    fun displayValue(vararg keys: String): String {
+        for (key in keys) {
+            val v = display.opt(key)
+            if (v != null && v != JSONObject.NULL && v.toString().isNotBlank()) return v.toString()
+        }
+        return ""
+    }
+    val rows = buildList {
+        if (brand.isNotBlank()) add("الشركة" to brand)
+        if (soc.isNotBlank()) add("المعالج" to soc)
+        value("ram_gb").takeIf { it.isNotBlank() }?.let { add("الذاكرة العشوائية" to "$it GB") }
+        if (storage.length() > 0) add("التخزين" to (0 until storage.length()).map { storage.opt(it).toString() + " GB" }.distinct().joinToString(" / "))
+        displayValue("size_inch", "diagonal_inch", "screen_size_inch").takeIf { it.isNotBlank() }?.let { add("حجم الشاشة" to "$it بوصة") }
+        displayValue("resolution", "resolution_text").takeIf { it.isNotBlank() }?.let { add("دقة الشاشة" to it) }
+        value("battery_mah").takeIf { it.isNotBlank() }?.let { add("البطارية" to "$it mAh") }
+        value("charging_wired_w").takeIf { it.isNotBlank() }?.let { add("الشحن السلكي" to "$it W") }
+        value("os", "os_version").takeIf { it.isNotBlank() }?.let { add("نظام التشغيل" to it) }
+        value("weight_g").takeIf { it.isNotBlank() }?.let { add("الوزن" to "$it g") }
+        value("ip_rating").takeIf { it.isNotBlank() }?.let { add("مقاومة الماء والغبار" to it) }
+        if (cameras.length() > 0) {
+            val cameraText = (0 until cameras.length()).mapNotNull { i ->
+                val camera = cameras.optJSONObject(i) ?: return@mapNotNull null
+                val position = camera.optString("position").ifBlank { camera.optString("type") }
+                val mp = camera.optString("resolution_mp").ifBlank { camera.optString("megapixels") }
+                val sensor = camera.optString("sensor")
+                listOf(position, mp.takeIf { it.isNotBlank() }?.let { "$it MP" }, sensor).filter { !it.isNullOrBlank() }.joinToString(" — ").takeIf { it.isNotBlank() }
+            }
+            if (cameraText.isNotEmpty()) add("الكاميرات" to cameraText.joinToString("\n"))
+        }
+    }
+    Column(Modifier.fillMaxSize().background(Color(0xFFF3F0E7)).verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) { Text("رجوع") }
+            Text("مواصفات الجهاز", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 19.sp)
+        }
+        if (device.imageUrl.isNotBlank()) {
+            AsyncImage(model = device.imageUrl, contentDescription = device.title, modifier = Modifier.fillMaxWidth().height(230.dp), contentScale = ContentScale.Fit)
+        }
+        Text(device.title, color = Color(0xFF0B3B36), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+        if (device.description.isNotBlank()) Text(device.description, color = Color(0xFF68736C), fontSize = 13.sp)
+        Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp)) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (rows.isEmpty()) Text("لا توجد مواصفات متاحة لهذا الجهاز.", color = Color(0xFF68736C))
+                rows.forEach { (label, content) ->
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(label, color = Color(0xFF9A742B), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text(content, color = Color(0xFF0B3B36), fontSize = 14.sp)
+                    }
+                }
+                Text("مصدر المواصفات: TechAPI", color = Color(0xFF68736C), fontSize = 10.sp)
+            }
+        }
+    }
+}
