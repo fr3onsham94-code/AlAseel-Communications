@@ -342,7 +342,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                 topBar = {
                     if (page == "home" && showTopHeader) CenterAlignedTopAppBar(
                         modifier = Modifier.height(appTitleBarHeight.dp),
-                        title = { Text(appTitle, color = Gold, fontWeight = FontWeight.Bold, fontSize = appTitleFontSize.sp) },
+                        title = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) { if (brandLogoUrl.startsWith("https://")) AsyncImage(model = brandLogoUrl, contentDescription = "شعار التطبيق", modifier = Modifier.size(34.dp), contentScale = ContentScale.Fit); Spacer(Modifier.width(8.dp)); Text(appTitle, color = Gold, fontWeight = FontWeight.Bold, fontSize = appTitleFontSize.sp) } },
                         colors = TopAppBarDefaults.topAppBarColors(containerColor = DeepGreen, titleContentColor = Color.White)
                     )
                 },
@@ -535,6 +535,11 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                             bottomBarShowLabels = bottomBarShowLabels, onBottomBarShowLabels = { bottomBarShowLabels = it; prefs.edit().putBoolean("bottom_bar_show_labels", it).apply() }
                         )
                     }
+                    }
+                }
+                if (!initialRemoteConfigLoaded) {
+                    Box(Modifier.fillMaxSize().background(Color.White), contentAlignment = Alignment.Center) {
+                        if (brandLogoUrl.startsWith("https://")) AsyncImage(model = brandLogoUrl, contentDescription = "شعار الأصيل للاتصالات", modifier = Modifier.fillMaxWidth(0.72f).height(220.dp), contentScale = ContentScale.Fit)
                     }
                 }
                 if (page != "supportAdmin" && initialRemoteConfigLoaded) CustomerSupportOverlay(context, supportSettings, bottomBarHeight)
