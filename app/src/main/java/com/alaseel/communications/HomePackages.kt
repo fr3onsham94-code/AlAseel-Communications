@@ -249,11 +249,15 @@ private fun PackagePriceDisplay(item: HomePackage, dollarRate: Double, fontSize:
             val local = usd.multiply(java.math.BigDecimal.valueOf(dollarRate)).setScale(0, java.math.RoundingMode.HALF_UP)
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                horizontalAlignment = when (textAlign) {
+                    androidx.compose.ui.text.style.TextAlign.End -> Alignment.End
+                    androidx.compose.ui.text.style.TextAlign.Start -> Alignment.Start
+                    else -> Alignment.CenterHorizontally
+                },
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Text("${java.text.DecimalFormat("0.##").format(usd)} $", color = Color(0xFF0B3B36), fontSize = (fontSize + 2f).sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Text("${java.text.DecimalFormat("#,##0").format(local)} ل.س", color = Color(0xFF9A742B), fontSize = fontSize.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text("${java.text.DecimalFormat("0.##").format(usd)} $", modifier = Modifier.fillMaxWidth(), color = Color(0xFF0B3B36), fontSize = (fontSize + 2f).sp, fontWeight = FontWeight.Bold, maxLines = 1, textAlign = textAlign)
+                Text("${java.text.DecimalFormat("#,##0").format(local)} ل.س", modifier = Modifier.fillMaxWidth(), color = Color(0xFF9A742B), fontSize = fontSize.sp, fontWeight = FontWeight.Bold, maxLines = 1, textAlign = textAlign)
             }
         }
     } else if (item.price.isNotBlank()) {
