@@ -358,11 +358,14 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                     when (page) {
                         "supportAdmin" -> SupportAdminPage(adminAccessToken)
                         "exchange" -> ExchangePage(cardBorderWidth, currencyCardHeight, marketRefreshSignal, onRefreshAll = { marketRefreshSignal++ })
-                        "home" -> HomePage(showIntro = showHomeIntro, greeting = homeGreeting, introTitle = homeIntroTitle, description = homeIntroDescription, titleSize = homeIntroTitleSize, descriptionSize = homeIntroDescriptionSize, packages = homePackages, packageColumns = homePackageColumns, packageTitleFontSize = packageTitleFontSize, packageDescriptionFontSize = packageDescriptionFontSize, rectangleHeight = rectangleHeight, rectangleImageSize = rectangleImageSize, rectangleTitleFontSize = rectangleTitleFontSize, rectangleDescriptionFontSize = rectangleDescriptionFontSize, rectangleShowImage = rectangleShowImage, rectangleTitleAlign = rectangleTitleAlign, rectangleDescriptionAlign = rectangleDescriptionAlign, rectangleClickable = rectangleClickable, showOrderButton = showOrderButton, onOrder = { item -> selectedOrderPackage = item; page = "packageOrder" }, onPackage = { item ->
+                        "home" -> HomePage(showIntro = showHomeIntro, greeting = homeGreeting, introTitle = homeIntroTitle, description = homeIntroDescription, titleSize = homeIntroTitleSize, descriptionSize = homeIntroDescriptionSize, packages = homePackages, dollarRate = rechargeDollarRate, packageColumns = homePackageColumns, packageTitleFontSize = packageTitleFontSize, packageDescriptionFontSize = packageDescriptionFontSize, rectangleHeight = rectangleHeight, rectangleImageSize = rectangleImageSize, rectangleTitleFontSize = rectangleTitleFontSize, rectangleDescriptionFontSize = rectangleDescriptionFontSize, rectangleShowImage = rectangleShowImage, rectangleTitleAlign = rectangleTitleAlign, rectangleDescriptionAlign = rectangleDescriptionAlign, rectangleClickable = rectangleClickable, showOrderButton = showOrderButton, onOrder = { item -> selectedOrderPackage = item; page = "packageOrder" }, onPackage = { item ->
                             val hasChildren = homePackages.any { it.enabled && it.parentId == item.id }
-                            if (hasChildren || item.targetUrl.isBlank()) {
+                            if (hasChildren || (item.targetUrl.isBlank() && item.price.isBlank() && !item.autoPriceFromDollar)) {
                                 packageParentId = item.id
                                 page = "packages"
+                            } else if (item.price.isNotBlank() || item.autoPriceFromDollar) {
+                                selectedOrderPackage = item
+                                page = "packageOrder"
                             } else {
                                 packageWebUrl = item.targetUrl
                                 page = "packageWeb"
@@ -382,7 +385,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                                     page = "packageOrder"
                                 } else { packageWebUrl = item.targetUrl; page = "packageWeb" }
                                 }
-                            }, onOrder = { item -> selectedOrderPackage = item; page = "packageOrder" }, titleFontSize = packageTitleFontSize, descriptionFontSize = packageDescriptionFontSize, rectangleHeight = rectangleHeight, rectangleImageSize = rectangleImageSize, rectangleTitleFontSize = rectangleTitleFontSize, rectangleDescriptionFontSize = rectangleDescriptionFontSize, rectangleShowImage = rectangleShowImage, rectangleTitleAlign = rectangleTitleAlign, rectangleDescriptionAlign = rectangleDescriptionAlign, rectangleClickable = rectangleClickable, showOrderButton = showOrderButton)
+                            }, onOrder = { item -> selectedOrderPackage = item; page = "packageOrder" }, titleFontSize = packageTitleFontSize, descriptionFontSize = packageDescriptionFontSize, rectangleHeight = rectangleHeight, rectangleImageSize = rectangleImageSize, rectangleTitleFontSize = rectangleTitleFontSize, rectangleDescriptionFontSize = rectangleDescriptionFontSize, rectangleShowImage = rectangleShowImage, rectangleTitleAlign = rectangleTitleAlign, rectangleDescriptionAlign = rectangleDescriptionAlign, rectangleClickable = rectangleClickable, showOrderButton = showOrderButton, dollarRate = rechargeDollarRate)
                         }
                         "recharge" -> selectedRechargePackage?.let { item ->
                             SmartRechargePage(item, rechargeDollarRate, orderWhatsapp, orderMessage) {
@@ -390,7 +393,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                             }
                         }
                         "packageOrder" -> selectedOrderPackage?.let { item ->
-                            PackageOrderPage(item, orderWhatsapp, orderMessage) {
+                            PackageOrderPage(item, orderWhatsapp, orderMessage, dollarRate = rechargeDollarRate) {
                                 page = "packages"
                             }
                         }
@@ -1637,7 +1640,7 @@ private fun MarketInfoCard(title: String, description: String) {
 }
 
 @Composable
-private fun HomePage(showIntro: Boolean, greeting: String, introTitle: String, description: String, titleSize: Float, descriptionSize: Float, packages: List<HomePackage>, packageColumns: Int, packageTitleFontSize: Float, packageDescriptionFontSize: Float, rectangleHeight: Float, rectangleImageSize: Float, rectangleTitleFontSize: Float, rectangleDescriptionFontSize: Float, rectangleShowImage: Boolean, rectangleTitleAlign: String, rectangleDescriptionAlign: String, rectangleClickable: Boolean, showOrderButton: Boolean, onOrder: (HomePackage) -> Unit, onPackage: (HomePackage) -> Unit) {
+private fun HomePage(showIntro: Boolean, greeting: String, introTitle: String, description: String, titleSize: Float, descriptionSize: Float, packages: List<HomePackage>, dollarRate: Double, packageColumns: Int, packageTitleFontSize: Float, packageDescriptionFontSize: Float, rectangleHeight: Float, rectangleImageSize: Float, rectangleTitleFontSize: Float, rectangleDescriptionFontSize: Float, rectangleShowImage: Boolean, rectangleTitleAlign: String, rectangleDescriptionAlign: String, rectangleClickable: Boolean, showOrderButton: Boolean, onOrder: (HomePackage) -> Unit, onPackage: (HomePackage) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
     if (showIntro) {
         Spacer(Modifier.height(22.dp))
@@ -1648,7 +1651,7 @@ private fun HomePage(showIntro: Boolean, greeting: String, introTitle: String, d
     }
     Spacer(Modifier.height(18.dp))
     Text("الباقات والخدمات", color = DeepGreen, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
-    HomePackagesGrid(packages, columns = packageColumns, onOpen = onPackage, onOrder = onOrder, showOrderButton = showOrderButton, titleFontSize = packageTitleFontSize, descriptionFontSize = packageDescriptionFontSize, rectangleHeight = rectangleHeight, rectangleImageSize = rectangleImageSize, rectangleTitleFontSize = rectangleTitleFontSize, rectangleDescriptionFontSize = rectangleDescriptionFontSize, rectangleShowImage = rectangleShowImage, rectangleTitleAlign = rectangleTitleAlign, rectangleDescriptionAlign = rectangleDescriptionAlign, rectangleClickable = rectangleClickable)
+    HomePackagesGrid(packages, columns = packageColumns, onOpen = onPackage, onOrder = onOrder, showOrderButton = showOrderButton, titleFontSize = packageTitleFontSize, descriptionFontSize = packageDescriptionFontSize, rectangleHeight = rectangleHeight, rectangleImageSize = rectangleImageSize, rectangleTitleFontSize = rectangleTitleFontSize, rectangleDescriptionFontSize = rectangleDescriptionFontSize, rectangleShowImage = rectangleShowImage, rectangleTitleAlign = rectangleTitleAlign, rectangleDescriptionAlign = rectangleDescriptionAlign, rectangleClickable = rectangleClickable, dollarRate = dollarRate)
     Spacer(Modifier.height(20.dp))
     Spacer(Modifier.height(28.dp))
     Text("نسخة تجريبية أولية — الأسعار والطلبات محفوظة محلياً أثناء تشغيل التطبيق", color = MutedText, fontSize = 11.sp)
