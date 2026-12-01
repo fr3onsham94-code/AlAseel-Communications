@@ -13,6 +13,8 @@ import java.net.URL
 internal data class RemoteAppConfig(
     val tickerDuration: Float? = null,
     val tickerHeight: Float? = null,
+    val tickerTopSpacing: Float? = null,
+    val tickerSeparator: String? = null,
     val tickerFontSize: Float? = null,
     val tickerDirection: String? = null,
     val tickerLayout: String? = null,
@@ -31,6 +33,7 @@ internal data class RemoteAppConfig(
     val homeIntroTitleSize: Float? = null,
     val homeIntroDescriptionSize: Float? = null,
     val brandLogoUrl: String? = null,
+    val splashImageUrl: String? = null,
     val backgroundImageUrl: String? = null,
     val homePackages: List<HomePackage>? = null,
     val applications: List<AppCatalogItem>? = null,
@@ -142,12 +145,15 @@ internal data class RemoteAppConfig(
             val layout = ticker.optString("layout").takeIf {
                 it in setOf("العلم ثم السعرين", "السعرين ثم العلم", "سعر ثم العلم ثم سعر")
             }
+            val separator = ticker.optString("separator").takeIf { it.isNotBlank() && it.length <= 20 }
             val backgroundUrl = branding.optString("background_image_url")
                 .takeIf { it.startsWith("https://") && it.length <= 2048 }
 
             return RemoteAppConfig(
                 tickerDuration = number(ticker, "duration_seconds", 8f, 40f),
                 tickerHeight = number(ticker, "height_dp", 36f, 70f),
+                tickerTopSpacing = number(ticker, "top_spacing_dp", 0f, 80f),
+                tickerSeparator = separator,
                 tickerFontSize = number(ticker, "font_size_sp", 10f, 20f),
                 tickerDirection = direction,
                 tickerLayout = layout,
@@ -169,6 +175,7 @@ internal data class RemoteAppConfig(
                 homeIntroTitleSize = number(appearance, "home_intro_title_size_sp", 18f, 40f),
                 homeIntroDescriptionSize = number(appearance, "home_intro_description_size_sp", 12f, 24f),
                 brandLogoUrl = appearance.optString("brand_logo_url").trim().takeIf { it.startsWith("https://") }?.take(2048),
+                splashImageUrl = appearance.optString("splash_image_url").trim().takeIf { it.startsWith("https://") }?.take(2048),
                 backgroundImageUrl = backgroundUrl,
                 homePackages = packagesArray?.let { packagesFromJson(it) },
                 applications = config.optJSONArray("applications")?.let { appsFromJson(it) },
