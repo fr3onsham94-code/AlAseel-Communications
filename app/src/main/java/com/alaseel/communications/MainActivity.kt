@@ -6,6 +6,7 @@ import android.text.Html
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
@@ -33,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
@@ -128,8 +130,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
     var promoOffers by remember { mutableStateOf(emptyList<PromoOffer>()) }
     var promoVisible by remember { mutableStateOf(false) }
     var promoHasShown by remember { mutableStateOf(false) }
-    var splashVisible by remember { mutableStateOf(false) }
-    var splashHasShown by remember { mutableStateOf(false) }
+    var splashVisible by remember { mutableStateOf(true) }
     val splashWindow = (context as? Activity)?.window
     val originalSystemUiVisibility = remember { splashWindow?.decorView?.systemUiVisibility ?: 0 }
     SideEffect {
@@ -207,16 +208,15 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
     var homeIntroTitleSize by remember { mutableFloatStateOf(29f) }
     var homeIntroDescriptionSize by remember { mutableFloatStateOf(14f) }
     var brandLogoUrl by remember { mutableStateOf("https://up6.cc/2026/12/179611223479821.jpg") }
-    var splashImageUrl by remember { mutableStateOf("") }
     LaunchedEffect(splashVisible) {
         if (splashVisible) {
             delay(splashDurationSeconds.coerceIn(3, 50) * 1000L)
             splashVisible = false
         }
     }
-    LaunchedEffect(initialRemoteConfigLoaded, splashImageUrl, splashDurationSeconds, promoOffers) {
-        if (initialRemoteConfigLoaded && !promoHasShown) {
-            if (splashImageUrl.startsWith("https://")) delay(splashDurationSeconds.coerceIn(3, 50) * 1000L + 500L)
+    LaunchedEffect(initialRemoteConfigLoaded, splashVisible, promoOffers) {
+        if (initialRemoteConfigLoaded && !splashVisible && !promoHasShown) {
+            delay(500L)
             val active = promoOffers.any { it.enabled }
             if (active) promoVisible = true
             promoHasShown = true
@@ -291,7 +291,6 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
         loaded.homeIntroTitleSize?.let { homeIntroTitleSize = it }
         loaded.homeIntroDescriptionSize?.let { homeIntroDescriptionSize = it }
         loaded.brandLogoUrl?.let { brandLogoUrl = it }
-        loaded.splashImageUrl?.let { splashImageUrl = it }
         loaded.splashDurationSeconds?.let { splashDurationSeconds = it }
         loaded.promoOffers?.let { promoOffers = it }
         loaded.rechargeDollarRate?.let { rechargeDollarRate = it }
@@ -318,10 +317,6 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
         bottomBarItemSpacing = loaded.bottomBarItemSpacing ?: bottomBarItemSpacing
         bottomBarShowLabels = loaded.bottomBarShowLabels ?: bottomBarShowLabels
         supportSettings = supportSettings.copy(enabled=loaded.supportEnabled ?: supportSettings.enabled,autoOpen=loaded.supportAutoOpen ?: supportSettings.autoOpen,position=loaded.supportPosition ?: supportSettings.position,sizeDp=loaded.supportSize ?: supportSettings.sizeDp,widthDp=loaded.supportWidth ?: supportSettings.widthDp,heightDp=loaded.supportHeight ?: supportSettings.heightDp,iconUrl=loaded.supportIconUrl ?: supportSettings.iconUrl)
-        if (splashImageUrl.startsWith("https://")) {
-            splashHasShown = true
-            splashVisible = true
-        }
         initialRemoteConfigLoaded = true
 
         // Recheck published settings periodically while the app remains open.
@@ -330,7 +325,6 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
             val refreshed = withContext(Dispatchers.IO) { RemoteAppConfig.load(context) }
             remoteConfig = refreshed
             refreshed.tickerDuration?.let { tickerDuration = it }
-            refreshed.splashImageUrl?.let { splashImageUrl = it }
             refreshed.splashDurationSeconds?.let { splashDurationSeconds = it }
             refreshed.promoOffers?.let { promoOffers = it }
             refreshed.tickerHeight?.let { tickerHeight = it }
@@ -470,8 +464,6 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                             onAppTitle = { appTitle = it.take(50) },
                             brandLogoUrl = brandLogoUrl,
                             onBrandLogoUrl = { brandLogoUrl = it.trim().take(2048) },
-                            splashImageUrl = splashImageUrl,
-                            onSplashImageUrl = { splashImageUrl = it.trim().take(2048) },
                             splashDurationSeconds = splashDurationSeconds,
                             onSplashDurationSeconds = { splashDurationSeconds = it.coerceIn(3, 50); prefs.edit().putInt("splash_duration_seconds", it.coerceIn(3, 50)).apply() },
                             showTopHeader = showTopHeader,
@@ -540,7 +532,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                                             tickerDuration, tickerHeight, tickerFontSize, tickerDirection,
                                             tickerLayout, tickerTopSpacing, tickerSeparator, backgroundOpacity, cardBorderWidth, currencyCardHeight, appTitleFontSize,
                                             appTitleBarHeight, appTitle, showTopHeader, showTicker, showHomeIntro,
-                                            homeGreeting, homeIntroTitle, homeIntroDescription, homeIntroTitleSize, homeIntroDescriptionSize, brandLogoUrl, splashImageUrl, splashDurationSeconds,
+                                            homeGreeting, homeIntroTitle, homeIntroDescription, homeIntroTitleSize, homeIntroDescriptionSize, brandLogoUrl, "", splashDurationSeconds,
                                             homePackages, homePackageColumns, applications, books,
                                             packageTitleFontSize, packageDescriptionFontSize, rectangleHeight, rectangleImageSize, rectangleTitleFontSize, rectangleDescriptionFontSize,
                                             rectangleShowImage, rectangleTitleAlign, rectangleDescriptionAlign, rectangleClickable,
@@ -601,17 +593,15 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                 }
                 if (!initialRemoteConfigLoaded || splashVisible) {
                     Box(Modifier.fillMaxSize().background(Color(0xFF0B3B36)), contentAlignment = Alignment.Center) {
-                        if (splashVisible && splashImageUrl.startsWith("https://")) {
-                            AsyncImage(
-                                model = splashImageUrl,
-                                contentDescription = "صورة شاشة بداية الأصيل للاتصالات",
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop
-                            )
-                        }
+                        Image(
+                            painter = painterResource(id = R.drawable.entry_screen),
+                            contentDescription = "شاشة دخول الأصيل للاتصالات",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Inside
+                        )
                     }
                 }
-                if (page != "supportAdmin" && initialRemoteConfigLoaded) CustomerSupportOverlay(context, supportSettings, bottomBarHeight)
+                if (!splashVisible && page != "supportAdmin" && initialRemoteConfigLoaded) CustomerSupportOverlay(context, supportSettings, bottomBarHeight)
                 if (promoVisible && page != "admin" && page != "supportAdmin") {
                     val activeOffer = promoOffers.firstOrNull { it.enabled }
                     if (activeOffer != null) PromoOfferDialog(activeOffer, orderWhatsapp, orderMessage, onDismiss = { promoVisible = false })
@@ -1797,7 +1787,7 @@ private fun HomePage(showIntro: Boolean, greeting: String, introTitle: String, d
 }
 
 @Composable
-private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, brandLogoUrl: String = "", onBrandLogoUrl: (String) -> Unit = {}, splashImageUrl: String = "", onSplashImageUrl: (String) -> Unit = {}, splashDurationSeconds: Int, onSplashDurationSeconds: (Int) -> Unit, appTitleFontSize: Float, onAppTitleFontSize: (Float) -> Unit, appTitleBarHeight: Float, onAppTitleBarHeight: (Float) -> Unit, appTitle: String, onAppTitle: (String) -> Unit, showTopHeader: Boolean, onShowTopHeader: (Boolean) -> Unit, showTicker: Boolean, onShowTicker: (Boolean) -> Unit, showHomeIntro: Boolean, onShowHomeIntro: (Boolean) -> Unit, homeGreeting: String, onHomeGreeting: (String) -> Unit, homeIntroTitle: String, onHomeIntroTitle: (String) -> Unit, homeIntroDescription: String, onHomeIntroDescription: (String) -> Unit, homeIntroTitleSize: Float, onHomeIntroTitleSize: (Float) -> Unit, homeIntroDescriptionSize: Float, onHomeIntroDescriptionSize: (Float) -> Unit, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, currencyCardHeight: Float, onCurrencyCardHeight: (Float) -> Unit, onLogin: (String, String) -> Unit, onForgotPassword: (String) -> Unit, rechargeDollarRate: Double, onRechargeDollarRate: (Double) -> Unit, orderWhatsapp: String, onOrderWhatsapp: (String) -> Unit, orderMessage: String, onOrderMessage: (String) -> Unit, showOrderButton: Boolean, onShowOrderButton: (Boolean) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerTopSpacing: Float, onTickerTopSpacing: (Float) -> Unit, tickerSeparator: String, onTickerSeparator: (String) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit, onPublish: () -> Unit, publishMessage: String, supportSettings: SupportUiSettings, onSupportSettings: (SupportUiSettings) -> Unit, onSupportAdmin: () -> Unit, homePackages: List<HomePackage>, homePackageColumns: Int, onHomePackages: (List<HomePackage>) -> Unit, onHomePackageColumns: (Int) -> Unit, packageTitleFontSize: Float, onPackageTitleFontSize: (Float) -> Unit, packageDescriptionFontSize: Float, onPackageDescriptionFontSize: (Float) -> Unit, rectangleHeight: Float, onRectangleHeight: (Float) -> Unit, rectangleImageSize: Float, onRectangleImageSize: (Float) -> Unit, rectangleTitleFontSize: Float, onRectangleTitleFontSize: (Float) -> Unit, rectangleDescriptionFontSize: Float, onRectangleDescriptionFontSize: (Float) -> Unit, rectangleShowImage: Boolean, onRectangleShowImage: (Boolean) -> Unit, rectangleTitleAlign: String, onRectangleTitleAlign: (String) -> Unit, rectangleDescriptionAlign: String, onRectangleDescriptionAlign: (String) -> Unit, rectangleClickable: Boolean, onRectangleClickable: (Boolean) -> Unit, onAddAdmin: (String, String) -> Unit, bottomBarHeight: Float = 78f, onBottomBarHeight: (Float) -> Unit = {}, bottomBarIconSize: Float = 24f, onBottomBarIconSize: (Float) -> Unit = {}, bottomBarLabelSize: Float = 11f, onBottomBarLabelSize: (Float) -> Unit = {}, bottomBarItemSpacing: Float = 0f, onBottomBarItemSpacing: (Float) -> Unit = {}, bottomBarShowLabels: Boolean = true, onBottomBarShowLabels: (Boolean) -> Unit = {}, applications: List<AppCatalogItem> = emptyList(), onApplications: (List<AppCatalogItem>) -> Unit = {}, books: List<BookCatalogItem> = emptyList(), onBooks: (List<BookCatalogItem>) -> Unit = {}, promoOffers: List<PromoOffer> = emptyList(), onPromoOffers: (List<PromoOffer>) -> Unit = {}) {
+private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, brandLogoUrl: String = "", onBrandLogoUrl: (String) -> Unit = {}, splashDurationSeconds: Int, onSplashDurationSeconds: (Int) -> Unit, appTitleFontSize: Float, onAppTitleFontSize: (Float) -> Unit, appTitleBarHeight: Float, onAppTitleBarHeight: (Float) -> Unit, appTitle: String, onAppTitle: (String) -> Unit, showTopHeader: Boolean, onShowTopHeader: (Boolean) -> Unit, showTicker: Boolean, onShowTicker: (Boolean) -> Unit, showHomeIntro: Boolean, onShowHomeIntro: (Boolean) -> Unit, homeGreeting: String, onHomeGreeting: (String) -> Unit, homeIntroTitle: String, onHomeIntroTitle: (String) -> Unit, homeIntroDescription: String, onHomeIntroDescription: (String) -> Unit, homeIntroTitleSize: Float, onHomeIntroTitleSize: (Float) -> Unit, homeIntroDescriptionSize: Float, onHomeIntroDescriptionSize: (Float) -> Unit, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, currencyCardHeight: Float, onCurrencyCardHeight: (Float) -> Unit, onLogin: (String, String) -> Unit, onForgotPassword: (String) -> Unit, rechargeDollarRate: Double, onRechargeDollarRate: (Double) -> Unit, orderWhatsapp: String, onOrderWhatsapp: (String) -> Unit, orderMessage: String, onOrderMessage: (String) -> Unit, showOrderButton: Boolean, onShowOrderButton: (Boolean) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerTopSpacing: Float, onTickerTopSpacing: (Float) -> Unit, tickerSeparator: String, onTickerSeparator: (String) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit, onPublish: () -> Unit, publishMessage: String, supportSettings: SupportUiSettings, onSupportSettings: (SupportUiSettings) -> Unit, onSupportAdmin: () -> Unit, homePackages: List<HomePackage>, homePackageColumns: Int, onHomePackages: (List<HomePackage>) -> Unit, onHomePackageColumns: (Int) -> Unit, packageTitleFontSize: Float, onPackageTitleFontSize: (Float) -> Unit, packageDescriptionFontSize: Float, onPackageDescriptionFontSize: (Float) -> Unit, rectangleHeight: Float, onRectangleHeight: (Float) -> Unit, rectangleImageSize: Float, onRectangleImageSize: (Float) -> Unit, rectangleTitleFontSize: Float, onRectangleTitleFontSize: (Float) -> Unit, rectangleDescriptionFontSize: Float, onRectangleDescriptionFontSize: (Float) -> Unit, rectangleShowImage: Boolean, onRectangleShowImage: (Boolean) -> Unit, rectangleTitleAlign: String, onRectangleTitleAlign: (String) -> Unit, rectangleDescriptionAlign: String, onRectangleDescriptionAlign: (String) -> Unit, rectangleClickable: Boolean, onRectangleClickable: (Boolean) -> Unit, onAddAdmin: (String, String) -> Unit, bottomBarHeight: Float = 78f, onBottomBarHeight: (Float) -> Unit = {}, bottomBarIconSize: Float = 24f, onBottomBarIconSize: (Float) -> Unit = {}, bottomBarLabelSize: Float = 11f, onBottomBarLabelSize: (Float) -> Unit = {}, bottomBarItemSpacing: Float = 0f, onBottomBarItemSpacing: (Float) -> Unit = {}, bottomBarShowLabels: Boolean = true, onBottomBarShowLabels: (Boolean) -> Unit = {}, applications: List<AppCatalogItem> = emptyList(), onApplications: (List<AppCatalogItem>) -> Unit = {}, books: List<BookCatalogItem> = emptyList(), onBooks: (List<BookCatalogItem>) -> Unit = {}, promoOffers: List<PromoOffer> = emptyList(), onPromoOffers: (List<PromoOffer>) -> Unit = {}) {
     if (!isAdmin) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             var user by rememberSaveable { mutableStateOf("") }
@@ -2083,11 +2073,6 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, brandLogoUrl:
                 "الهوية والمقدمة" -> AdminSection("الهوية والمقدمة", "اسم المركز ومحتوى الصفحة الرئيسية", true) {
                     OutlinedTextField(appTitle, onAppTitle, label = { Text("اسم المركز") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     OutlinedTextField(brandLogoUrl, onBrandLogoUrl, label = { Text("رابط شعار الهوية الداخلية") }, placeholder = { Text("https://...") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(splashImageUrl, onSplashImageUrl, label = { Text("رابط صورة شاشة البداية (مستقلة عن الأيقونة)") }, placeholder = { Text("https://...") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    if (splashImageUrl.startsWith("https://")) {
-                        Text("معاينة صورة شاشة البداية — ستظهر كاملة دون قص", color = Cream, fontWeight = FontWeight.Bold)
-                        AsyncImage(model = splashImageUrl, contentDescription = "معاينة شاشة البداية", modifier = Modifier.fillMaxWidth().height(180.dp), contentScale = ContentScale.Fit)
-                    }
                     Text("مدة ظهور شاشة البداية: $splashDurationSeconds ثانية", color = Cream, fontWeight = FontWeight.Bold)
                     Slider(value = splashDurationSeconds.toFloat(), onValueChange = { onSplashDurationSeconds(it.toInt().coerceIn(3, 50)) }, valueRange = 3f..50f, steps = 46)
                     if (brandLogoUrl.startsWith("https://")) {
