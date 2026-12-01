@@ -5,9 +5,9 @@ plugins {
 }
 
 val copyEntryScreenResource = tasks.register<Copy>("copyEntryScreenResource") {
-    from(rootProject.file("شاشة الدخول .png"))
+    from(rootProject.file("شاشة دخول 2.jpg"))
     into(layout.buildDirectory.dir("generated/entryScreenRes/drawable-nodpi"))
-    rename { "entry_screen.png" }
+    rename { "entry_screen.jpg" }
 }
 
 android {
