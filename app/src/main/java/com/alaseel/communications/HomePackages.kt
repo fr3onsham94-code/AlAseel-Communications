@@ -208,11 +208,18 @@ private fun PackagePriceDisplay(item: HomePackage, dollarRate: Double, fontSize:
         val usd = item.priceUsd.replace(',', '.').toBigDecimalOrNull()
         if (usd != null && usd > java.math.BigDecimal.ZERO) {
             val local = usd.multiply(java.math.BigDecimal.valueOf(dollarRate)).setScale(0, java.math.RoundingMode.HALF_UP)
-            Text("${java.text.DecimalFormat("0.##").format(usd)} $", color = Color(0xFF0B3B36), fontSize = (fontSize + 2f).sp, fontWeight = FontWeight.Bold, maxLines = 1, textAlign = textAlign)
-            Text("${java.text.DecimalFormat("#,##0").format(local)} ل.س", color = Color(0xFF9A742B), fontSize = fontSize.sp, fontWeight = FontWeight.Bold, maxLines = 1, textAlign = textAlign)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("${java.text.DecimalFormat("0.##").format(usd)} $", color = Color(0xFF0B3B36), fontSize = (fontSize + 2f).sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Spacer(Modifier.width(8.dp))
+                Text("${java.text.DecimalFormat("#,##0").format(local)} ل.س", color = Color(0xFF9A742B), fontSize = fontSize.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
         }
     } else if (item.price.isNotBlank()) {
-        Text(item.price, color = Color(0xFF9A742B), fontSize = fontSize.sp, fontWeight = FontWeight.Bold, maxLines = 1, textAlign = textAlign)
+        Text(item.price, modifier = Modifier.fillMaxWidth(), color = Color(0xFF9A742B), fontSize = fontSize.sp, fontWeight = FontWeight.Bold, maxLines = 1, textAlign = textAlign)
     }
 }
 
