@@ -2335,14 +2335,25 @@ private fun DeviceDetailsPage(device: HomePackage, onBack: () -> Unit) {
         value("weight_g").takeIf { it.isNotBlank() }?.let { add("الوزن" to "$it g") }
         value("ip_rating").takeIf { it.isNotBlank() }?.let { add("مقاومة الماء والغبار" to it) }
         if (cameras.length() > 0) {
-            val cameraText = (0 until cameras.length()).mapNotNull { i ->
-                val camera = cameras.optJSONObject(i) ?: return@mapNotNull null
-                val position = camera.optString("position").ifBlank { camera.optString("type") }
+            fun cameraSummary(camera: JSONObject): String {
                 val mp = camera.optString("resolution_mp").ifBlank { camera.optString("megapixels") }
                 val sensor = camera.optString("sensor")
-                listOf(position, mp.takeIf { it.isNotBlank() }?.let { "$it MP" }, sensor).filter { !it.isNullOrBlank() }.joinToString(" — ").takeIf { it.isNotBlank() }
+                return listOf(mp.takeIf { it.isNotBlank() }?.let { "$it MP" }, sensor.takeIf { it.isNotBlank() }).filterNotNull().joinToString(" — ")
             }
-            if (cameraText.isNotEmpty()) add("الكاميرات" to cameraText.joinToString("\n"))
+            val front = (0 until cameras.length()).mapNotNull { cameras.optJSONObject(it) }.filter {
+                val position = it.optString("position").ifBlank { it.optString("type") }.lowercase()
+                position.contains("front") || position.contains("selfie") || position.contains("أمامية")
+            }.map { cameraSummary(it) }.filter { it.isNotBlank() }
+            val rear = (0 until cameras.length()).mapNotNull { cameras.optJSONObject(it) }.filter {
+                val position = it.optString("position").ifBlank { it.optString("type") }.lowercase()
+                position.contains("rear") || position.contains("back") || position.contains("main") || position.contains("خلفية")
+            }.map { cameraSummary(it) }.filter { it.isNotBlank() }
+            if (front.isNotEmpty()) add("الكاميرا الأمامية" to front.joinToString(" / "))
+            if (rear.isNotEmpty()) add("الكاميرا الخلفية" to rear.joinToString(" / "))
+            if (front.isEmpty() && rear.isEmpty()) {
+                val all = (0 until cameras.length()).mapNotNull { cameras.optJSONObject(it)?.let { cam -> cameraSummary(cam) } }.filter { it.isNotBlank() }
+                if (all.isNotEmpty()) add("الكاميرات" to all.joinToString(" / "))
+            }
         }
     }
     Column(Modifier.fillMaxSize().background(Color(0xFFF3F0E7)).verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
