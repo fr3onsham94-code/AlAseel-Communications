@@ -245,6 +245,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
     var rectangleClickable by remember { mutableStateOf(true) }
     var packageParentId by rememberSaveable { mutableStateOf("") }
     var packageWebUrl by rememberSaveable { mutableStateOf("") }
+    var selectedDevicePackage by remember { mutableStateOf<HomePackage?>(null) }
 
     LaunchedEffect(Unit) {
         AdminSessionStore.load(context)?.let { beginAdminSession(it, refreshImmediately = true) }
@@ -257,7 +258,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                     packageParentId = homePackages.firstOrNull { it.id == packageParentId }?.parentId.orEmpty()
                 } else page = "home"
             }
-            "packageWeb", "recharge", "packageOrder" -> page = "packages"
+            "packageWeb", "recharge", "packageOrder", "deviceDetails" -> page = "packages"
             "supportAdmin" -> page = "admin"
             "admin" -> page = "home"
             else -> page = "home"
@@ -408,7 +409,10 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                         "exchange" -> ExchangePage(cardBorderWidth, currencyCardHeight, marketRefreshSignal, onRefreshAll = { marketRefreshSignal++ })
                         "home" -> HomePage(showIntro = showHomeIntro, greeting = homeGreeting, introTitle = homeIntroTitle, description = homeIntroDescription, titleSize = homeIntroTitleSize, descriptionSize = homeIntroDescriptionSize, packages = homePackages, dollarRate = rechargeDollarRate, packageColumns = homePackageColumns, packageTitleFontSize = packageTitleFontSize, packageDescriptionFontSize = packageDescriptionFontSize, rectangleHeight = rectangleHeight, rectangleImageSize = rectangleImageSize, rectangleTitleFontSize = rectangleTitleFontSize, rectangleDescriptionFontSize = rectangleDescriptionFontSize, rectangleShowImage = rectangleShowImage, rectangleTitleAlign = rectangleTitleAlign, rectangleDescriptionAlign = rectangleDescriptionAlign, rectangleClickable = rectangleClickable, showOrderButton = showOrderButton, onOrder = { item -> selectedOrderPackage = item; page = "packageOrder" }, onPackage = { item ->
                             val hasChildren = homePackages.any { it.enabled && it.parentId == item.id }
-                            if (hasChildren || (item.targetUrl.isBlank() && item.price.isBlank() && !item.autoPriceFromDollar)) {
+                            if (item.catalogType == "device" && item.specificationsJson.isNotBlank()) {
+                                selectedDevicePackage = item
+                                page = "deviceDetails"
+                            } else if (hasChildren || (item.targetUrl.isBlank() && item.price.isBlank() && !item.autoPriceFromDollar)) {
                                 packageParentId = item.id
                                 page = "packages"
                             } else if (item.price.isNotBlank() || item.autoPriceFromDollar) {
@@ -427,7 +431,10 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                                     page = "recharge"
                                 } else {
                                 val hasChildren = homePackages.any { it.enabled && it.parentId == item.id }
-                                if (hasChildren || (item.targetUrl.isBlank() && item.price.isBlank() && !item.autoPriceFromDollar)) packageParentId = item.id
+                                if (item.catalogType == "device" && item.specificationsJson.isNotBlank()) {
+                                    selectedDevicePackage = item
+                                    page = "deviceDetails"
+                                } else if (hasChildren || (item.targetUrl.isBlank() && item.price.isBlank() && !item.autoPriceFromDollar)) packageParentId = item.id
                                 else if (item.price.isNotBlank() || item.autoPriceFromDollar) {
                                     selectedOrderPackage = item
                                     page = "packageOrder"
@@ -448,6 +455,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                         "packageWeb" -> Column(Modifier.fillMaxSize()) {
                             EbookReaderPage(packageWebUrl)
                         }
+                        "deviceDetails" -> selectedDevicePackage?.let { device -> DeviceDetailsPage(device) { page = "packages" } }
                         "admin" -> AdminPage(
                             isAdmin = isAdmin,
                             adminAccessToken = adminAccessToken,
@@ -1962,6 +1970,15 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, brandLogoUrl:
                     var itemShowOrderButton by rememberSaveable { mutableStateOf(true) }
                     var itemCardClickable by rememberSaveable { mutableStateOf(true) }
                     var appToDelete by remember { mutableStateOf<AppCatalogItem?>(null) }
+                    var deviceSearchQuery by rememberSaveable { mutableStateOf("") }
+                    var deviceSearchBusy by remember { mutableStateOf(false) }
+                    var deviceSearchMessage by remember { mutableStateOf("") }
+                    var deviceTechResults by remember { mutableStateOf(emptyList<DeviceCatalogSearchResult>()) }
+                    var deviceImageResults by remember { mutableStateOf(emptyList<DeviceImageSearchResult>()) }
+                    var deviceSpecsJson by rememberSaveable { mutableStateOf("") }
+                    var deviceTechSlug by rememberSaveable { mutableStateOf("") }
+                    val deviceSearchScope = rememberCoroutineScope()
+                    val deviceSearchContext = androidx.compose.ui.platform.LocalContext.current
                     val catalogTitle = when (catalogType) { "device" -> "الجهاز"; "accessory" -> "الإكسسوار"; else -> "التطبيق" }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         listOf("device" to "الأجهزة", "accessory" to "الإكسسوارات", "application" to "التطبيقات", "books" to "الكتب").forEach { (type, label) ->
@@ -1971,6 +1988,48 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, brandLogoUrl:
                     if (catalogType == "books") {
                         BookCatalogAdminSection(books, onBooks, adminAccessToken)
                     } else {
+                        if (catalogType == "device") {
+                            Text("ابحث عن الهاتف لجلب مواصفاته وصورته تلقائياً", color = DeepGreen, fontWeight = FontWeight.Bold)
+                            OutlinedTextField(deviceSearchQuery, { deviceSearchQuery = it }, label = { Text("اسم الهاتف أو الموديل") }, placeholder = { Text("مثال: Samsung Galaxy A56") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                            Button(enabled = !deviceSearchBusy && deviceSearchQuery.trim().length >= 2, onClick = {
+                                deviceSearchScope.launch {
+                                    deviceSearchBusy = true
+                                    deviceSearchMessage = "جاري البحث عن المواصفات والصور..."
+                                    deviceTechResults = emptyList(); deviceImageResults = emptyList()
+                                    try {
+                                        deviceTechResults = withContext(Dispatchers.IO) { RemoteAdmin.searchTechDevices(deviceSearchContext, deviceSearchQuery) }
+                                        deviceSearchMessage = if (deviceTechResults.isEmpty()) "لم نجد موديلات مطابقة في TechAPI." else "اختر الموديل الصحيح من النتائج."
+                                    } catch (e: Exception) { deviceSearchMessage = e.message ?: "تعذر البحث في TechAPI" }
+                                    try {
+                                        deviceImageResults = withContext(Dispatchers.IO) { RemoteAdmin.searchMobileDeviceImages(deviceSearchQuery, adminAccessToken) }
+                                        if (deviceImageResults.isEmpty()) deviceSearchMessage += "\nلم تُرجع خدمة الصور صورة قابلة للعرض."
+                                    } catch (e: Exception) { deviceSearchMessage += "\nالصور: " + (e.message ?: "تعذر البحث") }
+                                    deviceSearchBusy = false
+                                }
+                            }) { Text(if (deviceSearchBusy) "جاري البحث..." else "بحث تلقائي") }
+                            if (deviceSearchMessage.isNotBlank()) Text(deviceSearchMessage, color = MutedText, fontSize = 11.sp)
+                            deviceTechResults.forEach { result ->
+                                Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFF8F7F2)), modifier = Modifier.fillMaxWidth().clickable {
+                                    appTitle = result.name; appDescription = result.brand; deviceSpecsJson = result.detailJson; deviceTechSlug = result.slug
+                                    deviceSearchMessage = "تم اختيار الموديل وجلب مواصفاته. اختر صورته أدناه."
+                                }) {
+                                    Column(Modifier.fillMaxWidth().padding(10.dp)) { Text(result.name, color = DeepGreen, fontWeight = FontWeight.Bold); Text(result.brand, color = MutedText, fontSize = 11.sp); Text("المصدر: TechAPI — اضغط للاختيار", color = Color(0xFF9A742B), fontSize = 10.sp) }
+                                }
+                            }
+                            if (deviceImageResults.isNotEmpty()) {
+                                Text("صور الجهاز من MobileAPI — اختر الصورة المناسبة")
+                                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    deviceImageResults.forEach { image ->
+                                        Column(Modifier.width(112.dp).clickable { appImage = image.imageUrl }.padding(4.dp)) {
+                                            AsyncImage(model = image.imageUrl, contentDescription = image.name, modifier = Modifier.fillMaxWidth().height(105.dp), contentScale = ContentScale.Fit)
+                                            Text(image.name, color = DeepGreen, fontSize = 10.sp, maxLines = 2)
+                                            if (appImage == image.imageUrl) Text("تم الاختيار ✓", color = Color(0xFF16834A), fontSize = 10.sp)
+                                        }
+                                    }
+                                }
+                            }
+                            if (deviceSpecsJson.isNotBlank()) Text("تم جلب المواصفات ✓ — يمكنك تعديل الاسم والوصف والصورة قبل الحفظ.", color = Color(0xFF16834A), fontSize = 11.sp)
+                        }
                         OutlinedTextField(appTitle, { appTitle = it }, label = { Text("اسم $catalogTitle") }, modifier = Modifier.fillMaxWidth())
                         OutlinedTextField(appDescription, { appDescription = it }, label = { Text("وصف اختياري") }, modifier = Modifier.fillMaxWidth())
                         OutlinedTextField(appImage, { appImage = it }, label = { Text("رابط صورة $catalogTitle HTTPS") }, modifier = Modifier.fillMaxWidth())
@@ -2021,7 +2080,7 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, brandLogoUrl:
                                 val qty = unitQuantity.toDoubleOrNull()
                                 val rate = usdRate.toDoubleOrNull()
                                 if (appTitle.isNotBlank() && (catalogType != "application" || appType != "recharge" || (qty != null && qty > 0 && rate != null && rate > 0))) {
-                                    val item = AppCatalogItem(id = editId.ifBlank { UUID.randomUUID().toString() }, title = appTitle.trim(), description = appDescription.trim(), imageUrl = appImage.trim(), targetUrl = appTarget.trim(), cardType = if (catalogType == "application") appType else "normal", rechargeUnitLabel = unitLabel.trim().ifBlank { "وحدة" }, rechargeUnitQuantity = qty ?: 1000.0, rechargeUsdPerUnit = rate, catalogType = catalogType, aspect = itemAspect, priceUsd = itemPriceUsd.replace(',', '.').trim(), rectangleHeight = itemRectHeight, rectangleImageSize = itemImageSize, rectangleTitleFontSize = itemTitleSize, rectangleDescriptionFontSize = itemDescriptionSize, rectangleShowImage = itemShowImage, rectangleTitleAlign = itemTitleAlign, rectangleDescriptionAlign = itemDescriptionAlign, showOrderButton = itemShowOrderButton, cardClickable = itemCardClickable)
+                                    val item = AppCatalogItem(id = editId.ifBlank { UUID.randomUUID().toString() }, title = appTitle.trim(), description = appDescription.trim(), imageUrl = appImage.trim(), targetUrl = appTarget.trim(), cardType = if (catalogType == "application") appType else "normal", rechargeUnitLabel = unitLabel.trim().ifBlank { "وحدة" }, rechargeUnitQuantity = qty ?: 1000.0, rechargeUsdPerUnit = rate, catalogType = catalogType, aspect = itemAspect, priceUsd = itemPriceUsd.replace(',', '.').trim(), rectangleHeight = itemRectHeight, rectangleImageSize = itemImageSize, rectangleTitleFontSize = itemTitleSize, rectangleDescriptionFontSize = itemDescriptionSize, rectangleShowImage = itemShowImage, rectangleTitleAlign = itemTitleAlign, rectangleDescriptionAlign = itemDescriptionAlign, showOrderButton = itemShowOrderButton, cardClickable = itemCardClickable, specificationsJson = deviceSpecsJson, techApiSlug = deviceTechSlug)
                                     onApplications(if (editId.isBlank()) applications + item else applications.map { if (it.id == editId) item else it })
                                     editId = ""; appTitle = ""; appDescription = ""; appImage = ""; appTarget = ""; appType = "normal"; unitLabel = "كونزة"; unitQuantity = "1000"; usdRate = ""; itemPriceUsd = ""; itemAspect = "portrait"; itemRectHeight = 112f; itemImageSize = 88f; itemTitleSize = 17f; itemDescriptionSize = 12f; itemShowImage = true; itemTitleAlign = "وسط"; itemDescriptionAlign = "وسط"; itemShowOrderButton = true; itemCardClickable = true
                                 }
@@ -2039,7 +2098,7 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, brandLogoUrl:
                                         if (catalogType == "application") Text(if (app.cardType == "recharge") "بطاقة شحن ذكية" else "بطاقة عادية", color = Gold, fontSize = 11.sp)
                                         if (app.description.isNotBlank()) Text(app.description, color = MutedText, fontSize = 11.sp)
                                     }
-                                    TextButton(onClick = { editId = app.id; appTitle = app.title; appDescription = app.description; appImage = app.imageUrl; appTarget = app.targetUrl; appType = app.cardType; unitLabel = app.rechargeUnitLabel; unitQuantity = app.rechargeUnitQuantity.toString(); usdRate = app.rechargeUsdPerUnit?.toString().orEmpty(); itemPriceUsd = app.priceUsd; itemAspect = app.aspect; itemRectHeight = app.rectangleHeight; itemImageSize = app.rectangleImageSize; itemTitleSize = app.rectangleTitleFontSize; itemDescriptionSize = app.rectangleDescriptionFontSize; itemShowImage = app.rectangleShowImage; itemTitleAlign = app.rectangleTitleAlign; itemDescriptionAlign = app.rectangleDescriptionAlign; itemShowOrderButton = app.showOrderButton; itemCardClickable = app.cardClickable }) { Text("تعديل") }
+                                    TextButton(onClick = { editId = app.id; appTitle = app.title; appDescription = app.description; appImage = app.imageUrl; appTarget = app.targetUrl; appType = app.cardType; unitLabel = app.rechargeUnitLabel; unitQuantity = app.rechargeUnitQuantity.toString(); usdRate = app.rechargeUsdPerUnit?.toString().orEmpty(); itemPriceUsd = app.priceUsd; itemAspect = app.aspect; itemRectHeight = app.rectangleHeight; itemImageSize = app.rectangleImageSize; itemTitleSize = app.rectangleTitleFontSize; itemDescriptionSize = app.rectangleDescriptionFontSize; itemShowImage = app.rectangleShowImage; itemTitleAlign = app.rectangleTitleAlign; itemDescriptionAlign = app.rectangleDescriptionAlign; itemShowOrderButton = app.showOrderButton; itemCardClickable = app.cardClickable; deviceSpecsJson = app.specificationsJson; deviceTechSlug = app.techApiSlug; deviceSearchQuery = app.title }) { Text("تعديل") }
                                     TextButton(onClick = { appToDelete = app }) { Text("حذف", color = Color(0xFFB3261E)) }
                                 }
                             }
