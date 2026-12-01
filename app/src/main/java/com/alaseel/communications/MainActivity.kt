@@ -1804,8 +1804,8 @@ private fun MarketInfoCard(title: String, description: String) {
 @Composable
 private fun HomePage(showIntro: Boolean, greeting: String, introTitle: String, description: String, titleSize: Float, descriptionSize: Float, topSpacing: Float, packages: List<HomePackage>, dollarRate: Double, packageColumns: Int, packageTitleFontSize: Float, packageDescriptionFontSize: Float, rectangleHeight: Float, rectangleImageSize: Float, rectangleTitleFontSize: Float, rectangleDescriptionFontSize: Float, rectangleShowImage: Boolean, rectangleTitleAlign: String, rectangleDescriptionAlign: String, rectangleClickable: Boolean, showOrderButton: Boolean, onOrder: (HomePackage) -> Unit, onPackage: (HomePackage) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    Spacer(Modifier.height(topSpacing.dp))
     if (showIntro) {
-        Spacer(Modifier.height(topSpacing.dp))
         Text(greeting, color = DeepGreen, fontSize = 20.sp)
         Text(introTitle, color = DeepGreen, fontSize = titleSize.sp, fontWeight = FontWeight.ExtraBold)
         Spacer(Modifier.height(10.dp))
