@@ -121,6 +121,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { context.getSharedPreferences("alaseel_local", android.content.Context.MODE_PRIVATE) }
     var remoteConfig by remember { mutableStateOf(RemoteAppConfig()) }
+    var initialRemoteConfigLoaded by remember { mutableStateOf(false) }
     var page by rememberSaveable { mutableStateOf("home") }
     var isAdmin by rememberSaveable { mutableStateOf(false) }
     var adminAccessToken by remember { mutableStateOf<String?>(null) }
@@ -270,6 +271,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
         bottomBarItemSpacing = loaded.bottomBarItemSpacing ?: bottomBarItemSpacing
         bottomBarShowLabels = loaded.bottomBarShowLabels ?: bottomBarShowLabels
         supportSettings = supportSettings.copy(enabled=loaded.supportEnabled ?: supportSettings.enabled,autoOpen=loaded.supportAutoOpen ?: supportSettings.autoOpen,position=loaded.supportPosition ?: supportSettings.position,sizeDp=loaded.supportSize ?: supportSettings.sizeDp,widthDp=loaded.supportWidth ?: supportSettings.widthDp,heightDp=loaded.supportHeight ?: supportSettings.heightDp,iconUrl=loaded.supportIconUrl ?: supportSettings.iconUrl)
+        initialRemoteConfigLoaded = true
 
         // Recheck published settings periodically while the app remains open.
         while (true) {
@@ -527,7 +529,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                     }
                     }
                 }
-                if (page != "supportAdmin") CustomerSupportOverlay(context, supportSettings, bottomBarHeight)
+                if (page != "supportAdmin" && initialRemoteConfigLoaded) CustomerSupportOverlay(context, supportSettings, bottomBarHeight)
                 }
             }
             }
