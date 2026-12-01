@@ -59,6 +59,21 @@ internal object PushNotifications {
         }
     }
 
+    fun sendToCustomers(accessToken: String, title: String, body: String, imageUrl: String, category: String, screen: String): String {
+        val payload = JSONObject()
+            .put("action", "send_customers")
+            .put("title", title)
+            .put("body", body)
+            .put("image_url", imageUrl)
+            .put("category", category)
+            .put("screen", screen)
+        val result = callFunctionResult(payload, accessToken)
+        if (result?.optBoolean("ok") == true) {
+            return "تم الإرسال: ${result.optInt("sent")} جهاز، وفشل ${result.optInt("failed")}."
+        }
+        return result?.optString("error")?.ifBlank { "تعذر إرسال الإشعار" } ?: "تعذر الاتصال بخدمة الإشعارات"
+    }
+
     fun unregisterCurrent(context: Context, role: String, accessToken: String?): Boolean {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val token = prefs.getString("registered_token", null) ?: return true
@@ -119,6 +134,10 @@ internal object PushNotifications {
     }
 
     private fun callFunction(payload: JSONObject, accessToken: String?): Boolean {
+        return callFunctionResult(payload, accessToken)?.optBoolean("ok") == true
+    }
+
+    private fun callFunctionResult(payload: JSONObject, accessToken: String?): JSONObject? {
         return try {
             val connection = (URL(FUNCTION_URL).openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
@@ -135,7 +154,7 @@ internal object PushNotifications {
                 val code = connection.responseCode
                 val response = (if (code in 200..299) connection.inputStream else connection.errorStream)
                     ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-                code in 200..299 && JSONObject(response).optBoolean("ok")
+                if (code in 200..299) JSONObject(response) else runCatching { JSONObject(response) }.getOrNull()
             } finally {
                 connection.disconnect()
             }
