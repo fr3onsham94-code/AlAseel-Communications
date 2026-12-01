@@ -2002,7 +2002,7 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, brandLogoUrl:
                                         deviceSearchMessage = if (deviceTechResults.isEmpty()) "لم نجد موديلات مطابقة في TechAPI." else "اختر الموديل الصحيح من النتائج."
                                     } catch (e: Exception) { deviceSearchMessage = e.message ?: "تعذر البحث في TechAPI" }
                                     try {
-                                        deviceImageResults = withContext(Dispatchers.IO) { RemoteAdmin.searchMobileDeviceImages(deviceSearchQuery, adminAccessToken) }
+                                        deviceImageResults = withContext(Dispatchers.IO) { RemoteAdmin.searchMobileDeviceImages(deviceSearchContext, deviceSearchQuery, adminAccessToken) }
                                         if (deviceImageResults.isEmpty()) deviceSearchMessage += "\nلم تُرجع خدمة الصور صورة قابلة للعرض."
                                     } catch (e: Exception) { deviceSearchMessage += "\nالصور: " + (e.message ?: "تعذر البحث") }
                                     deviceSearchBusy = false
