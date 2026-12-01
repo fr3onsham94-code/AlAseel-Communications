@@ -778,9 +778,11 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null, notificationScreen:
                                 }
                             ) { Text(if (updateBusy) "جارٍ التحديث..." else "تحديث الآن") }
                         },
-                        dismissButton = if (mandatory) null else ({
-                            TextButton(onClick = { updateDismissedVersion = availableUpdate; updateError = "" }, enabled = !updateBusy) { Text("لاحقاً") }
-                        })
+                        dismissButton = {
+                            if (!mandatory) {
+                                TextButton(onClick = { updateDismissedVersion = availableUpdate; updateError = "" }, enabled = !updateBusy) { Text("لاحقاً") }
+                            }
+                        }
                     )
                 }
                 if (promoVisible && page != "admin") {
