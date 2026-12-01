@@ -94,7 +94,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         recoveryUri = intent?.data
-        notificationScreen = intent?.getStringExtra("notification_screen")
+        notificationScreen = intent?.getStringExtra("notification_screen") ?: intent?.getStringExtra("screen")
         PushNotifications.createNotificationChannel(this)
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 9101)
@@ -106,7 +106,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         recoveryUri = intent.data
-        notificationScreen = intent.getStringExtra("notification_screen")
+        notificationScreen = intent.getStringExtra("notification_screen") ?: intent.getStringExtra("screen")
     }
 }
 
