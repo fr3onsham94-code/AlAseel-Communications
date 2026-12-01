@@ -2343,6 +2343,10 @@ private fun DeviceDetailsPage(device: HomePackage, onBack: () -> Unit) {
         if (storage.length() > 0) add("التخزين" to (0 until storage.length()).map { storage.opt(it).toString() + " GB" }.distinct().joinToString(" / "))
         displayValue("size_inch", "diagonal_inch", "screen_size_inch").takeIf { it.isNotBlank() }?.let { add("حجم الشاشة" to "$it بوصة") }
         displayValue("resolution", "resolution_text").takeIf { it.isNotBlank() }?.let { add("دقة الشاشة" to it) }
+        displayValue("type", "technology").takeIf { it.isNotBlank() }?.let { add("تقنية الشاشة" to it) }
+        displayValue("refresh_hz", "refresh_rate_hz").takeIf { it.isNotBlank() }?.let { add("معدل التحديث" to "$it Hz") }
+        displayValue("brightness_nits").takeIf { it.isNotBlank() }?.let { add("السطوع" to "$it nits") }
+        displayValue("ppi", "pixel_density_ppi").takeIf { it.isNotBlank() }?.let { add("كثافة البكسلات" to "$it ppi") }
         value("battery_mah").takeIf { it.isNotBlank() }?.let { add("البطارية" to "$it mAh") }
         value("charging_wired_w").takeIf { it.isNotBlank() }?.let { add("الشحن السلكي" to "$it W") }
         value("os", "os_version").takeIf { it.isNotBlank() }?.let { add("نظام التشغيل" to it) }
@@ -2350,7 +2354,7 @@ private fun DeviceDetailsPage(device: HomePackage, onBack: () -> Unit) {
         value("ip_rating").takeIf { it.isNotBlank() }?.let { add("مقاومة الماء والغبار" to it) }
         if (cameras.length() > 0) {
             fun cameraSummary(camera: JSONObject): String {
-                val mp = camera.optString("resolution_mp").ifBlank { camera.optString("megapixels") }
+                val mp = camera.optString("resolution_mp").ifBlank { camera.optString("megapixels").ifBlank { camera.optString("mp") } }
                 val sensor = camera.optString("sensor")
                 return listOf(mp.takeIf { it.isNotBlank() }?.let { "$it MP" }, sensor.takeIf { it.isNotBlank() }).filterNotNull().joinToString(" — ")
             }
