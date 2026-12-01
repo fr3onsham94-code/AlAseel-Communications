@@ -20,8 +20,8 @@ android {
         applicationId = "com.alaseel.communications"
         minSdk = 23
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = providers.gradleProperty("appVersionCode").orElse("2").get().toInt()
+        versionName = providers.gradleProperty("appVersionName").orElse("0.2.0").get()
     }
 
     buildFeatures {
