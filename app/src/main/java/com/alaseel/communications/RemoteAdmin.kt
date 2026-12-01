@@ -221,7 +221,9 @@ internal object RemoteAdmin {
             val name = item.optString("name")
             val slug = item.optString("slug")
             if (name.isBlank() || slug.isBlank()) continue
-            if (name.contains(normalized, true) || slug.replace('-', ' ').contains(normalized, true)) {
+            val searchable = "${item.optString("brand")} $name ${slug.replace('-', ' ')}"
+            val tokensMatch = normalized.split(Regex("\\s+")).filter { it.isNotBlank() }.all { token -> searchable.contains(token, true) }
+            if (tokensMatch) {
                 matches.add(DeviceCatalogSearchResult(name, slug, item.optString("brand"), ""))
                 if (matches.size >= 20) break
             }
