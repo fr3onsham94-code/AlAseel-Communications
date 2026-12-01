@@ -1885,8 +1885,6 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, brandLogoUrl:
                     }
                     Text("مدة ظهور شاشة البداية: $splashDurationSeconds ثانية", color = Cream, fontWeight = FontWeight.Bold)
                     Slider(value = splashDurationSeconds.toFloat(), onValueChange = { onSplashDurationSeconds(it.toInt().coerceIn(3, 50)) }, valueRange = 3f..50f, steps = 46)
-                    if (splashImageUrl.startsWith("https://")) {
-                    }
                     if (brandLogoUrl.startsWith("https://")) {
                         Text("معاينة الشعار", color = Cream, fontWeight = FontWeight.Bold)
                         AsyncImage(model = brandLogoUrl, contentDescription = "شعار التطبيق", modifier = Modifier.fillMaxWidth().height(120.dp), contentScale = ContentScale.Fit)
