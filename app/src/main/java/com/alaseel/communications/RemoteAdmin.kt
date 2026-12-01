@@ -110,8 +110,7 @@ internal object RemoteAdmin {
     fun buildConfig(
         tickerDuration: Float, tickerHeight: Float, tickerFontSize: Float,
         tickerDirection: String, tickerLayout: String, tickerTopSpacing: Float, tickerSeparator: String, backgroundOpacity: Float,
-        cardBorderWidth: Float, currencyCardHeight: Float, appTitleFontSize: Float,
-        appTitleBarHeight: Float, appTitle: String, showTopHeader: Boolean, showTicker: Boolean, showHomeIntro: Boolean,
+        cardBorderWidth: Float, currencyCardHeight: Float, showTicker: Boolean, showHomeIntro: Boolean,
         homeGreeting: String, homeIntroTitle: String, homeIntroDescription: String,
         homeIntroTitleSize: Float, homeIntroDescriptionSize: Float, splashImageUrl: String = "", splashDurationSeconds: Int = 5,
         homePackages: List<HomePackage>, homePackageColumns: Int, applications: List<AppCatalogItem> = emptyList(), books: List<BookCatalogItem> = emptyList(),
@@ -136,10 +135,6 @@ internal object RemoteAdmin {
             .put("background_opacity", backgroundOpacity.toInt())
             .put("card_border_width_dp", cardBorderWidth.toDouble())
             .put("currency_card_height_dp", currencyCardHeight.toInt())
-            .put("app_title_font_size_sp", appTitleFontSize.toInt())
-            .put("app_title_bar_height_dp", appTitleBarHeight.toInt())
-            .put("app_title", appTitle.trim().take(50))
-            .put("show_top_header", showTopHeader)
             .put("show_home_intro", showHomeIntro)
             .put("home_greeting", homeGreeting.trim().take(80))
             .put("home_intro_title", homeIntroTitle.trim().take(80))
