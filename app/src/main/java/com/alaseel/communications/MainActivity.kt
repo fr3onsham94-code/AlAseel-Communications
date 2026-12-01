@@ -2020,7 +2020,10 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, brandLogoUrl:
                                             appDescription = detail.brand
                                             deviceSpecsJson = detail.detailJson
                                             deviceTechSlug = detail.slug
-                                            deviceSearchMessage = "تم جلب المواصفات ✓ اختر صورة الجهاز ثم احفظ."
+                                            val detailObject = JSONObject(detail.detailJson)
+                                            val fallbackImage = detailObject.optString("image_url").ifBlank { detailObject.optJSONArray("images")?.optString(0).orEmpty() }
+                                            if (appImage.isBlank() && fallbackImage.startsWith("https://")) appImage = fallbackImage
+                                            deviceSearchMessage = if (appImage.isNotBlank()) "تم جلب المواصفات والصورة ✓ يمكنك تغيير الصورة قبل الحفظ." else "تم جلب المواصفات ✓ اختر صورة الجهاز ثم احفظ."
                                         } catch (e: Exception) { deviceSearchMessage = e.message ?: "تعذر جلب مواصفات الجهاز" }
                                         deviceSearchBusy = false
                                     }
@@ -2039,6 +2042,10 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, brandLogoUrl:
                                         }
                                     }
                                 }
+                            }
+                            if (appImage.isNotBlank()) {
+                                Text("معاينة الصورة المختارة", color = DeepGreen, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                AsyncImage(model = appImage, contentDescription = appTitle, modifier = Modifier.fillMaxWidth().height(170.dp), contentScale = ContentScale.Fit)
                             }
                             if (deviceSpecsJson.isNotBlank()) Text("تم جلب المواصفات ✓ — يمكنك تعديل الاسم والوصف والصورة قبل الحفظ.", color = Color(0xFF16834A), fontSize = 11.sp)
                         }
