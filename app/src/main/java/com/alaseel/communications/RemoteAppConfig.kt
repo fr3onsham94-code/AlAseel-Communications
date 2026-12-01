@@ -44,7 +44,12 @@ internal data class RemoteAppConfig(
     val rechargeDollarRate: Double? = null, val orderWhatsapp: String? = null, val orderMessage: String? = null, val showOrderButton: Boolean? = null,
     val supportWhatsappNumber:String?=null,
     val supportButtonEnabled:Boolean?=null, val supportButtonPosition:String?=null, val supportButtonSize:Float?=null, val supportButtonGap:Float?=null, val supportButtonLabel:String?=null, val supportButtonIconUrl:String?=null,
-    val bottomBarHeight:Float?=null,val bottomBarIconSize:Float?=null,val bottomBarLabelSize:Float?=null,val bottomBarItemSpacing:Float?=null,val bottomBarShowLabels:Boolean?=null
+    val bottomBarHeight:Float?=null,val bottomBarIconSize:Float?=null,val bottomBarLabelSize:Float?=null,val bottomBarItemSpacing:Float?=null,val bottomBarShowLabels:Boolean?=null,
+    val updateVersionCode: Int? = null,
+    val updateVersionName: String? = null,
+    val forceUpdate: Boolean? = null,
+    val updateReleaseNotes: String? = null,
+    val updateApkUrl: String? = null
 ) {
     companion object {
         private const val PROJECT_URL = "https://dthlgsygegtuisnnfhpa.supabase.co"
