@@ -21,10 +21,6 @@ internal data class RemoteAppConfig(
     val backgroundOpacity: Float? = null,
     val cardBorderWidth: Float? = null,
     val currencyCardHeight: Float? = null,
-    val appTitleFontSize: Float? = null,
-    val appTitleBarHeight: Float? = null,
-    val appTitle: String? = null,
-    val showTopHeader: Boolean? = null,
     val showTicker: Boolean? = null,
     val showHomeIntro: Boolean? = null,
     val homeGreeting: String? = null,
@@ -165,10 +161,6 @@ internal data class RemoteAppConfig(
                     ?: number(market, "card_border_width_dp", 0.5f, 4f),
                 currencyCardHeight = number(appearance, "currency_card_height_dp", 30f, 90f)
                     ?: number(market, "currency_card_height_dp", 30f, 90f),
-                appTitleFontSize = number(appearance, "app_title_font_size_sp", 14f, 32f),
-                appTitleBarHeight = number(appearance, "app_title_bar_height_dp", 56f, 100f),
-                appTitle = appearance.optString("app_title").trim().takeIf { it.isNotBlank() }?.take(50),
-                showTopHeader = appearance.optBoolean("show_top_header").takeIf { appearance.has("show_top_header") },
                 showTicker = ticker.optBoolean("visible").takeIf { ticker.has("visible") },
                 showHomeIntro = appearance.optBoolean("show_home_intro").takeIf { appearance.has("show_home_intro") },
                 homeGreeting = appearance.optString("home_greeting").takeIf { appearance.has("home_greeting") }?.take(80),
@@ -215,6 +207,6 @@ internal data class RemoteAppConfig(
             tickerDuration != null || promoOffers != null || tickerHeight != null || tickerFontSize != null ||
                 tickerDirection != null || tickerLayout != null || tickerTopSpacing != null || tickerSeparator != null || splashImageUrl != null || splashDurationSeconds != null ||
                 backgroundOpacity != null || cardBorderWidth != null ||
-                currencyCardHeight != null || appTitleFontSize != null || appTitleBarHeight != null || appTitle != null || showTopHeader != null || showTicker != null || showHomeIntro != null || homeGreeting != null || homeIntroTitle != null || homeIntroDescription != null || homeIntroTitleSize != null || homeIntroDescriptionSize != null || backgroundImageUrl != null || homePackages != null || applications != null || books != null || homePackageColumns != null || packageTitleFontSize != null || packageDescriptionFontSize != null || rectangleHeight != null || rectangleImageSize != null || rectangleTitleFontSize != null || rectangleDescriptionFontSize != null || rectangleShowImage != null || rectangleTitleAlign != null || rectangleDescriptionAlign != null || rectangleClickable != null || rechargeDollarRate != null || orderWhatsapp != null || orderMessage != null || showOrderButton != null || supportEnabled!=null || supportAutoOpen!=null || supportPosition!=null || supportSize!=null || supportWidth!=null || supportHeight!=null || supportIconUrl!=null || bottomBarHeight!=null || bottomBarIconSize!=null || bottomBarLabelSize!=null || bottomBarItemSpacing!=null || bottomBarShowLabels!=null
+                currencyCardHeight != null || showTicker != null || showHomeIntro != null || homeGreeting != null || homeIntroTitle != null || homeIntroDescription != null || homeIntroTitleSize != null || homeIntroDescriptionSize != null || backgroundImageUrl != null || homePackages != null || applications != null || books != null || homePackageColumns != null || packageTitleFontSize != null || packageDescriptionFontSize != null || rectangleHeight != null || rectangleImageSize != null || rectangleTitleFontSize != null || rectangleDescriptionFontSize != null || rectangleShowImage != null || rectangleTitleAlign != null || rectangleDescriptionAlign != null || rectangleClickable != null || rechargeDollarRate != null || orderWhatsapp != null || orderMessage != null || showOrderButton != null || supportEnabled!=null || supportAutoOpen!=null || supportPosition!=null || supportSize!=null || supportWidth!=null || supportHeight!=null || supportIconUrl!=null || bottomBarHeight!=null || bottomBarIconSize!=null || bottomBarLabelSize!=null || bottomBarItemSpacing!=null || bottomBarShowLabels!=null
     }
 }
