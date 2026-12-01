@@ -2106,9 +2106,27 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, brandLogoUrl:
                                 val qty = unitQuantity.toDoubleOrNull()
                                 val rate = usdRate.toDoubleOrNull()
                                 if (appTitle.isNotBlank() && (catalogType != "application" || appType != "recharge" || (qty != null && qty > 0 && rate != null && rate > 0))) {
-                                    val item = AppCatalogItem(id = editId.ifBlank { UUID.randomUUID().toString() }, title = appTitle.trim(), description = appDescription.trim(), imageUrl = appImage.trim(), targetUrl = appTarget.trim(), cardType = if (catalogType == "application") appType else "normal", rechargeUnitLabel = unitLabel.trim().ifBlank { "وحدة" }, rechargeUnitQuantity = qty ?: 1000.0, rechargeUsdPerUnit = rate, catalogType = catalogType, aspect = itemAspect, priceUsd = itemPriceUsd.replace(',', '.').trim(), rectangleHeight = itemRectHeight, rectangleImageSize = itemImageSize, rectangleTitleFontSize = itemTitleSize, rectangleDescriptionFontSize = itemDescriptionSize, rectangleShowImage = itemShowImage, rectangleTitleAlign = itemTitleAlign, rectangleDescriptionAlign = itemDescriptionAlign, showOrderButton = itemShowOrderButton, cardClickable = itemCardClickable, specificationsJson = deviceSpecsJson, techApiSlug = deviceTechSlug)
-                                    onApplications(if (editId.isBlank()) applications + item else applications.map { if (it.id == editId) item else it })
-                                    editId = ""; appTitle = ""; appDescription = ""; appImage = ""; appTarget = ""; appType = "normal"; unitLabel = "كونزة"; unitQuantity = "1000"; usdRate = ""; itemPriceUsd = ""; itemAspect = "portrait"; itemRectHeight = 112f; itemImageSize = 88f; itemTitleSize = 17f; itemDescriptionSize = 12f; itemShowImage = true; itemTitleAlign = "وسط"; itemDescriptionAlign = "وسط"; itemShowOrderButton = true; itemCardClickable = true; deviceSpecsJson = ""; deviceTechSlug = ""; deviceSearchQuery = ""; deviceTechResults = emptyList(); deviceImageResults = emptyList(); deviceSearchMessage = ""
+                                    val saveCatalogItem = {
+                                        val item = AppCatalogItem(id = editId.ifBlank { UUID.randomUUID().toString() }, title = appTitle.trim(), description = appDescription.trim(), imageUrl = appImage.trim(), targetUrl = appTarget.trim(), cardType = if (catalogType == "application") appType else "normal", rechargeUnitLabel = unitLabel.trim().ifBlank { "وحدة" }, rechargeUnitQuantity = qty ?: 1000.0, rechargeUsdPerUnit = rate, catalogType = catalogType, aspect = itemAspect, priceUsd = itemPriceUsd.replace(',', '.').trim(), rectangleHeight = itemRectHeight, rectangleImageSize = itemImageSize, rectangleTitleFontSize = itemTitleSize, rectangleDescriptionFontSize = itemDescriptionSize, rectangleShowImage = itemShowImage, rectangleTitleAlign = itemTitleAlign, rectangleDescriptionAlign = itemDescriptionAlign, showOrderButton = itemShowOrderButton, cardClickable = itemCardClickable, specificationsJson = if (catalogType == "device") deviceSpecsJson else "", techApiSlug = if (catalogType == "device") deviceTechSlug else "")
+                                        onApplications(if (editId.isBlank()) applications + item else applications.map { if (it.id == editId) item else it })
+                                        editId = ""; appTitle = ""; appDescription = ""; appImage = ""; appTarget = ""; appType = "normal"; unitLabel = "كونزة"; unitQuantity = "1000"; usdRate = ""; itemPriceUsd = ""; itemAspect = "portrait"; itemRectHeight = 112f; itemImageSize = 88f; itemTitleSize = 17f; itemDescriptionSize = 12f; itemShowImage = true; itemTitleAlign = "وسط"; itemDescriptionAlign = "وسط"; itemShowOrderButton = true; itemCardClickable = true; deviceSpecsJson = ""; deviceTechSlug = ""; deviceSearchQuery = ""; deviceTechResults = emptyList(); deviceImageResults = emptyList(); deviceSearchMessage = ""
+                                    }
+                                    if (catalogType == "device" && appImage.startsWith("data:image/")) {
+                                        deviceSearchScope.launch {
+                                            deviceSearchBusy = true
+                                            deviceSearchMessage = "جاري حفظ الصورة في التخزين السحابي..."
+                                            try {
+                                                appImage = withContext(Dispatchers.IO) { RemoteAdmin.uploadDeviceImage(appImage, deviceTechSlug.ifBlank { appTitle }, adminAccessToken) }
+                                                saveCatalogItem()
+                                                deviceSearchMessage = "تم حفظ الجهاز وصورته بنجاح."
+                                            } catch (e: Exception) {
+                                                deviceSearchMessage = e.message ?: "تعذر رفع صورة الجهاز"
+                                            }
+                                            deviceSearchBusy = false
+                                        }
+                                    } else {
+                                        saveCatalogItem()
+                                    }
                                 }
                             }
                             OutlinedButton(onClick = { editId = ""; appTitle = ""; appDescription = ""; appImage = ""; appTarget = ""; appType = "normal"; unitLabel = "كونزة"; unitQuantity = "1000"; usdRate = ""; itemPriceUsd = ""; itemAspect = "portrait"; itemRectHeight = 112f; itemImageSize = 88f; itemTitleSize = 17f; itemDescriptionSize = 12f; itemShowImage = true; itemTitleAlign = "وسط"; itemDescriptionAlign = "وسط"; itemShowOrderButton = true; itemCardClickable = true }) { Text("عنصر جديد") }
