@@ -43,6 +43,7 @@ internal data class RemoteAppConfig(
     val rectangleShowImage: Boolean? = null, val rectangleTitleAlign: String? = null, val rectangleDescriptionAlign: String? = null, val rectangleClickable: Boolean? = null,
     val rechargeDollarRate: Double? = null, val orderWhatsapp: String? = null, val orderMessage: String? = null, val showOrderButton: Boolean? = null,
     val supportWhatsappNumber:String?=null,
+    val supportButtonEnabled:Boolean?=null, val supportButtonPosition:String?=null, val supportButtonSize:Float?=null, val supportButtonGap:Float?=null, val supportButtonLabel:String?=null, val supportButtonIconUrl:String?=null,
     val bottomBarHeight:Float?=null,val bottomBarIconSize:Float?=null,val bottomBarLabelSize:Float?=null,val bottomBarItemSpacing:Float?=null,val bottomBarShowLabels:Boolean?=null
 ) {
     companion object {
@@ -128,6 +129,7 @@ internal data class RemoteAppConfig(
             val rechargeSection = config.optJSONObject("recharge") ?: JSONObject()
             val orderSection = config.optJSONObject("order_info") ?: JSONObject()
             val bottomBar = config.optJSONObject("bottom_bar") ?: JSONObject()
+            val supportButton = config.optJSONObject("support_button") ?: JSONObject()
             val promotionsArray = config.optJSONArray("promotions")
             val packagesArray = packagesSection.optJSONArray("items")
 
@@ -192,6 +194,12 @@ internal data class RemoteAppConfig(
                 orderMessage = orderSection.optString("extra_message").takeIf { it.isNotBlank() }?.take(300),
                 showOrderButton = orderSection.optBoolean("show_order_button").takeIf { orderSection.has("show_order_button") },
                 supportWhatsappNumber=config.optString("support_whatsapp_number").filter { it.isDigit() }.takeIf { it.length in 8..24 },
+                supportButtonEnabled=supportButton.optBoolean("enabled").takeIf { supportButton.has("enabled") },
+                supportButtonPosition=supportButton.optString("position").takeIf { it in setOf("أسفل اليمين", "أسفل اليسار", "أعلى اليمين", "أعلى اليسار") },
+                supportButtonSize=number(supportButton,"size_dp",40f,90f),
+                supportButtonGap=number(supportButton,"gap_dp",8f,80f),
+                supportButtonLabel=supportButton.optString("label").takeIf { supportButton.has("label") }?.take(12),
+                supportButtonIconUrl=supportButton.optString("icon_url").takeIf { it.startsWith("https://") }?.take(2048),
                 bottomBarHeight=number(bottomBar,"height_dp",64f,110f),
                 bottomBarIconSize=number(bottomBar,"icon_size_dp",16f,34f),
                 bottomBarLabelSize=number(bottomBar,"label_size_sp",8f,16f),
@@ -204,6 +212,6 @@ internal data class RemoteAppConfig(
             tickerDuration != null || promoOffers != null || tickerHeight != null || tickerFontSize != null ||
                 tickerDirection != null || tickerLayout != null || tickerTopSpacing != null || tickerSeparator != null || splashImageUrl != null || splashDurationSeconds != null ||
                 backgroundOpacity != null || cardBorderWidth != null ||
-                currencyCardHeight != null || showTicker != null || showHomeIntro != null || homeGreeting != null || homeIntroTitle != null || homeIntroDescription != null || homeIntroTitleSize != null || homeIntroDescriptionSize != null || homeTopSpacing != null || backgroundImageUrl != null || homePackages != null || applications != null || books != null || homePackageColumns != null || packageTitleFontSize != null || packageDescriptionFontSize != null || rectangleHeight != null || rectangleImageSize != null || rectangleTitleFontSize != null || rectangleDescriptionFontSize != null || rectangleShowImage != null || rectangleTitleAlign != null || rectangleDescriptionAlign != null || rectangleClickable != null || rechargeDollarRate != null || orderWhatsapp != null || orderMessage != null || showOrderButton != null || supportWhatsappNumber!=null || bottomBarHeight!=null || bottomBarIconSize!=null || bottomBarLabelSize!=null || bottomBarItemSpacing!=null || bottomBarShowLabels!=null
+                currencyCardHeight != null || showTicker != null || showHomeIntro != null || homeGreeting != null || homeIntroTitle != null || homeIntroDescription != null || homeIntroTitleSize != null || homeIntroDescriptionSize != null || homeTopSpacing != null || backgroundImageUrl != null || homePackages != null || applications != null || books != null || homePackageColumns != null || packageTitleFontSize != null || packageDescriptionFontSize != null || rectangleHeight != null || rectangleImageSize != null || rectangleTitleFontSize != null || rectangleDescriptionFontSize != null || rectangleShowImage != null || rectangleTitleAlign != null || rectangleDescriptionAlign != null || rectangleClickable != null || rechargeDollarRate != null || orderWhatsapp != null || orderMessage != null || showOrderButton != null || supportWhatsappNumber!=null || supportButtonEnabled!=null || supportButtonPosition!=null || supportButtonSize!=null || supportButtonGap!=null || supportButtonLabel!=null || supportButtonIconUrl!=null || bottomBarHeight!=null || bottomBarIconSize!=null || bottomBarLabelSize!=null || bottomBarItemSpacing!=null || bottomBarShowLabels!=null
     }
 }
