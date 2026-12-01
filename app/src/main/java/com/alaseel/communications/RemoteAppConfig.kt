@@ -199,7 +199,7 @@ internal data class RemoteAppConfig(
                 supportButtonSize=number(supportButton,"size_dp",40f,90f),
                 supportButtonGap=number(supportButton,"gap_dp",8f,80f),
                 supportButtonLabel=supportButton.optString("label").takeIf { supportButton.has("label") }?.take(12),
-                supportButtonIconUrl=supportButton.optString("icon_url").takeIf { it.startsWith("https://") }?.take(2048),
+                supportButtonIconUrl=supportButton.optString("icon_url").takeIf { supportButton.has("icon_url") && (it.isBlank() || it.startsWith("https://")) }?.take(2048),
                 bottomBarHeight=number(bottomBar,"height_dp",64f,110f),
                 bottomBarIconSize=number(bottomBar,"icon_size_dp",16f,34f),
                 bottomBarLabelSize=number(bottomBar,"label_size_sp",8f,16f),
