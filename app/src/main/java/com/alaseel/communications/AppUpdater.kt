@@ -37,7 +37,7 @@ internal object AppUpdater {
         }
     }
 
-    suspend fun downloadAndInstall(activity: Activity, apkUrl: String): String? = withContext(Dispatchers.IO) {
+    suspend fun downloadAndInstall(activity: Activity, apkUrl: String, expectedVersionCode: Int): String? = withContext(Dispatchers.IO) {
         if (!apkUrl.startsWith("https://github.com/fr3onsham94-code/AlAseel-Communications/releases/")) {
             return@withContext "رابط التحديث غير موثوق"
         }
@@ -73,9 +73,10 @@ internal object AppUpdater {
         }
 
         val packageInfo = activity.packageManager.getPackageArchiveInfo(apk.absolutePath, 0)
-        if (packageInfo?.packageName != EXPECTED_PACKAGE) {
+        val archiveVersionCode = if (Build.VERSION.SDK_INT >= 28) packageInfo?.longVersionCode else packageInfo?.versionCode?.toLong()
+        if (packageInfo?.packageName != EXPECTED_PACKAGE || archiveVersionCode == null || archiveVersionCode < expectedVersionCode.toLong()) {
             apk.delete()
-            return@withContext "ملف التحديث لا يخص تطبيق الأصيل"
+            return@withContext "ملف التحديث لا يطابق رقم الإصدار المطلوب"
         }
 
         try {
