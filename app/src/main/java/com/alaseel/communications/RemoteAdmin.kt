@@ -117,7 +117,8 @@ internal object RemoteAdmin {
         rectangleShowImage: Boolean, rectangleTitleAlign: String, rectangleDescriptionAlign: String, rectangleClickable: Boolean,
         rechargeDollarRate: Double, orderWhatsapp: String, orderMessage: String, showOrderButton: Boolean,
         supportSettings: SupportUiSettings,
-        bottomBarHeight: Float, bottomBarIconSize: Float, bottomBarLabelSize: Float, bottomBarItemSpacing: Float, bottomBarShowLabels: Boolean
+        bottomBarHeight: Float, bottomBarIconSize: Float, bottomBarLabelSize: Float, bottomBarItemSpacing: Float, bottomBarShowLabels: Boolean,
+        promoOffers: List<PromoOffer> = emptyList()
     ): JSONObject = JSONObject()
         .put("ticker", JSONObject()
             .put("duration_seconds", tickerDuration.toInt())
@@ -145,6 +146,7 @@ internal object RemoteAdmin {
             .put("brand_logo_url", brandLogoUrl.trim().take(2048))
             .put("splash_image_url", splashImageUrl.trim().take(2048))
             .put("splash_duration_seconds", splashDurationSeconds.coerceIn(3, 50)))
+        .put("promotions", JSONArray().apply { promoOffers.forEach { offer -> put(JSONObject().put("id", offer.id).put("title", offer.title.take(100)).put("text", offer.text.take(1000)).put("image_url", offer.imageUrl.take(2048)).put("enabled", offer.enabled).put("show_image", offer.showImage).put("show_order_button", offer.showOrderButton).put("image_shape", offer.imageShape).put("image_width_dp", offer.imageWidthDp.toInt()).put("image_height_dp", offer.imageHeightDp.toInt()).put("window_width_dp", offer.windowWidthDp.toInt()).put("window_height_dp", offer.windowHeightDp.toInt()).put("crop_image", offer.cropImage)) } })
         .put("recharge", JSONObject().put("dollar_rate_syp", rechargeDollarRate))
         .put("order_info", JSONObject().put("whatsapp_number", orderWhatsapp.trim()).put("extra_message", orderMessage.trim().take(300)).put("show_order_button", showOrderButton))
         .put("support", JSONObject().put("enabled",supportSettings.enabled).put("auto_open",supportSettings.autoOpen).put("position",supportSettings.position).put("size_dp",supportSettings.sizeDp.toInt()).put("width_dp",supportSettings.widthDp.toInt()).put("height_dp",supportSettings.heightDp.toInt()).put("icon_url",supportSettings.iconUrl.trim().take(2048)))
