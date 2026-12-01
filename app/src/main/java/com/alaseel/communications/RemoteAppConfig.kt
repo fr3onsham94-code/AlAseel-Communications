@@ -34,6 +34,7 @@ internal data class RemoteAppConfig(
     val homeIntroDescriptionSize: Float? = null,
     val brandLogoUrl: String? = null,
     val splashImageUrl: String? = null,
+    val splashDurationSeconds: Int? = null,
     val backgroundImageUrl: String? = null,
     val homePackages: List<HomePackage>? = null,
     val applications: List<AppCatalogItem>? = null,
@@ -176,6 +177,7 @@ internal data class RemoteAppConfig(
                 homeIntroDescriptionSize = number(appearance, "home_intro_description_size_sp", 12f, 24f),
                 brandLogoUrl = appearance.optString("brand_logo_url").trim().takeIf { it.startsWith("https://") }?.take(2048),
                 splashImageUrl = appearance.optString("splash_image_url").trim().takeIf { it.startsWith("https://") }?.take(2048),
+                splashDurationSeconds = appearance.optInt("splash_duration_seconds", 5).takeIf { appearance.has("splash_duration_seconds") }?.coerceIn(3, 50),
                 backgroundImageUrl = backgroundUrl,
                 homePackages = packagesArray?.let { packagesFromJson(it) },
                 applications = config.optJSONArray("applications")?.let { appsFromJson(it) },
@@ -210,7 +212,7 @@ internal data class RemoteAppConfig(
 
         private fun RemoteAppConfig.hasUsableValues(): Boolean =
             tickerDuration != null || tickerHeight != null || tickerFontSize != null ||
-                tickerDirection != null || tickerLayout != null || tickerTopSpacing != null || tickerSeparator != null || splashImageUrl != null ||
+                tickerDirection != null || tickerLayout != null || tickerTopSpacing != null || tickerSeparator != null || splashImageUrl != null || splashDurationSeconds != null ||
                 backgroundOpacity != null || cardBorderWidth != null ||
                 currencyCardHeight != null || appTitleFontSize != null || appTitleBarHeight != null || appTitle != null || showTopHeader != null || showTicker != null || showHomeIntro != null || homeGreeting != null || homeIntroTitle != null || homeIntroDescription != null || homeIntroTitleSize != null || homeIntroDescriptionSize != null || backgroundImageUrl != null || homePackages != null || applications != null || books != null || homePackageColumns != null || packageTitleFontSize != null || packageDescriptionFontSize != null || rectangleHeight != null || rectangleImageSize != null || rectangleTitleFontSize != null || rectangleDescriptionFontSize != null || rectangleShowImage != null || rectangleTitleAlign != null || rectangleDescriptionAlign != null || rectangleClickable != null || rechargeDollarRate != null || orderWhatsapp != null || orderMessage != null || showOrderButton != null || supportEnabled!=null || supportAutoOpen!=null || supportPosition!=null || supportSize!=null || supportWidth!=null || supportHeight!=null || supportIconUrl!=null || bottomBarHeight!=null || bottomBarIconSize!=null || bottomBarLabelSize!=null || bottomBarItemSpacing!=null || bottomBarShowLabels!=null
     }
