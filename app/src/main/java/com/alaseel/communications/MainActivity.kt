@@ -1809,8 +1809,7 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, brandLogoUrl:
             AdminNavigationCard("شريط أسعار العملات", "المسافة والارتفاع والحركة والفاصل والعملات", "trending_up") { section = "شريط أسعار العملات" }
             AdminNavigationCard("الخلفية والمظهر", "الخلفية والإطارات وأحجام البطاقات", "palette") { section = "الخلفية والمظهر" }
             AdminNavigationCard("إدارة الباقات", "إضافة وتعديل ونسخ وترتيب الباقات والبطاقات", "layers") { section = "إدارة الباقات" }
-            AdminNavigationCard("إدارة التطبيقات", "إضافة التطبيقات وتجهيز بطاقاتها العادية والذكية", "apps") { section = "إدارة التطبيقات" }
-            AdminNavigationCard("إدارة الكتب", "رفع الكتب PDF و EPUB وإضافتها للمكتبة ثم اختيارها ضمن الباقات", "book") { section = "إدارة الكتب" }
+            AdminNavigationCard("إدارة الإضافات", "إدارة الأجهزة والإكسسوارات والتطبيقات والكتب", "apps") { section = "إدارة الإضافات" }
             AdminNavigationCard("العروض", "إضافة عروض منبثقة بصور ونصوص وأزرار طلب", "campaign") { section = "العروض" }
             AdminNavigationCard("معلومات الطلب", "سعر دولار الشحن ورقم واتساب ورسالة الطلب", "message") { section = "معلومات الطلب" }
             AdminNavigationCard("الدعم الفني", "محادثات الزبائن والرد والحظر وإنهاء المحادثة", "message") { onSupportAdmin() }
@@ -1932,7 +1931,8 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, brandLogoUrl:
                     OutlinedTextField(orderWhatsapp, onOrderWhatsapp, label = { Text("رقم واتساب مع رمز الدولة، بدون +") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     OutlinedTextField(orderMessage, onOrderMessage, label = { Text("رسالة إضافية اختيارية للطلب") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
                 }
-                "إدارة التطبيقات" -> AdminSection("إدارة التطبيقات", "أضف التطبيق مرة واحدة ثم اختره من داخل إدارة الباقات", true) {
+                "إدارة الإضافات" -> AdminSection("إدارة الإضافات", "أضف العناصر مرة واحدة ثم اختر عدة عناصر منها داخل الباقات", true) {
+                    var catalogType by rememberSaveable { mutableStateOf("application") }
                     var editId by rememberSaveable { mutableStateOf("") }
                     var appTitle by rememberSaveable { mutableStateOf("") }
                     var appDescription by rememberSaveable { mutableStateOf("") }
@@ -1943,73 +1943,81 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, brandLogoUrl:
                     var unitQuantity by rememberSaveable { mutableStateOf("1000") }
                     var usdRate by rememberSaveable { mutableStateOf("") }
                     var appToDelete by remember { mutableStateOf<AppCatalogItem?>(null) }
-                    OutlinedTextField(appTitle, { appTitle = it }, label = { Text("اسم التطبيق") }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(appDescription, { appDescription = it }, label = { Text("وصف اختياري") }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(appImage, { appImage = it }, label = { Text("رابط صورة التطبيق HTTPS") }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(appTarget, { appTarget = it }, label = { Text("رابط التطبيق أو التحميل") }, modifier = Modifier.fillMaxWidth())
-                    Text("نوع البطاقة")
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = appType == "normal", onClick = { appType = "normal" }, label = { Text("بطاقة عادية") })
-                        FilterChip(selected = appType == "recharge", onClick = { appType = "recharge" }, label = { Text("بطاقة شحن ذكية") })
+                    val catalogTitle = when (catalogType) { "device" -> "الجهاز"; "accessory" -> "الإكسسوار"; else -> "التطبيق" }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        listOf("device" to "الأجهزة", "accessory" to "الإكسسوارات", "application" to "التطبيقات", "books" to "الكتب").forEach { (type, label) ->
+                            FilterChip(selected = catalogType == type, onClick = { catalogType = type; editId = ""; appTitle = ""; appDescription = ""; appImage = ""; appTarget = ""; appType = "normal"; unitLabel = "كونزة"; unitQuantity = "1000"; usdRate = "" }, label = { Text(label, fontSize = 11.sp) })
+                        }
                     }
-                    if (appType == "recharge") {
-                        OutlinedTextField(unitLabel, { unitLabel = it }, label = { Text("اسم وحدة الشحن") }, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(unitQuantity, { unitQuantity = it.filter { c -> c.isDigit() || c == '.' } }, label = { Text("كمية الوحدة") }, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(usdRate, { usdRate = it.filter { c -> c.isDigit() || c == '.' } }, label = { Text("سعر الكمية بالدولار") }, modifier = Modifier.fillMaxWidth())
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        GoldButton(if (editId.isBlank()) "حفظ التطبيق" else "حفظ التعديل") {
-                            val qty = unitQuantity.toDoubleOrNull()
-                            val rate = usdRate.toDoubleOrNull()
-                            if (appTitle.isNotBlank() && (appType != "recharge" || (qty != null && qty > 0 && rate != null && rate > 0))) {
-                                val app = AppCatalogItem(editId.ifBlank { UUID.randomUUID().toString() }, appTitle.trim(), appDescription.trim(), appImage.trim(), appTarget.trim(), true, appType, unitLabel.trim().ifBlank { "وحدة" }, qty ?: 1000.0, rate)
-                                onApplications(if (editId.isBlank()) applications + app else applications.map { if (it.id == editId) app else it })
-                                editId = ""; appTitle = ""; appDescription = ""; appImage = ""; appTarget = ""; appType = "normal"; unitLabel = "كونزة"; unitQuantity = "1000"; usdRate = ""
+                    if (catalogType == "books") {
+                        BookCatalogAdminSection(books, onBooks, adminAccessToken)
+                    } else {
+                        OutlinedTextField(appTitle, { appTitle = it }, label = { Text("اسم $catalogTitle") }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(appDescription, { appDescription = it }, label = { Text("وصف اختياري") }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(appImage, { appImage = it }, label = { Text("رابط صورة $catalogTitle HTTPS") }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(appTarget, { appTarget = it }, label = { Text(if (catalogType == "device" || catalogType == "accessory") "رابط تفاصيل أو صفحة المنتج (اختياري)" else "رابط التطبيق أو التحميل") }, modifier = Modifier.fillMaxWidth())
+                        if (catalogType == "application") {
+                            Text("نوع البطاقة")
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilterChip(selected = appType == "normal", onClick = { appType = "normal" }, label = { Text("بطاقة عادية") })
+                                FilterChip(selected = appType == "recharge", onClick = { appType = "recharge" }, label = { Text("بطاقة شحن ذكية") })
+                            }
+                            if (appType == "recharge") {
+                                OutlinedTextField(unitLabel, { unitLabel = it }, label = { Text("اسم وحدة الشحن") }, modifier = Modifier.fillMaxWidth())
+                                OutlinedTextField(unitQuantity, { unitQuantity = it.filter { ch -> ch.isDigit() || ch == '.' } }, label = { Text("كمية الوحدة") }, modifier = Modifier.fillMaxWidth())
+                                OutlinedTextField(usdRate, { usdRate = it.filter { ch -> ch.isDigit() || ch == '.' } }, label = { Text("سعر الكمية بالدولار") }, modifier = Modifier.fillMaxWidth())
                             }
                         }
-                        OutlinedButton(onClick = { editId = ""; appTitle = ""; appDescription = ""; appImage = ""; appTarget = ""; appType = "normal"; unitLabel = "كونزة"; unitQuantity = "1000"; usdRate = "" }) { Text("تطبيق جديد") }
-                    }
-                    if (applications.isEmpty()) Text("لم تتم إضافة تطبيقات بعد.", color = MutedText)
-                    applications.forEach { app ->
-                        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFF8F7F2))) {
-                            Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                if (app.imageUrl.isNotBlank()) coil.compose.AsyncImage(model = app.imageUrl, contentDescription = app.title, modifier = Modifier.size(48.dp))
-                                Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
-                                    Text(app.title, color = DeepGreen, fontWeight = FontWeight.Bold)
-                                    Text(if (app.cardType == "recharge") "بطاقة شحن ذكية" else "بطاقة عادية", color = Gold, fontSize = 11.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            GoldButton(if (editId.isBlank()) "حفظ $catalogTitle" else "حفظ التعديل") {
+                                val qty = unitQuantity.toDoubleOrNull()
+                                val rate = usdRate.toDoubleOrNull()
+                                if (appTitle.isNotBlank() && (catalogType != "application" || appType != "recharge" || (qty != null && qty > 0 && rate != null && rate > 0))) {
+                                    val item = AppCatalogItem(id = editId.ifBlank { UUID.randomUUID().toString() }, title = appTitle.trim(), description = appDescription.trim(), imageUrl = appImage.trim(), targetUrl = appTarget.trim(), cardType = if (catalogType == "application") appType else "normal", rechargeUnitLabel = unitLabel.trim().ifBlank { "وحدة" }, rechargeUnitQuantity = qty ?: 1000.0, rechargeUsdPerUnit = rate, catalogType = catalogType)
+                                    onApplications(if (editId.isBlank()) applications + item else applications.map { if (it.id == editId) item else it })
+                                    editId = ""; appTitle = ""; appDescription = ""; appImage = ""; appTarget = ""; appType = "normal"; unitLabel = "كونزة"; unitQuantity = "1000"; usdRate = ""
                                 }
-                                TextButton(onClick = { editId = app.id; appTitle = app.title; appDescription = app.description; appImage = app.imageUrl; appTarget = app.targetUrl; appType = app.cardType; unitLabel = app.rechargeUnitLabel; unitQuantity = app.rechargeUnitQuantity.toString(); usdRate = app.rechargeUsdPerUnit?.toString().orEmpty() }) { Text("تعديل") }
-                                TextButton(onClick = { appToDelete = app }) { Text("حذف", color = Color(0xFFB3261E)) }
+                            }
+                            OutlinedButton(onClick = { editId = ""; appTitle = ""; appDescription = ""; appImage = ""; appTarget = ""; appType = "normal"; unitLabel = "كونزة"; unitQuantity = "1000"; usdRate = "" }) { Text("عنصر جديد") }
+                        }
+                        val catalogItems = applications.filter { it.catalogType == catalogType }
+                        if (catalogItems.isEmpty()) Text("لم تتم إضافة عناصر بعد.", color = MutedText)
+                        catalogItems.forEach { app ->
+                            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFF8F7F2))) {
+                                Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    if (app.imageUrl.isNotBlank()) coil.compose.AsyncImage(model = app.imageUrl, contentDescription = app.title, modifier = Modifier.size(48.dp))
+                                    Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
+                                        Text(app.title, color = DeepGreen, fontWeight = FontWeight.Bold)
+                                        if (catalogType == "application") Text(if (app.cardType == "recharge") "بطاقة شحن ذكية" else "بطاقة عادية", color = Gold, fontSize = 11.sp)
+                                        if (app.description.isNotBlank()) Text(app.description, color = MutedText, fontSize = 11.sp)
+                                    }
+                                    TextButton(onClick = { editId = app.id; appTitle = app.title; appDescription = app.description; appImage = app.imageUrl; appTarget = app.targetUrl; appType = app.cardType; unitLabel = app.rechargeUnitLabel; unitQuantity = app.rechargeUnitQuantity.toString(); usdRate = app.rechargeUsdPerUnit?.toString().orEmpty() }) { Text("تعديل") }
+                                    TextButton(onClick = { appToDelete = app }) { Text("حذف", color = Color(0xFFB3261E)) }
+                                }
                             }
                         }
+                        appToDelete?.let { app ->
+                            AlertDialog(
+                                onDismissRequest = { appToDelete = null },
+                                title = { Text("تأكيد حذف العنصر") },
+                                text = { Text("سيتم حذف «${app.title}» من المكتبة وحذف بطاقاته المرتبطة من جميع الأقسام. هل تريد المتابعة؟") },
+                                confirmButton = {
+                                    TextButton(onClick = {
+                                        val linkedIds = homePackages.filter { it.catalogAppId == app.id }.map { it.id }.toMutableSet()
+                                        var changed: Boolean
+                                        do {
+                                            changed = false
+                                            homePackages.filter { it.parentId in linkedIds }.forEach { child -> if (linkedIds.add(child.id)) changed = true }
+                                        } while (changed)
+                                        if (linkedIds.isNotEmpty()) onHomePackages(homePackages.filterNot { it.id in linkedIds })
+                                        onApplications(applications.filterNot { it.id == app.id })
+                                        appToDelete = null
+                                    }) { Text("حذف نهائياً", color = Color(0xFFB3261E)) }
+                                },
+                                dismissButton = { TextButton(onClick = { appToDelete = null }) { Text("إلغاء") } }
+                            )
+                        }
                     }
-                    appToDelete?.let { app ->
-                        AlertDialog(
-                            onDismissRequest = { appToDelete = null },
-                            title = { Text("تأكيد حذف التطبيق") },
-                            text = { Text("سيتم حذف «${app.title}» من مكتبة التطبيقات، وحذف بطاقاته المرتبطة من جميع الأقسام مع محتوياتها الفرعية. هل تريد المتابعة؟") },
-                            confirmButton = {
-                                TextButton(onClick = {
-                                    val linkedIds = homePackages.filter { it.catalogAppId == app.id }.map { it.id }.toMutableSet()
-                                    var changed: Boolean
-                                    do {
-                                        changed = false
-                                        homePackages.filter { it.parentId in linkedIds }.forEach { child ->
-                                            if (linkedIds.add(child.id)) changed = true
-                                        }
-                                    } while (changed)
-                                    if (linkedIds.isNotEmpty()) onHomePackages(homePackages.filterNot { it.id in linkedIds })
-                                    onApplications(applications.filterNot { it.id == app.id })
-                                    appToDelete = null
-                                }) { Text("حذف نهائياً", color = Color(0xFFB3261E)) }
-                            },
-                            dismissButton = { TextButton(onClick = { appToDelete = null }) { Text("إلغاء") } }
-                        )
-                    }
-
-                }
-                "إدارة الكتب" -> AdminSection("إدارة الكتب", "إدارة مكتبة الكتب بشكل مستقل ثم اختيار الكتب داخل الأقسام", true) {
-                    BookCatalogAdminSection(books, onBooks, adminAccessToken)
                 }
                 "إدارة الباقات" -> {
                     Text("إدارة الباقات", color = MutedText, fontSize = 12.sp)
