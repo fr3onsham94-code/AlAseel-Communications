@@ -376,8 +376,8 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                                     page = "recharge"
                                 } else {
                                 val hasChildren = homePackages.any { it.enabled && it.parentId == item.id }
-                                if (hasChildren || (item.targetUrl.isBlank() && item.price.isBlank())) packageParentId = item.id
-                                else if (item.price.isNotBlank()) {
+                                if (hasChildren || (item.targetUrl.isBlank() && item.price.isBlank() && !item.autoPriceFromDollar)) packageParentId = item.id
+                                else if (item.price.isNotBlank() || item.autoPriceFromDollar) {
                                     selectedOrderPackage = item
                                     page = "packageOrder"
                                 } else { packageWebUrl = item.targetUrl; page = "packageWeb" }
