@@ -260,6 +260,8 @@ private fun PackagePriceDisplay(item: HomePackage, dollarRate: Double, fontSize:
                 Text("${java.text.DecimalFormat("#,##0").format(local)} ل.س", modifier = Modifier.fillMaxWidth(), color = Color(0xFF9A742B), fontSize = fontSize.sp, fontWeight = FontWeight.Bold, maxLines = 1, textAlign = textAlign)
             }
         }
+    } else if (item.priceUsd.replace(',', '.').toBigDecimalOrNull()?.let { it > java.math.BigDecimal.ZERO } == true) {
+        Text("${item.priceUsd.replace(',', '.')} $", modifier = Modifier.fillMaxWidth(), color = Color(0xFF0B3B36), fontSize = (fontSize + 2f).sp, fontWeight = FontWeight.Bold, maxLines = 1, textAlign = textAlign)
     } else if (item.price.isNotBlank()) {
         Text(item.price, modifier = Modifier.fillMaxWidth(), color = Color(0xFF9A742B), fontSize = fontSize.sp, fontWeight = FontWeight.Bold, maxLines = 1, textAlign = textAlign)
     }
