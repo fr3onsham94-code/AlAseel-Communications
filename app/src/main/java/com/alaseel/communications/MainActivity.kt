@@ -386,8 +386,16 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                 Box(Modifier.fillMaxSize()) {
                 Column(Modifier.fillMaxSize().padding(padding)) {
                     if (showTicker) {
-                        Spacer(Modifier.height(tickerTopSpacing.dp))
-                        CurrencyTicker(tickerDuration.toInt(), tickerHeight, tickerFontSize, tickerDirection, tickerCurrencies, tickerLayout, tickerSeparator, marketRefreshSignal, onOpenExchange = { page = "exchange" })
+                        // نحجز مساحة ثابتة للشريط؛ تغيير المسافة يحركه داخلها فقط ولا يزيح الباقات.
+                        Box(
+                            modifier = Modifier.fillMaxWidth().height((80f + tickerHeight).dp)
+                        ) {
+                            Box(
+                                modifier = Modifier.fillMaxWidth().padding(top = tickerTopSpacing.dp)
+                            ) {
+                                CurrencyTicker(tickerDuration.toInt(), tickerHeight, tickerFontSize, tickerDirection, tickerCurrencies, tickerLayout, tickerSeparator, marketRefreshSignal, onOpenExchange = { page = "exchange" })
+                            }
+                        }
                     }
                     Column(Modifier.fillMaxSize().padding(16.dp)) {
                     when (page) {
