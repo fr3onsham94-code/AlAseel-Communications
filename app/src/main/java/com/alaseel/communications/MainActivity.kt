@@ -601,12 +601,12 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                     }
                 }
                 if (!initialRemoteConfigLoaded || splashVisible) {
-                    Box(Modifier.fillMaxSize().background(Color(0xFF0B3B36)), contentAlignment = Alignment.Center) {
+                    Box(Modifier.fillMaxSize().background(Color.White), contentAlignment = Alignment.Center) {
                         Image(
                             painter = painterResource(id = R.drawable.entry_screen),
                             contentDescription = "شاشة دخول الأصيل للاتصالات",
                             modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Inside
+                            contentScale = ContentScale.Crop
                         )
                     }
                 }
