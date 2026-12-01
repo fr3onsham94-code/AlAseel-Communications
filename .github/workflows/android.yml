@@ -46,7 +46,7 @@ jobs:
               LATEST_NAME="0.2.0"
             else
               LATEST_CODE="${LATEST_TAG##*-}"
-              LATEST_NAME=$(printf '%s' "$LATEST_TAG" | sed -E 's/^release-v(.*)-[0-9]+$/\\1/')
+              LATEST_NAME=$(printf '%s' "$LATEST_TAG" | sed -E 's/^release-v(.*)-[0-9]+$/\1/')
             fi
             IFS=. read -r MAJOR MINOR PATCH <<< "$LATEST_NAME"
             NEXT_CODE=$((LATEST_CODE + 1))
