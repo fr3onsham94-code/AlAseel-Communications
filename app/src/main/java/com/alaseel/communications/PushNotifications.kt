@@ -45,6 +45,9 @@ internal object PushNotifications {
                     prefs.getString("registered_role", null) == role
                 if (alreadyRegistered) return@addOnCompleteListener
                 Thread {
+                    if (role == "admin" && prefs.getString("registered_role", null) == "customer") {
+                        unregisterCurrent(context, "customer", null)
+                    }
                     if (registerToken(context, token, role, accessToken)) {
                         prefs.edit()
                             .putString("registered_token", token)
