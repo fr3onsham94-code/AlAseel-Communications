@@ -192,10 +192,8 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
     var homeIntroDescriptionSize by remember { mutableFloatStateOf(14f) }
     var brandLogoUrl by remember { mutableStateOf("https://up6.cc/2026/12/179611223479821.jpg") }
     var splashImageUrl by remember { mutableStateOf("") }
-    LaunchedEffect(initialRemoteConfigLoaded) {
-        if (initialRemoteConfigLoaded && splashImageUrl.startsWith("https://") && !splashHasShown) {
-            splashHasShown = true
-            splashVisible = true
+    LaunchedEffect(splashVisible) {
+        if (splashVisible) {
             delay(splashDurationSeconds.coerceIn(3, 50) * 1000L)
             splashVisible = false
         }
@@ -304,6 +302,10 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
         bottomBarItemSpacing = loaded.bottomBarItemSpacing ?: bottomBarItemSpacing
         bottomBarShowLabels = loaded.bottomBarShowLabels ?: bottomBarShowLabels
         supportSettings = supportSettings.copy(enabled=loaded.supportEnabled ?: supportSettings.enabled,autoOpen=loaded.supportAutoOpen ?: supportSettings.autoOpen,position=loaded.supportPosition ?: supportSettings.position,sizeDp=loaded.supportSize ?: supportSettings.sizeDp,widthDp=loaded.supportWidth ?: supportSettings.widthDp,heightDp=loaded.supportHeight ?: supportSettings.heightDp,iconUrl=loaded.supportIconUrl ?: supportSettings.iconUrl)
+        if (splashImageUrl.startsWith("https://")) {
+            splashHasShown = true
+            splashVisible = true
+        }
         initialRemoteConfigLoaded = true
 
         // Recheck published settings periodically while the app remains open.
@@ -373,13 +375,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
             Scaffold(
                 modifier = Modifier.fillMaxSize(),
                 containerColor = Color.Transparent,
-                topBar = {
-                    if (page == "home" && showTopHeader) CenterAlignedTopAppBar(
-                        modifier = Modifier.height(appTitleBarHeight.dp),
-                        title = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) { if (brandLogoUrl.startsWith("https://")) AsyncImage(model = brandLogoUrl, contentDescription = "شعار التطبيق", modifier = Modifier.size(34.dp), contentScale = ContentScale.Fit); Spacer(Modifier.width(8.dp)); Text(appTitle, color = Gold, fontWeight = FontWeight.Bold, fontSize = appTitleFontSize.sp) } },
-                        colors = TopAppBarDefaults.topAppBarColors(containerColor = DeepGreen, titleContentColor = Color.White)
-                    )
-                },
+                topBar = {},
                 bottomBar = {
                     NavigationBar(modifier = Modifier.height(bottomBarHeight.dp), containerColor = DeepGreen) {
                         listOf(Triple("home", "الرئيسية", Icons.Default.Home), Triple("exchange", "البورصة", Icons.Default.ShowChart), Triple("admin", "الإدارة", Icons.Default.Settings)).forEach { item ->
@@ -585,14 +581,16 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                     }
                     }
                 }
-                if (splashVisible && splashImageUrl.startsWith("https://")) {
+                if (!initialRemoteConfigLoaded || splashVisible) {
                     Box(Modifier.fillMaxSize().background(Color(0xFF0B3B36)), contentAlignment = Alignment.Center) {
-                        AsyncImage(
-                            model = splashImageUrl,
-                            contentDescription = "صورة شاشة بداية الأصيل للاتصالات",
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Fit
-                        )
+                        if (splashVisible && splashImageUrl.startsWith("https://")) {
+                            AsyncImage(
+                                model = splashImageUrl,
+                                contentDescription = "صورة شاشة بداية الأصيل للاتصالات",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Fit
+                            )
+                        }
                     }
                 }
                 if (page != "supportAdmin" && initialRemoteConfigLoaded) CustomerSupportOverlay(context, supportSettings, bottomBarHeight)
@@ -2022,10 +2020,6 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, brandLogoUrl:
                     HomePackagesAdminSection(homePackages, homePackageColumns, onHomePackageColumns, onHomePackages, packageTitleFontSize, onPackageTitleFontSize, packageDescriptionFontSize, onPackageDescriptionFontSize, rectangleHeight, onRectangleHeight, rectangleImageSize, onRectangleImageSize, rectangleTitleFontSize, onRectangleTitleFontSize, rectangleDescriptionFontSize, onRectangleDescriptionFontSize, rectangleShowImage, onRectangleShowImage, rectangleTitleAlign, onRectangleTitleAlign, rectangleDescriptionAlign, onRectangleDescriptionAlign, rectangleClickable, onRectangleClickable, adminAccessToken, applications, books)
                 }
                 "الهوية والمقدمة" -> AdminSection("الهوية والمقدمة", "اسم المركز ومحتوى الصفحة الرئيسية", true) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("إظهار البطاقة الخضراء واسم المركز", modifier = Modifier.weight(1f), color = Cream)
-                        Switch(checked = showTopHeader, onCheckedChange = onShowTopHeader)
-                    }
                     OutlinedTextField(appTitle, onAppTitle, label = { Text("اسم المركز") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     OutlinedTextField(brandLogoUrl, onBrandLogoUrl, label = { Text("رابط شعار الهوية الداخلية") }, placeholder = { Text("https://...") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     OutlinedTextField(splashImageUrl, onSplashImageUrl, label = { Text("رابط صورة شاشة البداية (مستقلة عن الأيقونة)") }, placeholder = { Text("https://...") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
