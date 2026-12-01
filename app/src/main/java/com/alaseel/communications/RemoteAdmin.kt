@@ -250,36 +250,44 @@ internal object RemoteAdmin {
         return DeviceCatalogSearchResult(json.optString("name"), slug, json.optJSONObject("brand")?.optString("name").orEmpty(), detail)
     }
 
-    fun searchMobileDeviceImages(query: String, accessToken: String): List<DeviceImageSearchResult> {
-        val encoded = java.net.URLEncoder.encode(query.trim(), "UTF-8")
-        val connection = (URL("$PROJECT_URL/functions/v1/device-catalog?name=$encoded").openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = 15000
-            readTimeout = 30000
-            setRequestProperty("apikey", PUBLISHABLE_KEY)
-            setRequestProperty("Authorization", "Bearer $accessToken")
-            setRequestProperty("Accept", "application/json")
-        }
-        return try {
-            val code = connection.responseCode
-            val body = (if (code in 200..299) connection.inputStream else connection.errorStream)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-            if (code !in 200..299) {
-                val message = runCatching { JSONObject(body).optString("error") }.getOrDefault("")
-                throw IllegalStateException(message.ifBlank { "تعذر البحث عن الصور (HTTP $code)" })
+    fun searchMobileDeviceImages(context: Context, query: String, accessToken: String): List<DeviceImageSearchResult> {
+        val normalizedQuery = query.trim()
+        val cacheFile = java.io.File(context.cacheDir, "mobileapi-images-${normalizedQuery.lowercase().hashCode()}.json")
+        val body = if (cacheFile.exists() && System.currentTimeMillis() - cacheFile.lastModified() < 30L * 24 * 60 * 60 * 1000) {
+            cacheFile.readText(Charsets.UTF_8)
+        } else {
+            val encoded = java.net.URLEncoder.encode(normalizedQuery, "UTF-8")
+            val connection = (URL("$PROJECT_URL/functions/v1/device-catalog?name=$encoded").openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 15000
+                readTimeout = 30000
+                setRequestProperty("apikey", PUBLISHABLE_KEY)
+                setRequestProperty("Authorization", "Bearer $accessToken")
+                setRequestProperty("Accept", "application/json")
             }
-            val root = JSONObject(body)
-            val array = root.optJSONArray("results") ?: root.optJSONArray("devices") ?: root.optJSONArray("data") ?: JSONArray()
-            (0 until array.length()).mapNotNull { i ->
-                val item = array.optJSONObject(i) ?: return@mapNotNull null
-                var image = item.optString("image_url").ifBlank { item.optString("thumbnail_url") }
-                if (image.isBlank()) {
-                    val encoded = item.optString("image_b64")
-                    if (encoded.isNotBlank()) image = "data:image/jpeg;base64," + encoded
+            try {
+                val code = connection.responseCode
+                val response = (if (code in 200..299) connection.inputStream else connection.errorStream)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                if (code !in 200..299) {
+                    val message = runCatching { JSONObject(response).optString("error") }.getOrDefault("")
+                    throw IllegalStateException(message.ifBlank { "تعذر البحث عن الصور (HTTP $code)" })
                 }
-                if (!image.startsWith("https://") && !image.startsWith("data:image/")) return@mapNotNull null
-                DeviceImageSearchResult(item.optString("name").ifBlank { item.optString("model_name", query) }, image, item.optString("id"))
+                cacheFile.writeText(response, Charsets.UTF_8)
+                response
+            } finally { connection.disconnect() }
+        }
+        val root = JSONObject(body)
+        val array = root.optJSONArray("results") ?: root.optJSONArray("devices") ?: root.optJSONArray("data") ?: JSONArray()
+        return (0 until array.length()).mapNotNull { i ->
+            val item = array.optJSONObject(i) ?: return@mapNotNull null
+            var image = item.optString("image_url").ifBlank { item.optString("thumbnail_url") }
+            if (image.isBlank()) {
+                val encoded = item.optString("image_b64")
+                if (encoded.isNotBlank()) image = "data:image/jpeg;base64," + encoded
             }
-        } finally { connection.disconnect() }
+            if (!image.startsWith("https://") && !image.startsWith("data:image/")) return@mapNotNull null
+            DeviceImageSearchResult(item.optString("name").ifBlank { item.optString("model_name", normalizedQuery) }, image, item.optString("id"))
+        }
     }
 
     fun uploadBook(context: Context, uri: Uri, accessToken: String, sectionId: String): BookUploadResult {
