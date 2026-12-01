@@ -123,6 +123,9 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
     var remoteConfig by remember { mutableStateOf(RemoteAppConfig()) }
     var initialRemoteConfigLoaded by remember { mutableStateOf(false) }
     var splashDurationSeconds by remember { mutableIntStateOf(prefs.getInt("splash_duration_seconds", 5).coerceIn(3, 50)) }
+    var promoOffers by remember { mutableStateOf(emptyList<PromoOffer>()) }
+    var promoVisible by remember { mutableStateOf(false) }
+    var promoHasShown by remember { mutableStateOf(false) }
     var splashVisible by remember { mutableStateOf(false) }
     var splashHasShown by remember { mutableStateOf(false) }
     var page by rememberSaveable { mutableStateOf("home") }
@@ -196,6 +199,14 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
             splashVisible = false
         }
     }
+    LaunchedEffect(initialRemoteConfigLoaded, splashImageUrl, splashDurationSeconds, promoOffers) {
+        if (initialRemoteConfigLoaded && !promoHasShown) {
+            if (splashImageUrl.startsWith("https://")) delay(splashDurationSeconds.coerceIn(3, 50) * 1000L)
+            val active = promoOffers.any { it.enabled }
+            if (active) promoVisible = true
+            promoHasShown = true
+        }
+    }
     var marketRefreshSignal by remember { mutableIntStateOf(0) }
     var homePackages by remember { mutableStateOf(emptyList<HomePackage>()) }
     var applications by remember { mutableStateOf(emptyList<AppCatalogItem>()) }
@@ -267,6 +278,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
         loaded.brandLogoUrl?.let { brandLogoUrl = it }
         loaded.splashImageUrl?.let { splashImageUrl = it }
         loaded.splashDurationSeconds?.let { splashDurationSeconds = it }
+        loaded.promoOffers?.let { promoOffers = it }
         loaded.rechargeDollarRate?.let { rechargeDollarRate = it }
         loaded.orderWhatsapp?.let { orderWhatsapp = it }
         loaded.orderMessage?.let { orderMessage = it }
@@ -301,6 +313,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
             refreshed.tickerDuration?.let { tickerDuration = it }
             refreshed.splashImageUrl?.let { splashImageUrl = it }
             refreshed.splashDurationSeconds?.let { splashDurationSeconds = it }
+            refreshed.promoOffers?.let { promoOffers = it }
             refreshed.tickerHeight?.let { tickerHeight = it }
             refreshed.tickerFontSize?.let { tickerFontSize = it }
             refreshed.tickerDirection?.let { tickerDirection = it }
@@ -517,7 +530,8 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                                             packageTitleFontSize, packageDescriptionFontSize, rectangleHeight, rectangleImageSize, rectangleTitleFontSize, rectangleDescriptionFontSize,
                                             rectangleShowImage, rectangleTitleAlign, rectangleDescriptionAlign, rectangleClickable,
                                             rechargeDollarRate, orderWhatsapp, orderMessage, showOrderButton, supportSettings,
-                                            bottomBarHeight, bottomBarIconSize, bottomBarLabelSize, bottomBarItemSpacing, bottomBarShowLabels
+                                            bottomBarHeight, bottomBarIconSize, bottomBarLabelSize, bottomBarItemSpacing, bottomBarShowLabels,
+                                            promoOffers
                                         )
                                         val result = withContext(Dispatchers.IO) { RemoteAdmin.publish(token, config) }
                                         adminMessage = result
@@ -532,6 +546,8 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                             onApplications = { applications = it },
                             books = books,
                             onBooks = { books = it },
+                            promoOffers = promoOffers,
+                            onPromoOffers = { promoOffers = it },
                             homePackages = homePackages,
                             homePackageColumns = homePackageColumns,
                             onHomePackages = { homePackages = it },
@@ -579,8 +595,67 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                     }
                 }
                 if (page != "supportAdmin" && initialRemoteConfigLoaded) CustomerSupportOverlay(context, supportSettings, bottomBarHeight)
+                if (promoVisible && page != "admin" && page != "supportAdmin") {
+                    val activeOffer = promoOffers.firstOrNull { it.enabled }
+                    if (activeOffer != null) PromoOfferDialog(activeOffer, orderWhatsapp, orderMessage, onDismiss = { promoVisible = false })
+                }
                 }
             }
+            }
+        }
+    }
+}
+
+data class PromoOffer(
+    val id: String,
+    val title: String = "",
+    val text: String = "",
+    val imageUrl: String = "",
+    val enabled: Boolean = false,
+    val showImage: Boolean = true,
+    val showOrderButton: Boolean = true,
+    val imageShape: String = "مربعة",
+    val imageWidthDp: Float = 240f,
+    val imageHeightDp: Float = 180f,
+    val windowWidthDp: Float = 320f,
+    val windowHeightDp: Float = 460f,
+    val cropImage: Boolean = false
+)
+
+@Composable
+private fun PromoOfferDialog(offer: PromoOffer, whatsapp: String, extraMessage: String, onDismiss: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        Card(
+            modifier = Modifier.widthIn(min = 240.dp, max = offer.windowWidthDp.coerceIn(260f, 380f).dp)
+                .heightIn(max = offer.windowHeightDp.coerceIn(300f, 650f).dp),
+            shape = RoundedCornerShape(22.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White)
+        ) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    IconButton(onClick = onDismiss) { Text("×", color = DeepGreen, fontSize = 28.sp, fontWeight = FontWeight.Bold) }
+                }
+                if (offer.title.isNotBlank()) Text(offer.title, color = DeepGreen, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                if (offer.showImage && offer.imageUrl.startsWith("https://")) {
+                    AsyncImage(model = offer.imageUrl, contentDescription = offer.title, modifier = Modifier.widthIn(max = offer.imageWidthDp.coerceIn(80f, 340f).dp).width(offer.imageWidthDp.coerceIn(80f, 340f).dp).height(offer.imageHeightDp.coerceIn(80f, 360f).dp).clip(RoundedCornerShape(12.dp)), contentScale = if (offer.cropImage) ContentScale.Crop else ContentScale.Fit)
+                }
+                if (offer.text.isNotBlank()) Text(offer.text, color = DeepGreen, fontSize = 15.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp))
+                if (offer.showOrderButton) {
+                    GoldButton("اطلب الآن") {
+                        val number = whatsapp.filter { it.isDigit() || it == '+' }
+                        if (number.isNotBlank()) {
+                            val message = buildString {
+                                append("طلب عرض من مركز الأصيل للاتصالات")
+                                if (offer.title.isNotBlank()) append("\nالعرض: ${offer.title}")
+                                if (offer.text.isNotBlank()) append("\nالتفاصيل: ${offer.text}")
+                                if (extraMessage.isNotBlank()) append("\n$extraMessage")
+                            }
+                            val uri = android.net.Uri.parse("https://wa.me/${number.filter { it.isDigit() }}?text=" + java.net.URLEncoder.encode(message, "UTF-8"))
+                            runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, uri)) }
+                        }
+                    }
+                }
             }
         }
     }
@@ -1705,7 +1780,7 @@ private fun HomePage(showIntro: Boolean, greeting: String, introTitle: String, d
 }
 
 @Composable
-private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, brandLogoUrl: String = "", onBrandLogoUrl: (String) -> Unit = {}, splashImageUrl: String = "", onSplashImageUrl: (String) -> Unit = {}, splashDurationSeconds: Int, onSplashDurationSeconds: (Int) -> Unit, appTitleFontSize: Float, onAppTitleFontSize: (Float) -> Unit, appTitleBarHeight: Float, onAppTitleBarHeight: (Float) -> Unit, appTitle: String, onAppTitle: (String) -> Unit, showTopHeader: Boolean, onShowTopHeader: (Boolean) -> Unit, showTicker: Boolean, onShowTicker: (Boolean) -> Unit, showHomeIntro: Boolean, onShowHomeIntro: (Boolean) -> Unit, homeGreeting: String, onHomeGreeting: (String) -> Unit, homeIntroTitle: String, onHomeIntroTitle: (String) -> Unit, homeIntroDescription: String, onHomeIntroDescription: (String) -> Unit, homeIntroTitleSize: Float, onHomeIntroTitleSize: (Float) -> Unit, homeIntroDescriptionSize: Float, onHomeIntroDescriptionSize: (Float) -> Unit, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, currencyCardHeight: Float, onCurrencyCardHeight: (Float) -> Unit, onLogin: (String, String) -> Unit, onForgotPassword: (String) -> Unit, rechargeDollarRate: Double, onRechargeDollarRate: (Double) -> Unit, orderWhatsapp: String, onOrderWhatsapp: (String) -> Unit, orderMessage: String, onOrderMessage: (String) -> Unit, showOrderButton: Boolean, onShowOrderButton: (Boolean) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerTopSpacing: Float, onTickerTopSpacing: (Float) -> Unit, tickerSeparator: String, onTickerSeparator: (String) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit, onPublish: () -> Unit, publishMessage: String, supportSettings: SupportUiSettings, onSupportSettings: (SupportUiSettings) -> Unit, onSupportAdmin: () -> Unit, homePackages: List<HomePackage>, homePackageColumns: Int, onHomePackages: (List<HomePackage>) -> Unit, onHomePackageColumns: (Int) -> Unit, packageTitleFontSize: Float, onPackageTitleFontSize: (Float) -> Unit, packageDescriptionFontSize: Float, onPackageDescriptionFontSize: (Float) -> Unit, rectangleHeight: Float, onRectangleHeight: (Float) -> Unit, rectangleImageSize: Float, onRectangleImageSize: (Float) -> Unit, rectangleTitleFontSize: Float, onRectangleTitleFontSize: (Float) -> Unit, rectangleDescriptionFontSize: Float, onRectangleDescriptionFontSize: (Float) -> Unit, rectangleShowImage: Boolean, onRectangleShowImage: (Boolean) -> Unit, rectangleTitleAlign: String, onRectangleTitleAlign: (String) -> Unit, rectangleDescriptionAlign: String, onRectangleDescriptionAlign: (String) -> Unit, rectangleClickable: Boolean, onRectangleClickable: (Boolean) -> Unit, onAddAdmin: (String, String) -> Unit, bottomBarHeight: Float = 78f, onBottomBarHeight: (Float) -> Unit = {}, bottomBarIconSize: Float = 24f, onBottomBarIconSize: (Float) -> Unit = {}, bottomBarLabelSize: Float = 11f, onBottomBarLabelSize: (Float) -> Unit = {}, bottomBarItemSpacing: Float = 0f, onBottomBarItemSpacing: (Float) -> Unit = {}, bottomBarShowLabels: Boolean = true, onBottomBarShowLabels: (Boolean) -> Unit = {}, applications: List<AppCatalogItem> = emptyList(), onApplications: (List<AppCatalogItem>) -> Unit = {}, books: List<BookCatalogItem> = emptyList(), onBooks: (List<BookCatalogItem>) -> Unit = {}) {
+private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, brandLogoUrl: String = "", onBrandLogoUrl: (String) -> Unit = {}, splashImageUrl: String = "", onSplashImageUrl: (String) -> Unit = {}, splashDurationSeconds: Int, onSplashDurationSeconds: (Int) -> Unit, appTitleFontSize: Float, onAppTitleFontSize: (Float) -> Unit, appTitleBarHeight: Float, onAppTitleBarHeight: (Float) -> Unit, appTitle: String, onAppTitle: (String) -> Unit, showTopHeader: Boolean, onShowTopHeader: (Boolean) -> Unit, showTicker: Boolean, onShowTicker: (Boolean) -> Unit, showHomeIntro: Boolean, onShowHomeIntro: (Boolean) -> Unit, homeGreeting: String, onHomeGreeting: (String) -> Unit, homeIntroTitle: String, onHomeIntroTitle: (String) -> Unit, homeIntroDescription: String, onHomeIntroDescription: (String) -> Unit, homeIntroTitleSize: Float, onHomeIntroTitleSize: (Float) -> Unit, homeIntroDescriptionSize: Float, onHomeIntroDescriptionSize: (Float) -> Unit, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, currencyCardHeight: Float, onCurrencyCardHeight: (Float) -> Unit, onLogin: (String, String) -> Unit, onForgotPassword: (String) -> Unit, rechargeDollarRate: Double, onRechargeDollarRate: (Double) -> Unit, orderWhatsapp: String, onOrderWhatsapp: (String) -> Unit, orderMessage: String, onOrderMessage: (String) -> Unit, showOrderButton: Boolean, onShowOrderButton: (Boolean) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerTopSpacing: Float, onTickerTopSpacing: (Float) -> Unit, tickerSeparator: String, onTickerSeparator: (String) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit, onPublish: () -> Unit, publishMessage: String, supportSettings: SupportUiSettings, onSupportSettings: (SupportUiSettings) -> Unit, onSupportAdmin: () -> Unit, homePackages: List<HomePackage>, homePackageColumns: Int, onHomePackages: (List<HomePackage>) -> Unit, onHomePackageColumns: (Int) -> Unit, packageTitleFontSize: Float, onPackageTitleFontSize: (Float) -> Unit, packageDescriptionFontSize: Float, onPackageDescriptionFontSize: (Float) -> Unit, rectangleHeight: Float, onRectangleHeight: (Float) -> Unit, rectangleImageSize: Float, onRectangleImageSize: (Float) -> Unit, rectangleTitleFontSize: Float, onRectangleTitleFontSize: (Float) -> Unit, rectangleDescriptionFontSize: Float, onRectangleDescriptionFontSize: (Float) -> Unit, rectangleShowImage: Boolean, onRectangleShowImage: (Boolean) -> Unit, rectangleTitleAlign: String, onRectangleTitleAlign: (String) -> Unit, rectangleDescriptionAlign: String, onRectangleDescriptionAlign: (String) -> Unit, rectangleClickable: Boolean, onRectangleClickable: (Boolean) -> Unit, onAddAdmin: (String, String) -> Unit, bottomBarHeight: Float = 78f, onBottomBarHeight: (Float) -> Unit = {}, bottomBarIconSize: Float = 24f, onBottomBarIconSize: (Float) -> Unit = {}, bottomBarLabelSize: Float = 11f, onBottomBarLabelSize: (Float) -> Unit = {}, bottomBarItemSpacing: Float = 0f, onBottomBarItemSpacing: (Float) -> Unit = {}, bottomBarShowLabels: Boolean = true, onBottomBarShowLabels: (Boolean) -> Unit = {}, applications: List<AppCatalogItem> = emptyList(), onApplications: (List<AppCatalogItem>) -> Unit = {}, books: List<BookCatalogItem> = emptyList(), onBooks: (List<BookCatalogItem>) -> Unit = {}, promoOffers: List<PromoOffer> = emptyList(), onPromoOffers: (List<PromoOffer>) -> Unit = {}) {
     if (!isAdmin) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             var user by rememberSaveable { mutableStateOf("") }
@@ -1737,6 +1812,7 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, brandLogoUrl:
             AdminNavigationCard("إدارة الباقات", "إضافة وتعديل ونسخ وترتيب الباقات والبطاقات", "layers") { section = "إدارة الباقات" }
             AdminNavigationCard("إدارة التطبيقات", "إضافة التطبيقات وتجهيز بطاقاتها العادية والذكية", "apps") { section = "إدارة التطبيقات" }
             AdminNavigationCard("إدارة الكتب", "رفع الكتب PDF و EPUB وإضافتها للمكتبة ثم اختيارها ضمن الباقات", "book") { section = "إدارة الكتب" }
+            AdminNavigationCard("العروض", "إضافة عروض منبثقة بصور ونصوص وأزرار طلب", "campaign") { section = "العروض" }
             AdminNavigationCard("معلومات الطلب", "سعر دولار الشحن ورقم واتساب ورسالة الطلب", "message") { section = "معلومات الطلب" }
             AdminNavigationCard("الدعم الفني", "محادثات الزبائن والرد والحظر وإنهاء المحادثة", "message") { onSupportAdmin() }
             AdminNavigationCard("إعدادات الدعم الفني", "مكان الزر وحجمه وصورته وظهوره", "settings") { section = "إعدادات الدعم الفني" }
@@ -1752,6 +1828,69 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, brandLogoUrl:
             if (publishMessage.isNotBlank()) Text(publishMessage, color = MutedText, fontSize = 11.sp)
 
             when (section) {
+                "العروض" -> AdminSection("العروض", "إدارة النوافذ الترويجية التي تظهر بعد شاشة البداية", true) {
+                    var editPromoId by rememberSaveable { mutableStateOf("") }
+                    var promoTitle by rememberSaveable { mutableStateOf("") }
+                    var promoText by rememberSaveable { mutableStateOf("") }
+                    var promoImage by rememberSaveable { mutableStateOf("") }
+                    var promoEnabled by rememberSaveable { mutableStateOf(true) }
+                    var promoShowImage by rememberSaveable { mutableStateOf(true) }
+                    var promoShowOrder by rememberSaveable { mutableStateOf(true) }
+                    var promoShape by rememberSaveable { mutableStateOf("مربعة") }
+                    var promoImageWidth by rememberSaveable { mutableFloatStateOf(240f) }
+                    var promoImageHeight by rememberSaveable { mutableFloatStateOf(180f) }
+                    var promoWindowWidth by rememberSaveable { mutableFloatStateOf(320f) }
+                    var promoWindowHeight by rememberSaveable { mutableFloatStateOf(460f) }
+                    var promoCrop by rememberSaveable { mutableStateOf(false) }
+                    var promoToDelete by remember { mutableStateOf<PromoOffer?>(null) }
+                    Text("العرض الحالي يظهر تلقائياً بعد شاشة البداية. فعّل عرضاً واحداً فقط ليظهر للزبائن.", color = MutedText, fontSize = 12.sp)
+                    OutlinedTextField(promoTitle, { promoTitle = it.take(100) }, label = { Text("عنوان العرض") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(promoText, { promoText = it.take(1000) }, label = { Text("تفاصيل العرض أو الكتابة") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
+                    Row(verticalAlignment = Alignment.CenterVertically) { Text("إظهار صورة العرض", Modifier.weight(1f), color = Cream); Switch(promoShowImage, { promoShowImage = it }) }
+                    if (promoShowImage) {
+                        OutlinedTextField(promoImage, { promoImage = it.trim().take(2048) }, label = { Text("رابط صورة العرض HTTPS") }, modifier = Modifier.fillMaxWidth())
+                        Text("شكل الصورة", color = Cream, fontWeight = FontWeight.Bold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("مربعة","عرضية","طولية","مستطيلة").forEach { shape -> FilterChip(selected = promoShape == shape, onClick = { promoShape = shape }, label = { Text(shape) }) } }
+                        Text("عرض الصورة: ${promoImageWidth.toInt()} dp", color = Cream)
+                        Slider(value = promoImageWidth, onValueChange = { promoImageWidth = it }, valueRange = 80f..340f)
+                        Text("ارتفاع الصورة: ${promoImageHeight.toInt()} dp", color = Cream)
+                        Slider(value = promoImageHeight, onValueChange = { promoImageHeight = it }, valueRange = 80f..360f)
+                        Row(verticalAlignment = Alignment.CenterVertically) { Text("ملء الصورة مع القص (إيقاف = عرض كاملة)", Modifier.weight(1f), color = Cream); Switch(promoCrop, { promoCrop = it }) }
+                    }
+                    Text("عرض نافذة العرض: ${promoWindowWidth.toInt()} dp", color = Cream)
+                    Slider(value = promoWindowWidth, onValueChange = { promoWindowWidth = it }, valueRange = 260f..380f)
+                    Text("ارتفاع نافذة العرض: ${promoWindowHeight.toInt()} dp", color = Cream)
+                    Slider(value = promoWindowHeight, onValueChange = { promoWindowHeight = it }, valueRange = 300f..650f)
+                    Row(verticalAlignment = Alignment.CenterVertically) { Text("إظهار زر اطلب الآن", Modifier.weight(1f), color = Cream); Switch(promoShowOrder, { promoShowOrder = it }) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Text("تفعيل هذا العرض", Modifier.weight(1f), color = Cream); Switch(promoEnabled, { promoEnabled = it }) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        GoldButton(if (editPromoId.isBlank()) "إضافة العرض" else "حفظ التعديل") {
+                            if (promoTitle.isNotBlank() || promoText.isNotBlank() || promoImage.startsWith("https://")) {
+                                val offer = PromoOffer(editPromoId.ifBlank { UUID.randomUUID().toString() }, promoTitle.trim(), promoText.trim(), promoImage.trim(), promoEnabled, promoShowImage, promoShowOrder, promoShape, promoImageWidth, promoImageHeight, promoWindowWidth, promoWindowHeight, promoCrop)
+                                val next = if (editPromoId.isBlank()) promoOffers.map { it.copy(enabled = false) } + offer else promoOffers.map { if (it.id == editPromoId) offer else if (offer.enabled) it.copy(enabled = false) else it }
+                                onPromoOffers(next)
+                                editPromoId = ""; promoTitle = ""; promoText = ""; promoImage = ""; promoEnabled = true; promoShowImage = true; promoShowOrder = true; promoShape = "مربعة"; promoImageWidth = 240f; promoImageHeight = 180f; promoWindowWidth = 320f; promoWindowHeight = 460f; promoCrop = false
+                            }
+                        }
+                        OutlinedButton(onClick = { editPromoId = ""; promoTitle = ""; promoText = ""; promoImage = ""; promoEnabled = true; promoShowImage = true; promoShowOrder = true; promoShape = "مربعة"; promoImageWidth = 240f; promoImageHeight = 180f; promoWindowWidth = 320f; promoWindowHeight = 460f; promoCrop = false }) { Text("عرض جديد") }
+                    }
+                    promoOffers.forEach { offer ->
+                        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFF8F7F2))) {
+                            Column(Modifier.fillMaxWidth().padding(10.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) { Text(offer.title.ifBlank { "عرض بدون عنوان" }, color = DeepGreen, fontWeight = FontWeight.Bold); Text(if (offer.enabled) "مفعّل" else "متوقف", color = MutedText, fontSize = 11.sp) }
+                                    Switch(checked = offer.enabled, onCheckedChange = { checked -> onPromoOffers(promoOffers.map { it.copy(enabled = it.id == offer.id && checked) }) })
+                                }
+                                Row {
+                                    TextButton(onClick = { editPromoId = offer.id; promoTitle = offer.title; promoText = offer.text; promoImage = offer.imageUrl; promoEnabled = offer.enabled; promoShowImage = offer.showImage; promoShowOrder = offer.showOrderButton; promoShape = offer.imageShape; promoImageWidth = offer.imageWidthDp; promoImageHeight = offer.imageHeightDp; promoWindowWidth = offer.windowWidthDp; promoWindowHeight = offer.windowHeightDp; promoCrop = offer.cropImage }) { Text("تعديل") }
+                                    TextButton(onClick = { promoToDelete = offer }) { Text("حذف", color = Color(0xFFB3261E)) }
+                                }
+                            }
+                        }
+                    }
+                    if (promoOffers.isEmpty()) Text("ما في عروض مضافة حالياً.", color = MutedText)
+                    promoToDelete?.let { target -> AlertDialog(onDismissRequest = { promoToDelete = null }, title = { Text("حذف العرض؟") }, text = { Text(target.title) }, confirmButton = { TextButton(onClick = { onPromoOffers(promoOffers.filterNot { it.id == target.id }); promoToDelete = null }) { Text("حذف") } }, dismissButton = { TextButton(onClick = { promoToDelete = null }) { Text("إلغاء") } }) }
+                }
                 "إعدادات الدعم الفني" -> AdminSection("إعدادات الدعم الفني", "التحكم بالزر العائم ونافذة المحادثة", true) {
                     Row(verticalAlignment = Alignment.CenterVertically) { Text("إظهار زر الدعم الفني", modifier = Modifier.weight(1f), color = Cream); Switch(supportSettings.enabled,{onSupportSettings(supportSettings.copy(enabled=it))}) }
                     Row(verticalAlignment = Alignment.CenterVertically) { Text("فتح نافذة المحادثة تلقائياً عند تشغيل التطبيق", modifier = Modifier.weight(1f), color = Cream); Switch(supportSettings.autoOpen,{onSupportSettings(supportSettings.copy(autoOpen=it))}) }
