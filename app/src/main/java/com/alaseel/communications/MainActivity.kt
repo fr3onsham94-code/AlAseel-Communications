@@ -393,9 +393,9 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                             }
                         }
                         "packageOrder" -> selectedOrderPackage?.let { item ->
-                            PackageOrderPage(item, orderWhatsapp, orderMessage, dollarRate = rechargeDollarRate) {
+                            PackageOrderPage(item, orderWhatsapp, orderMessage, onBack = {
                                 page = "packages"
-                            }
+                            }, dollarRate = rechargeDollarRate)
                         }
                         "packageWeb" -> Column(Modifier.fillMaxSize()) {
                             EbookReaderPage(packageWebUrl)
