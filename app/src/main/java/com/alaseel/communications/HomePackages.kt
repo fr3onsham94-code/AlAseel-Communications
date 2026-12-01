@@ -77,7 +77,9 @@ internal data class HomePackage(
     val showOrderButton: Boolean = true,
     val catalogAppId: String = "",
     val catalogBookId: String = "",
-    val columnsPerRow: Int = 0
+    val columnsPerRow: Int = 0,
+    val autoPriceFromDollar: Boolean = false,
+    val priceUsd: String = ""
 ) {
     fun toJson() = JSONObject()
         .put("id", id).put("parent_id", parentId)
@@ -96,6 +98,7 @@ internal data class HomePackage(
         .put("rectangle_order_position", rectangleOrderPosition)
         .put("show_order_button", showOrderButton).put("catalog_app_id", catalogAppId).put("catalog_book_id", catalogBookId)
         .put("columns_per_row", columnsPerRow)
+        .put("auto_price_from_dollar", autoPriceFromDollar).put("price_usd", priceUsd)
 
     companion object {
         fun fromJson(json: JSONObject) = HomePackage(
@@ -126,7 +129,9 @@ internal data class HomePackage(
             showOrderButton = json.optBoolean("show_order_button", true),
             catalogAppId = json.optString("catalog_app_id"),
             catalogBookId = json.optString("catalog_book_id"),
-            columnsPerRow = json.optInt("columns_per_row", 0).takeIf { it in 2..5 } ?: 0
+            columnsPerRow = json.optInt("columns_per_row", 0).takeIf { it in 2..5 } ?: 0,
+            autoPriceFromDollar = json.optBoolean("auto_price_from_dollar", false),
+            priceUsd = json.optString("price_usd")
         )
     }
 }
@@ -169,7 +174,8 @@ internal fun HomePackagesGrid(
     rectangleHeight: Float = 112f, rectangleImageSize: Float = 88f,
     rectangleTitleFontSize: Float = 17f, rectangleDescriptionFontSize: Float = 12f,
     rectangleShowImage: Boolean = true, rectangleTitleAlign: String = "وسط", rectangleDescriptionAlign: String = "وسط", rectangleClickable: Boolean = true,
-    showOrderButton: Boolean = true
+    showOrderButton: Boolean = true,
+    dollarRate: Double = 0.0
 ) {
     val visible = packages.filter { it.enabled && it.parentId == parentId }
     val effectiveColumns = packages.firstOrNull { it.id == parentId }?.columnsPerRow?.takeIf { it in 2..5 } ?: columns.coerceIn(2, 5)
@@ -183,7 +189,7 @@ internal fun HomePackagesGrid(
                 line.forEach { item ->
                     val hasChildren = packages.any { it.enabled && it.parentId == item.id }
                     Box(Modifier.weight(1f)) {
-                        HomePackageCard(item, onClick = { onOpen(item) }, onOrder = if (item.showOrderButton && item.cardType == "normal" && !hasChildren) ({ onOrder(item) }) else null, titleSize = titleFontSize, descriptionSize = descriptionFontSize, clickable = item.cardClickable)
+                        HomePackageCard(item, onClick = { onOpen(item) }, onOrder = if (item.showOrderButton && item.cardType == "normal" && !hasChildren) ({ onOrder(item) }) else null, titleSize = titleFontSize, descriptionSize = descriptionFontSize, clickable = item.cardClickable, dollarRate = dollarRate)
                     }
                 }
                 repeat((effectiveColumns - line.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
@@ -191,13 +197,27 @@ internal fun HomePackagesGrid(
         }
         visible.filter { it.aspect == "rectangle" }.forEach { item ->
             val hasChildren = packages.any { it.enabled && it.parentId == item.id }
-            HomePackageCard(item, onClick = { onOpen(item) }, onOrder = if (item.showOrderButton && item.cardType == "normal" && !hasChildren) ({ onOrder(item) }) else null, rectangleHeight = item.rectangleHeight ?: rectangleHeight, rectangleImageSize = item.rectangleImageSize ?: rectangleImageSize, titleSize = item.rectangleTitleFontSize ?: rectangleTitleFontSize, descriptionSize = item.rectangleDescriptionFontSize ?: rectangleDescriptionFontSize, showRectangleImage = item.rectangleShowImage ?: rectangleShowImage, titleAlign = item.rectangleTitleAlign ?: rectangleTitleAlign, descriptionAlign = item.rectangleDescriptionAlign ?: rectangleDescriptionAlign, clickable = item.cardClickable, orderPosition = item.rectangleOrderPosition)
+            HomePackageCard(item, onClick = { onOpen(item) }, onOrder = if (item.showOrderButton && item.cardType == "normal" && !hasChildren) ({ onOrder(item) }) else null, rectangleHeight = item.rectangleHeight ?: rectangleHeight, rectangleImageSize = item.rectangleImageSize ?: rectangleImageSize, titleSize = item.rectangleTitleFontSize ?: rectangleTitleFontSize, descriptionSize = item.rectangleDescriptionFontSize ?: rectangleDescriptionFontSize, showRectangleImage = item.rectangleShowImage ?: rectangleShowImage, titleAlign = item.rectangleTitleAlign ?: rectangleTitleAlign, descriptionAlign = item.rectangleDescriptionAlign ?: rectangleDescriptionAlign, clickable = item.cardClickable, orderPosition = item.rectangleOrderPosition, dollarRate = dollarRate)
         }
     }
 }
 
 @Composable
-private fun HomePackageCard(item: HomePackage, onClick: () -> Unit, onOrder: (() -> Unit)? = null, titleSize: Float = 15f, descriptionSize: Float = 11f, rectangleHeight: Float = 112f, rectangleImageSize: Float = 88f, showRectangleImage: Boolean = true, titleAlign: String = "وسط", descriptionAlign: String = "وسط", clickable: Boolean = true, orderPosition: String = "bottom") {
+private fun PackagePriceDisplay(item: HomePackage, dollarRate: Double, fontSize: Float, textAlign: androidx.compose.ui.text.style.TextAlign) {
+    if (item.autoPriceFromDollar) {
+        val usd = item.priceUsd.replace(',', '.').toBigDecimalOrNull()
+        if (usd != null && usd > java.math.BigDecimal.ZERO) {
+            val local = usd.multiply(java.math.BigDecimal.valueOf(dollarRate)).setScale(0, java.math.RoundingMode.HALF_UP)
+            Text("${java.text.DecimalFormat("0.##").format(usd)} $", color = Color(0xFF0B3B36), fontSize = (fontSize + 2f).sp, fontWeight = FontWeight.Bold, maxLines = 1, textAlign = textAlign)
+            Text("${java.text.DecimalFormat("#,##0").format(local)} ل.س", color = Color(0xFF9A742B), fontSize = fontSize.sp, fontWeight = FontWeight.Bold, maxLines = 1, textAlign = textAlign)
+        }
+    } else if (item.price.isNotBlank()) {
+        Text(item.price, color = Color(0xFF9A742B), fontSize = fontSize.sp, fontWeight = FontWeight.Bold, maxLines = 1, textAlign = textAlign)
+    }
+}
+
+@Composable
+private fun HomePackageCard(item: HomePackage, onClick: () -> Unit, onOrder: (() -> Unit)? = null, titleSize: Float = 15f, descriptionSize: Float = 11f, rectangleHeight: Float = 112f, rectangleImageSize: Float = 88f, showRectangleImage: Boolean = true, titleAlign: String = "وسط", descriptionAlign: String = "وسط", clickable: Boolean = true, orderPosition: String = "bottom", dollarRate: Double = 0.0) {
     val rectangle = item.aspect == "rectangle"
     val ratio = when (item.aspect) { "square" -> 1f; "landscape" -> 1.55f; else -> 0.8f }
     Card(modifier = Modifier.fillMaxWidth().then(if (rectangle) Modifier.height(rectangleHeight.dp) else Modifier).then(if (clickable) Modifier.clickable(onClick = onClick) else Modifier), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(3.dp)) {
@@ -215,7 +235,7 @@ private fun HomePackageCard(item: HomePackage, onClick: () -> Unit, onOrder: (()
                 val titleHorizontal = Alignment.CenterHorizontally
                 Column(Modifier.weight(1f).fillMaxHeight().padding(8.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = titleHorizontal) {
                     Text(item.title, modifier = Modifier.fillMaxWidth(), color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = titleSize.sp, maxLines = 3, textAlign = titleTextAlign)
-                    if (item.price.isNotBlank()) Text(item.price, modifier = Modifier.fillMaxWidth(), color = Color(0xFF9A742B), fontSize = descriptionSize.sp, fontWeight = FontWeight.Bold, maxLines = 1, textAlign = descriptionTextAlign)
+                    PackagePriceDisplay(item, dollarRate, descriptionSize.sp, descriptionTextAlign)
                     if (item.description.isNotBlank()) Text(item.description, modifier = Modifier.fillMaxWidth(), color = Color(0xFF68736C), fontSize = descriptionSize.sp, maxLines = 5, textAlign = descriptionTextAlign)
                     if (onOrder != null && orderPosition == "bottom") TextButton(onClick = onOrder, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) { Text("اطلب الآن", color = Color(0xFF16834A), fontWeight = FontWeight.Bold, fontSize = 12.sp) }
                 }
@@ -231,7 +251,7 @@ private fun HomePackageCard(item: HomePackage, onClick: () -> Unit, onOrder: (()
                 }
                 Column(Modifier.fillMaxWidth().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(item.title, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = titleSize.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    if (item.price.isNotBlank()) Text(item.price, color = Color(0xFF9A742B), fontSize = descriptionSize.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    PackagePriceDisplay(item, dollarRate, descriptionSize.sp, androidx.compose.ui.text.style.TextAlign.Center)
                     if (item.description.isNotBlank()) Text(item.description, color = Color(0xFF68736C), fontSize = descriptionSize.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     if (onOrder != null) TextButton(onClick = onOrder, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) { Text("اطلب الآن", color = Color(0xFF16834A), fontWeight = FontWeight.Bold, fontSize = 12.sp) }
                 }
@@ -263,6 +283,8 @@ internal fun HomePackagesAdminSection(
     var imageUrl by remember { mutableStateOf("") }
     var targetUrl by remember { mutableStateOf("") }
     var price by remember { mutableStateOf("") }
+    var autoPriceFromDollar by remember { mutableStateOf(false) }
+    var priceUsd by remember { mutableStateOf("") }
     var cardType by remember { mutableStateOf("normal") }
     var rechargeUnitLabel by remember { mutableStateOf("كونزة") }
     var rechargeUnitQuantity by remember { mutableStateOf("1000") }
@@ -322,6 +344,8 @@ internal fun HomePackagesAdminSection(
         imageUrl = ""
         targetUrl = ""
         price = ""
+        autoPriceFromDollar = false
+        priceUsd = ""
         cardType = "normal"
         rechargeUnitLabel = "كونزة"
         rechargeUnitQuantity = "1000"
@@ -351,7 +375,9 @@ internal fun HomePackagesAdminSection(
         imageUrl = item.imageUrl
         targetUrl = item.targetUrl
         price = item.price
-        cardType = item.cardType
+        autoPriceFromDollar = item.autoPriceFromDollar
+        priceUsd = item.priceUsd
+        cardType
         rechargeUnitLabel = item.rechargeUnitLabel
         rechargeUnitQuantity = item.rechargeUnitQuantity.toString()
         rechargeRate = item.rechargeUsdPerUnit?.toString() ?: "1"
@@ -578,7 +604,16 @@ internal fun HomePackagesAdminSection(
                         Text(if (uploadBusy) "جارٍ رفع الكتاب..." else "اختيار كتاب من ملفات الموبايل ورفعه")
                     }
                     if (uploadMessage.isNotBlank()) Text(uploadMessage, color = if (uploadMessage.contains("بنجاح")) Color(0xFF16834A) else Color(0xFF9A742B), fontSize = 11.sp)
-                    OutlinedTextField(price, { price = it }, label = { Text("السعر (اختياري) — مثال: 150$ أو 250,000 ل.س") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("احتساب السعر حسب سعر دولار الشحن", modifier = Modifier.weight(1f), color = Color(0xFF0B3B36))
+                        Switch(checked = autoPriceFromDollar, onCheckedChange = { autoPriceFromDollar = it })
+                    }
+                    if (autoPriceFromDollar) {
+                        OutlinedTextField(priceUsd, { value -> priceUsd = value.filter { it.isDigit() || it == '.' || it == ',' } }, label = { Text("سعر الباقة بالدولار — مثال: 1") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal))
+                        Text("سيظهر الدولار أولاً وتحته السعر بالليرة، حسب سعر دولار شحن التطبيقات.", color = Color(0xFF68736C), fontSize = 11.sp)
+                    } else {
+                        OutlinedTextField(price, { price = it }, label = { Text("السعر اليدوي (اختياري)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    }
                     Text("عدد البطاقات في الصف داخل هذه الباقة", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
                     Text("يُطبّق هذا الاختيار على البطاقات الموجودة داخل هذه الباقة.", color = Color(0xFF68736C), fontSize = 11.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -641,7 +676,7 @@ internal fun HomePackagesAdminSection(
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = {
-                            if (title.isNotBlank() && (cardType != "recharge" || (rechargeUnitQuantity.toDoubleOrNull()?.let { it.isFinite() && it > 0.0 } == true && rechargeRate.toDoubleOrNull()?.let { it.isFinite() && it > 0.0 } == true))) {
+                            if (title.isNotBlank() && (!autoPriceFromDollar || (priceUsd.replace(',', '.').toDoubleOrNull()?.let { it.isFinite() && it > 0.0 } == true)) && (cardType != "recharge" || (rechargeUnitQuantity.toDoubleOrNull()?.let { it.isFinite() && it > 0.0 } == true && rechargeRate.toDoubleOrNull()?.let { it.isFinite() && it > 0.0 } == true))) {
                                 val item = HomePackage(
                                     id = selectedId.ifBlank { UUID.randomUUID().toString() },
                                     parentId = if (selectedId.isBlank()) parentId else packages.firstOrNull { it.id == selectedId }?.parentId ?: parentId,
@@ -651,7 +686,9 @@ internal fun HomePackagesAdminSection(
                                     targetUrl = targetUrl.trim(),
                                     aspect = aspect,
                                     enabled = enabled,
-                                    price = price.trim(),
+                                    price = if (autoPriceFromDollar) "" else price.trim(),
+                                    autoPriceFromDollar = autoPriceFromDollar,
+                                    priceUsd = if (autoPriceFromDollar) priceUsd.trim().replace(',', '.') else "",
                                     cardType = cardType,
                                     rechargeUnitLabel = rechargeUnitLabel.trim().ifBlank { "وحدة" },
                                     rechargeUnitQuantity = if (cardType == "recharge") rechargeUnitQuantity.toDoubleOrNull() ?: 1000.0 else 1000.0,
@@ -1015,7 +1052,8 @@ internal fun PackageOrderPage(
     item: HomePackage,
     whatsappNumber: String,
     extraMessage: String,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    dollarRate: Double = 0.0
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1025,7 +1063,7 @@ internal fun PackageOrderPage(
                 if (item.imageUrl.startsWith("https://")) AsyncImage(item.imageUrl, contentDescription = item.title, modifier = Modifier.fillMaxWidth().height(170.dp), contentScale = ContentScale.Fit)
                 Text(item.title, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 21.sp)
                 if (item.description.isNotBlank()) Text(item.description, color = Color(0xFF68736C))
-                if (item.price.isNotBlank()) Text("السعر: ${item.price}", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = 22.sp)
+                PackagePriceDisplay(item, dollarRate, 22f, androidx.compose.ui.text.style.TextAlign.Start)
                 if (item.showOrderButton) Button(
                     onClick = {
                         val phone = whatsappNumber.filter { it.isDigit() }
@@ -1033,7 +1071,13 @@ internal fun PackageOrderPage(
                             val message = buildString {
                                 append("طلب جديد من مركز الأصيل للاتصالات\n")
                                 append("الباقة: ${item.title}\n")
-                                if (item.price.isNotBlank()) append("السعر: ${item.price}\n")
+                                if (item.autoPriceFromDollar) {
+                                    val usd = item.priceUsd.replace(',', '.').toBigDecimalOrNull()
+                                    if (usd != null) {
+                                        append("السعر بالدولار: ${java.text.DecimalFormat("0.##").format(usd)} $\n")
+                                        append("السعر بالليرة: ${java.text.DecimalFormat("#,##0").format(usd.multiply(java.math.BigDecimal.valueOf(dollarRate)).setScale(0, java.math.RoundingMode.HALF_UP))} ل.س\n")
+                                    }
+                                } else if (item.price.isNotBlank()) append("السعر: ${item.price}\n")
                                 if (item.description.isNotBlank()) append("التفاصيل: ${item.description}\n")
                                 if (extraMessage.isNotBlank()) append(extraMessage)
                             }
