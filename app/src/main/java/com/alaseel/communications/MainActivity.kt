@@ -1733,7 +1733,7 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, brandLogoUrl:
         } else {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(section, color = DeepGreen, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                GoldButton("نشر التعديلات", onPublish)
+                Button(onClick = onPublish, modifier = Modifier.wrapContentWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Black)) { Text("نشر التعديلات", fontWeight = FontWeight.Bold) }
             }
             if (publishMessage.isNotBlank()) Text(publishMessage, color = MutedText, fontSize = 11.sp)
 
