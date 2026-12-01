@@ -2393,7 +2393,7 @@ private fun DeviceDetailsPage(device: HomePackage, onBack: () -> Unit) {
                         Text(content, color = Color(0xFF0B3B36), fontSize = 14.sp)
                     }
                 }
-                Text("مصدر المواصفات: TechAPI", color = Color(0xFF68736C), fontSize = 10.sp)
+                Text("مصدر المواصفات: TechAPI — ترخيص البيانات CC BY-SA 4.0", color = Color(0xFF68736C), fontSize = 10.sp)
             }
         }
     }
