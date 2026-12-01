@@ -112,7 +112,7 @@ internal object RemoteAdmin {
         tickerDirection: String, tickerLayout: String, tickerTopSpacing: Float, tickerSeparator: String, backgroundOpacity: Float,
         cardBorderWidth: Float, currencyCardHeight: Float, showTicker: Boolean, showHomeIntro: Boolean,
         homeGreeting: String, homeIntroTitle: String, homeIntroDescription: String,
-        homeIntroTitleSize: Float, homeIntroDescriptionSize: Float, splashImageUrl: String = "", splashDurationSeconds: Int = 5,
+        homeIntroTitleSize: Float, homeIntroDescriptionSize: Float, homeTopSpacing: Float, splashImageUrl: String = "", splashDurationSeconds: Int = 5,
         homePackages: List<HomePackage>, homePackageColumns: Int, applications: List<AppCatalogItem> = emptyList(), books: List<BookCatalogItem> = emptyList(),
         packageTitleFontSize: Float, packageDescriptionFontSize: Float,
         rectangleHeight: Float, rectangleImageSize: Float, rectangleTitleFontSize: Float, rectangleDescriptionFontSize: Float,
@@ -141,6 +141,7 @@ internal object RemoteAdmin {
             .put("home_intro_description", homeIntroDescription.trim().take(180))
             .put("home_intro_title_size_sp", homeIntroTitleSize.toInt())
             .put("home_intro_description_size_sp", homeIntroDescriptionSize.toInt())
+            .put("home_top_spacing_dp", homeTopSpacing.toInt().coerceIn(0, 120))
             .put("splash_image_url", splashImageUrl.trim().take(2048))
             .put("splash_duration_seconds", splashDurationSeconds.coerceIn(3, 50)))
         .put("promotions", JSONArray().apply { promoOffers.forEach { offer -> put(JSONObject().put("id", offer.id).put("title", offer.title.take(100)).put("text", offer.text.take(1000)).put("image_url", offer.imageUrl.take(2048)).put("enabled", offer.enabled).put("show_image", offer.showImage).put("show_order_button", offer.showOrderButton).put("image_shape", offer.imageShape).put("image_width_dp", offer.imageWidthDp.toInt()).put("image_height_dp", offer.imageHeightDp.toInt()).put("window_width_dp", offer.windowWidthDp.toInt()).put("window_height_dp", offer.windowHeightDp.toInt()).put("crop_image", offer.cropImage)) } })
