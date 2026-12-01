@@ -92,20 +92,9 @@ internal object PushNotifications {
 
     fun handleNewToken(context: Context, token: String) {
         Thread {
-            val refreshToken = AdminSessionStore.load(context)
-            if (refreshToken != null) {
-                val refreshed = RemoteAdmin.refreshSession(refreshToken)
-                if (refreshed.accessToken != null && refreshed.refreshToken != null) {
-                    AdminSessionStore.save(context, refreshed.refreshToken)
-                    if (registerToken(context, token, "admin", refreshed.accessToken)) {
-                        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                            .putString("registered_token", token)
-                            .putString("registered_role", "admin")
-                            .apply()
-                    }
-                    return@Thread
-                }
-            }
+            // Do not refresh an admin session here: the main activity owns refresh-token rotation.
+            // It will register the new FCM token with its current access token when active.
+            if (AdminSessionStore.load(context) != null) return@Thread
             if (registerToken(context, token, "customer", null)) {
                 context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                     .putString("registered_token", token)
