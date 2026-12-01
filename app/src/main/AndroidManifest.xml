@@ -7,6 +7,9 @@
         android:label="الأصيل للاتصالات"
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="alaseel_notifications" />
         <service
             android:name=".AlAseelMessagingService"
             android:exported="false">
