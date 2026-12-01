@@ -1951,6 +1951,8 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, splashDuratio
                     var itemShowImage by rememberSaveable { mutableStateOf(true) }
                     var itemTitleAlign by rememberSaveable { mutableStateOf("وسط") }
                     var itemDescriptionAlign by rememberSaveable { mutableStateOf("وسط") }
+                    var itemPriceAlign by rememberSaveable { mutableStateOf("وسط") }
+                    var itemOrderPosition by rememberSaveable { mutableStateOf("bottom") }
                     var itemShowOrderButton by rememberSaveable { mutableStateOf(true) }
                     var itemCardClickable by rememberSaveable { mutableStateOf(true) }
                     var appToDelete by remember { mutableStateOf<AppCatalogItem?>(null) }
@@ -1966,7 +1968,7 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, splashDuratio
                     val catalogTitle = when (catalogType) { "device" -> "الجهاز"; "accessory" -> "الإكسسوار"; else -> "التطبيق" }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         listOf("device" to "الأجهزة", "accessory" to "الإكسسوارات", "application" to "التطبيقات", "books" to "الكتب").forEach { (type, label) ->
-                            FilterChip(selected = catalogType == type, onClick = { catalogType = type; deviceSpecsJson = ""; deviceTechSlug = ""; deviceSearchQuery = ""; deviceTechResults = emptyList(); deviceImageResults = emptyList(); deviceSearchMessage = ""; editId = ""; appTitle = ""; appDescription = ""; appImage = ""; appTarget = ""; appType = "normal"; unitLabel = "كونزة"; unitQuantity = "1000"; usdRate = ""; itemPriceUsd = ""; itemAspect = "portrait"; itemRectHeight = 112f; itemImageSize = 88f; itemTitleSize = 17f; itemDescriptionSize = 12f; itemShowImage = true; itemTitleAlign = "وسط"; itemDescriptionAlign = "وسط"; itemShowOrderButton = true; itemCardClickable = true }, label = { Text(label, fontSize = 11.sp) })
+                            FilterChip(selected = catalogType == type, onClick = { catalogType = type; deviceSpecsJson = ""; deviceTechSlug = ""; deviceSearchQuery = ""; deviceTechResults = emptyList(); deviceImageResults = emptyList(); deviceSearchMessage = ""; editId = ""; appTitle = ""; appDescription = ""; appImage = ""; appTarget = ""; appType = "normal"; unitLabel = "كونزة"; unitQuantity = "1000"; usdRate = ""; itemPriceUsd = ""; itemAspect = "portrait"; itemRectHeight = 112f; itemImageSize = 88f; itemTitleSize = 17f; itemDescriptionSize = 12f; itemShowImage = true; itemTitleAlign = "وسط"; itemDescriptionAlign = "وسط"; itemPriceAlign = "وسط"; itemOrderPosition = "bottom"; itemShowOrderButton = true; itemCardClickable = true }, label = { Text(label, fontSize = 11.sp) })
                         }
                     }
                     if (catalogType == "books") {
@@ -2055,6 +2057,7 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, splashDuratio
                             }
                         }
                         if (itemAspect == "rectangle") {
+                            PackageSettingDropdown("مكان زر اطلب الآن", itemOrderPosition, listOf("bottom" to "أسفل", "right" to "داخل يمين", "left" to "داخل يسار")) { itemOrderPosition = it }
                             Text("ارتفاع البطاقة: ${itemRectHeight.toInt()} dp")
                             Slider(value = itemRectHeight, onValueChange = { itemRectHeight = it }, valueRange = 60f..300f)
                             Text("حجم الصورة: ${itemImageSize.toInt()} dp")
@@ -2067,10 +2070,9 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, splashDuratio
                             Slider(value = itemTitleSize, onValueChange = { itemTitleSize = it }, valueRange = 10f..28f)
                             Text("حجم الوصف: ${itemDescriptionSize.toInt()} sp")
                             Slider(value = itemDescriptionSize, onValueChange = { itemDescriptionSize = it }, valueRange = 8f..22f)
-                            Text("محاذاة الاسم")
-                            Row { listOf("يمين", "وسط", "يسار").forEach { v -> FilterChip(selected = itemTitleAlign == v, onClick = { itemTitleAlign = v }, label = { Text(v) }) } }
-                            Text("محاذاة الوصف")
-                            Row { listOf("يمين", "وسط", "يسار").forEach { v -> FilterChip(selected = itemDescriptionAlign == v, onClick = { itemDescriptionAlign = v }, label = { Text(v) }) } }
+                            PackageSettingDropdown("مكان اسم الإضافة", itemTitleAlign, listOf("يمين", "وسط", "يسار").map { it to it }) { itemTitleAlign = it }
+                            PackageSettingDropdown("مكان الوصف", itemDescriptionAlign, listOf("يمين", "وسط", "يسار").map { it to it }) { itemDescriptionAlign = it }
+                            PackageSettingDropdown("مكان السعر", itemPriceAlign, listOf("يمين", "وسط", "يسار").map { it to it }) { itemPriceAlign = it }
                         }
                         if (catalogType == "application") {
                             Text("نوع البطاقة")
@@ -2090,9 +2092,9 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, splashDuratio
                                 val rate = usdRate.toDoubleOrNull()
                                 if (appTitle.isNotBlank() && (catalogType != "application" || appType != "recharge" || (qty != null && qty > 0 && rate != null && rate > 0))) {
                                     val saveCatalogItem = {
-                                        val item = AppCatalogItem(id = editId.ifBlank { UUID.randomUUID().toString() }, title = appTitle.trim(), description = appDescription.trim(), imageUrl = appImage.trim(), targetUrl = appTarget.trim(), cardType = if (catalogType == "application") appType else "normal", rechargeUnitLabel = unitLabel.trim().ifBlank { "وحدة" }, rechargeUnitQuantity = qty ?: 1000.0, rechargeUsdPerUnit = rate, catalogType = catalogType, aspect = itemAspect, priceUsd = itemPriceUsd.replace(',', '.').trim(), rectangleHeight = itemRectHeight, rectangleImageSize = itemImageSize, rectangleTitleFontSize = itemTitleSize, rectangleDescriptionFontSize = itemDescriptionSize, rectangleShowImage = itemShowImage, rectangleTitleAlign = itemTitleAlign, rectangleDescriptionAlign = itemDescriptionAlign, showOrderButton = itemShowOrderButton, cardClickable = itemCardClickable, specificationsJson = if (catalogType == "device") deviceSpecsJson else "", techApiSlug = if (catalogType == "device") deviceTechSlug else "")
+                                        val item = AppCatalogItem(id = editId.ifBlank { UUID.randomUUID().toString() }, title = appTitle.trim(), description = appDescription.trim(), imageUrl = appImage.trim(), targetUrl = appTarget.trim(), cardType = if (catalogType == "application") appType else "normal", rechargeUnitLabel = unitLabel.trim().ifBlank { "وحدة" }, rechargeUnitQuantity = qty ?: 1000.0, rechargeUsdPerUnit = rate, catalogType = catalogType, aspect = itemAspect, priceUsd = itemPriceUsd.replace(',', '.').trim(), rectangleHeight = itemRectHeight, rectangleImageSize = itemImageSize, rectangleTitleFontSize = itemTitleSize, rectangleDescriptionFontSize = itemDescriptionSize, rectangleShowImage = itemShowImage, rectangleTitleAlign = itemTitleAlign, rectangleDescriptionAlign = itemDescriptionAlign, rectanglePriceAlign = itemPriceAlign, rectangleOrderPosition = itemOrderPosition, showOrderButton = itemShowOrderButton, cardClickable = itemCardClickable, specificationsJson = if (catalogType == "device") deviceSpecsJson else "", techApiSlug = if (catalogType == "device") deviceTechSlug else "")
                                         onApplications(if (editId.isBlank()) applications + item else applications.map { if (it.id == editId) item else it })
-                                        editId = ""; appTitle = ""; appDescription = ""; appImage = ""; appTarget = ""; appType = "normal"; unitLabel = "كونزة"; unitQuantity = "1000"; usdRate = ""; itemPriceUsd = ""; itemAspect = "portrait"; itemRectHeight = 112f; itemImageSize = 88f; itemTitleSize = 17f; itemDescriptionSize = 12f; itemShowImage = true; itemTitleAlign = "وسط"; itemDescriptionAlign = "وسط"; itemShowOrderButton = true; itemCardClickable = true; deviceSpecsJson = ""; deviceTechSlug = ""; deviceSearchQuery = ""; deviceTechResults = emptyList(); deviceImageResults = emptyList(); deviceSearchMessage = ""
+                                        editId = ""; appTitle = ""; appDescription = ""; appImage = ""; appTarget = ""; appType = "normal"; unitLabel = "كونزة"; unitQuantity = "1000"; usdRate = ""; itemPriceUsd = ""; itemAspect = "portrait"; itemRectHeight = 112f; itemImageSize = 88f; itemTitleSize = 17f; itemDescriptionSize = 12f; itemShowImage = true; itemTitleAlign = "وسط"; itemDescriptionAlign = "وسط"; itemPriceAlign = "وسط"; itemOrderPosition = "bottom"; itemShowOrderButton = true; itemCardClickable = true; deviceSpecsJson = ""; deviceTechSlug = ""; deviceSearchQuery = ""; deviceTechResults = emptyList(); deviceImageResults = emptyList(); deviceSearchMessage = ""
                                     }
                                     if (catalogType == "device" && appImage.startsWith("data:image/")) {
                                         deviceSearchScope.launch {
@@ -2112,7 +2114,7 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, splashDuratio
                                     }
                                 }
                             }
-                            OutlinedButton(onClick = { editId = ""; appTitle = ""; appDescription = ""; appImage = ""; appTarget = ""; appType = "normal"; unitLabel = "كونزة"; unitQuantity = "1000"; usdRate = ""; itemPriceUsd = ""; itemAspect = "portrait"; itemRectHeight = 112f; itemImageSize = 88f; itemTitleSize = 17f; itemDescriptionSize = 12f; itemShowImage = true; itemTitleAlign = "وسط"; itemDescriptionAlign = "وسط"; itemShowOrderButton = true; itemCardClickable = true }) { Text("عنصر جديد") }
+                            OutlinedButton(onClick = { editId = ""; appTitle = ""; appDescription = ""; appImage = ""; appTarget = ""; appType = "normal"; unitLabel = "كونزة"; unitQuantity = "1000"; usdRate = ""; itemPriceUsd = ""; itemAspect = "portrait"; itemRectHeight = 112f; itemImageSize = 88f; itemTitleSize = 17f; itemDescriptionSize = 12f; itemShowImage = true; itemTitleAlign = "وسط"; itemDescriptionAlign = "وسط"; itemPriceAlign = "وسط"; itemOrderPosition = "bottom"; itemShowOrderButton = true; itemCardClickable = true }) { Text("عنصر جديد") }
                         }
                         val catalogItems = applications.filter { it.catalogType == catalogType }
                         if (catalogItems.isEmpty()) Text("لم تتم إضافة عناصر بعد.", color = MutedText)
@@ -2125,7 +2127,7 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, splashDuratio
                                         if (catalogType == "application") Text(if (app.cardType == "recharge") "بطاقة شحن ذكية" else "بطاقة عادية", color = Gold, fontSize = 11.sp)
                                         if (app.description.isNotBlank()) Text(app.description, color = MutedText, fontSize = 11.sp)
                                     }
-                                    TextButton(onClick = { editId = app.id; appTitle = app.title; appDescription = app.description; appImage = app.imageUrl; appTarget = app.targetUrl; appType = app.cardType; unitLabel = app.rechargeUnitLabel; unitQuantity = app.rechargeUnitQuantity.toString(); usdRate = app.rechargeUsdPerUnit?.toString().orEmpty(); itemPriceUsd = app.priceUsd; itemAspect = app.aspect; itemRectHeight = app.rectangleHeight; itemImageSize = app.rectangleImageSize; itemTitleSize = app.rectangleTitleFontSize; itemDescriptionSize = app.rectangleDescriptionFontSize; itemShowImage = app.rectangleShowImage; itemTitleAlign = app.rectangleTitleAlign; itemDescriptionAlign = app.rectangleDescriptionAlign; itemShowOrderButton = app.showOrderButton; itemCardClickable = app.cardClickable; deviceSpecsJson = app.specificationsJson; deviceTechSlug = app.techApiSlug; deviceSearchQuery = app.title }) { Text("تعديل") }
+                                    TextButton(onClick = { editId = app.id; appTitle = app.title; appDescription = app.description; appImage = app.imageUrl; appTarget = app.targetUrl; appType = app.cardType; unitLabel = app.rechargeUnitLabel; unitQuantity = app.rechargeUnitQuantity.toString(); usdRate = app.rechargeUsdPerUnit?.toString().orEmpty(); itemPriceUsd = app.priceUsd; itemAspect = app.aspect; itemRectHeight = app.rectangleHeight; itemImageSize = app.rectangleImageSize; itemTitleSize = app.rectangleTitleFontSize; itemDescriptionSize = app.rectangleDescriptionFontSize; itemShowImage = app.rectangleShowImage; itemTitleAlign = app.rectangleTitleAlign; itemDescriptionAlign = app.rectangleDescriptionAlign; itemPriceAlign = app.rectanglePriceAlign; itemOrderPosition = app.rectangleOrderPosition; itemShowOrderButton = app.showOrderButton; itemCardClickable = app.cardClickable; deviceSpecsJson = app.specificationsJson; deviceTechSlug = app.techApiSlug; deviceSearchQuery = app.title }) { Text("تعديل") }
                                     TextButton(onClick = { appToDelete = app }) { Text("حذف", color = Color(0xFFB3261E)) }
                                 }
                             }
