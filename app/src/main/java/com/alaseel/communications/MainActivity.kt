@@ -12,6 +12,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -228,6 +235,19 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
     var bottomBarLabelSize by remember { mutableFloatStateOf(prefs.getFloat("bottom_bar_label_size", 11f)) }
     var bottomBarItemSpacing by remember { mutableFloatStateOf(prefs.getFloat("bottom_bar_item_spacing", 0f)) }
     var bottomBarShowLabels by remember { mutableStateOf(prefs.getBoolean("bottom_bar_show_labels", true)) }
+    var bottomBarAutoHideEnabled by remember { mutableStateOf(prefs.getBoolean("bottom_bar_auto_hide_enabled", false)) }
+    var bottomBarVisible by remember { mutableStateOf(true) }
+    val bottomBarScrollConnection = remember(bottomBarAutoHideEnabled) {
+        object : NestedScrollConnection {
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (bottomBarAutoHideEnabled) {
+                    if (consumed.y < -1f) bottomBarVisible = false
+                    else if (consumed.y > 1f) bottomBarVisible = true
+                }
+                return Offset.Zero
+            }
+        }
+    }
     var homePackageColumns by remember { mutableIntStateOf(3) }
     var packageTitleFontSize by remember { mutableFloatStateOf(15f) }
     var packageDescriptionFontSize by remember { mutableFloatStateOf(11f) }
@@ -370,14 +390,18 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                     modifier = Modifier.fillMaxSize().graphicsLayer { alpha = backgroundOpacity / 100f }
                 )
             Scaffold(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().nestedScroll(bottomBarScrollConnection),
                 containerColor = Color.Transparent,
                 topBar = {},
                 bottomBar = {
-                    if (initialRemoteConfigLoaded && !splashVisible) {
+                    AnimatedVisibility(
+                        visible = initialRemoteConfigLoaded && !splashVisible && (!bottomBarAutoHideEnabled || bottomBarVisible),
+                        enter = slideInVertically { it },
+                        exit = slideOutVertically { it }
+                    ) {
                         NavigationBar(modifier = Modifier.height(bottomBarHeight.dp), containerColor = DeepGreen) {
                             listOf(Triple("home", "الرئيسية", Icons.Default.Home), Triple("exchange", "البورصة", Icons.Default.ShowChart), Triple("admin", "الإدارة", Icons.Default.Settings)).forEach { item ->
-                                NavigationBarItem(modifier = Modifier.padding(horizontal = bottomBarItemSpacing.dp), selected = page == item.first, onClick = { page = item.first }, icon = { Icon(item.third, null, modifier = Modifier.size(bottomBarIconSize.dp)) }, label = if (bottomBarShowLabels) ({ Text(item.second, fontSize = bottomBarLabelSize.sp) }) else null, alwaysShowLabel = bottomBarShowLabels, colors = NavigationBarItemDefaults.colors(selectedIconColor = DeepGreen, selectedTextColor = Color.White, indicatorColor = Gold, unselectedIconColor = Color(0xFFE8E1D0), unselectedTextColor = Color(0xFFE8E1D0)))
+                                NavigationBarItem(modifier = Modifier.padding(horizontal = bottomBarItemSpacing.dp), selected = page == item.first, onClick = { page = item.first; bottomBarVisible = true }, icon = { Icon(item.third, null, modifier = Modifier.size(bottomBarIconSize.dp)) }, label = if (bottomBarShowLabels) ({ Text(item.second, fontSize = bottomBarLabelSize.sp) }) else null, alwaysShowLabel = bottomBarShowLabels, colors = NavigationBarItemDefaults.colors(selectedIconColor = DeepGreen, selectedTextColor = Color.White, indicatorColor = Gold, unselectedIconColor = Color(0xFFE8E1D0), unselectedTextColor = Color(0xFFE8E1D0)))
                             }
                         }
                     }
@@ -578,7 +602,8 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                             bottomBarIconSize = bottomBarIconSize, onBottomBarIconSize = { bottomBarIconSize = it; prefs.edit().putFloat("bottom_bar_icon_size", it).apply() },
                             bottomBarLabelSize = bottomBarLabelSize, onBottomBarLabelSize = { bottomBarLabelSize = it; prefs.edit().putFloat("bottom_bar_label_size", it).apply() },
                             bottomBarItemSpacing = bottomBarItemSpacing, onBottomBarItemSpacing = { bottomBarItemSpacing = it; prefs.edit().putFloat("bottom_bar_item_spacing", it).apply() },
-                            bottomBarShowLabels = bottomBarShowLabels, onBottomBarShowLabels = { bottomBarShowLabels = it; prefs.edit().putBoolean("bottom_bar_show_labels", it).apply() }
+                            bottomBarShowLabels = bottomBarShowLabels, onBottomBarShowLabels = { bottomBarShowLabels = it; prefs.edit().putBoolean("bottom_bar_show_labels", it).apply() },
+                            bottomBarAutoHideEnabled = bottomBarAutoHideEnabled, onBottomBarAutoHideEnabled = { bottomBarAutoHideEnabled = it; bottomBarVisible = true; prefs.edit().putBoolean("bottom_bar_auto_hide_enabled", it).apply() }
                         )
                     }
                     }
@@ -1779,7 +1804,7 @@ private fun HomePage(showIntro: Boolean, greeting: String, introTitle: String, d
 }
 
 @Composable
-private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, splashDurationSeconds: Int, onSplashDurationSeconds: (Int) -> Unit, showTicker: Boolean, onShowTicker: (Boolean) -> Unit, showHomeIntro: Boolean, onShowHomeIntro: (Boolean) -> Unit, homeGreeting: String, onHomeGreeting: (String) -> Unit, homeIntroTitle: String, onHomeIntroTitle: (String) -> Unit, homeIntroDescription: String, onHomeIntroDescription: (String) -> Unit, homeIntroTitleSize: Float, onHomeIntroTitleSize: (Float) -> Unit, homeIntroDescriptionSize: Float, onHomeIntroDescriptionSize: (Float) -> Unit, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, currencyCardHeight: Float, onCurrencyCardHeight: (Float) -> Unit, onLogin: (String, String) -> Unit, onForgotPassword: (String) -> Unit, rechargeDollarRate: Double, onRechargeDollarRate: (Double) -> Unit, orderWhatsapp: String, onOrderWhatsapp: (String) -> Unit, orderMessage: String, onOrderMessage: (String) -> Unit, showOrderButton: Boolean, onShowOrderButton: (Boolean) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerTopSpacing: Float, onTickerTopSpacing: (Float) -> Unit, tickerSeparator: String, onTickerSeparator: (String) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit, onPublish: () -> Unit, publishMessage: String, supportSettings: SupportUiSettings, onSupportSettings: (SupportUiSettings) -> Unit, onSupportAdmin: () -> Unit, homePackages: List<HomePackage>, homePackageColumns: Int, onHomePackages: (List<HomePackage>) -> Unit, onHomePackageColumns: (Int) -> Unit, packageTitleFontSize: Float, onPackageTitleFontSize: (Float) -> Unit, packageDescriptionFontSize: Float, onPackageDescriptionFontSize: (Float) -> Unit, rectangleHeight: Float, onRectangleHeight: (Float) -> Unit, rectangleImageSize: Float, onRectangleImageSize: (Float) -> Unit, rectangleTitleFontSize: Float, onRectangleTitleFontSize: (Float) -> Unit, rectangleDescriptionFontSize: Float, onRectangleDescriptionFontSize: (Float) -> Unit, rectangleShowImage: Boolean, onRectangleShowImage: (Boolean) -> Unit, rectangleTitleAlign: String, onRectangleTitleAlign: (String) -> Unit, rectangleDescriptionAlign: String, onRectangleDescriptionAlign: (String) -> Unit, rectangleClickable: Boolean, onRectangleClickable: (Boolean) -> Unit, onAddAdmin: (String, String) -> Unit, bottomBarHeight: Float = 78f, onBottomBarHeight: (Float) -> Unit = {}, bottomBarIconSize: Float = 24f, onBottomBarIconSize: (Float) -> Unit = {}, bottomBarLabelSize: Float = 11f, onBottomBarLabelSize: (Float) -> Unit = {}, bottomBarItemSpacing: Float = 0f, onBottomBarItemSpacing: (Float) -> Unit = {}, bottomBarShowLabels: Boolean = true, onBottomBarShowLabels: (Boolean) -> Unit = {}, applications: List<AppCatalogItem> = emptyList(), onApplications: (List<AppCatalogItem>) -> Unit = {}, books: List<BookCatalogItem> = emptyList(), onBooks: (List<BookCatalogItem>) -> Unit = {}, promoOffers: List<PromoOffer> = emptyList(), onPromoOffers: (List<PromoOffer>) -> Unit = {}) {
+private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, splashDurationSeconds: Int, onSplashDurationSeconds: (Int) -> Unit, showTicker: Boolean, onShowTicker: (Boolean) -> Unit, showHomeIntro: Boolean, onShowHomeIntro: (Boolean) -> Unit, homeGreeting: String, onHomeGreeting: (String) -> Unit, homeIntroTitle: String, onHomeIntroTitle: (String) -> Unit, homeIntroDescription: String, onHomeIntroDescription: (String) -> Unit, homeIntroTitleSize: Float, onHomeIntroTitleSize: (Float) -> Unit, homeIntroDescriptionSize: Float, onHomeIntroDescriptionSize: (Float) -> Unit, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, currencyCardHeight: Float, onCurrencyCardHeight: (Float) -> Unit, onLogin: (String, String) -> Unit, onForgotPassword: (String) -> Unit, rechargeDollarRate: Double, onRechargeDollarRate: (Double) -> Unit, orderWhatsapp: String, onOrderWhatsapp: (String) -> Unit, orderMessage: String, onOrderMessage: (String) -> Unit, showOrderButton: Boolean, onShowOrderButton: (Boolean) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerTopSpacing: Float, onTickerTopSpacing: (Float) -> Unit, tickerSeparator: String, onTickerSeparator: (String) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit, onPublish: () -> Unit, publishMessage: String, supportSettings: SupportUiSettings, onSupportSettings: (SupportUiSettings) -> Unit, onSupportAdmin: () -> Unit, homePackages: List<HomePackage>, homePackageColumns: Int, onHomePackages: (List<HomePackage>) -> Unit, onHomePackageColumns: (Int) -> Unit, packageTitleFontSize: Float, onPackageTitleFontSize: (Float) -> Unit, packageDescriptionFontSize: Float, onPackageDescriptionFontSize: (Float) -> Unit, rectangleHeight: Float, onRectangleHeight: (Float) -> Unit, rectangleImageSize: Float, onRectangleImageSize: (Float) -> Unit, rectangleTitleFontSize: Float, onRectangleTitleFontSize: (Float) -> Unit, rectangleDescriptionFontSize: Float, onRectangleDescriptionFontSize: (Float) -> Unit, rectangleShowImage: Boolean, onRectangleShowImage: (Boolean) -> Unit, rectangleTitleAlign: String, onRectangleTitleAlign: (String) -> Unit, rectangleDescriptionAlign: String, onRectangleDescriptionAlign: (String) -> Unit, rectangleClickable: Boolean, onRectangleClickable: (Boolean) -> Unit, onAddAdmin: (String, String) -> Unit, bottomBarHeight: Float = 78f, onBottomBarHeight: (Float) -> Unit = {}, bottomBarIconSize: Float = 24f, onBottomBarIconSize: (Float) -> Unit = {}, bottomBarLabelSize: Float = 11f, onBottomBarLabelSize: (Float) -> Unit = {}, bottomBarItemSpacing: Float = 0f, onBottomBarItemSpacing: (Float) -> Unit = {}, bottomBarShowLabels: Boolean = true, onBottomBarShowLabels: (Boolean) -> Unit = {}, bottomBarAutoHideEnabled: Boolean = false, onBottomBarAutoHideEnabled: (Boolean) -> Unit = {}, applications: List<AppCatalogItem> = emptyList(), onApplications: (List<AppCatalogItem>) -> Unit = {}, books: List<BookCatalogItem> = emptyList(), onBooks: (List<BookCatalogItem>) -> Unit = {}, promoOffers: List<PromoOffer> = emptyList(), onPromoOffers: (List<PromoOffer>) -> Unit = {}) {
     if (!isAdmin) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             var user by rememberSaveable { mutableStateOf("") }
@@ -1938,6 +1963,13 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, splashDuratio
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("إظهار أسماء الأقسام", modifier = Modifier.weight(1f), color = Cream)
                         Switch(checked = bottomBarShowLabels, onCheckedChange = onBottomBarShowLabels)
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("إخفاء الشريط السفلي تلقائياً", color = Cream)
+                            Text("يختفي عند التمرير للأسفل ويظهر عند التمرير للأعلى", color = MutedText, fontSize = 11.sp)
+                        }
+                        Switch(checked = bottomBarAutoHideEnabled, onCheckedChange = onBottomBarAutoHideEnabled)
                     }
                     Text("انشر التعديلات من صفحة النشر لتصل إلى جميع الأجهزة.", color = MutedText, fontSize = 11.sp)
                 }
