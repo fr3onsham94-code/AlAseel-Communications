@@ -4,7 +4,14 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val copyEntryScreenResource = tasks.register<Copy>("copyEntryScreenResource") {
+    from(rootProject.file("شاشة الدخول .png"))
+    into(layout.buildDirectory.dir("generated/entryScreenRes/drawable-nodpi"))
+    rename { "entry_screen.png" }
+}
+
 android {
+    sourceSets.getByName("main").res.srcDir(layout.buildDirectory.dir("generated/entryScreenRes"))
     namespace = "com.alaseel.communications"
     compileSdk = 35
 
@@ -22,6 +29,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(copyEntryScreenResource)
 }
 
 dependencies {
