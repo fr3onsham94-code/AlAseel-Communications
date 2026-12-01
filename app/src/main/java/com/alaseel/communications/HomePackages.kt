@@ -41,10 +41,10 @@ internal data class BookCatalogItem(val id: String, val title: String, val descr
 internal fun booksToJson(books: List<BookCatalogItem>) = JSONArray().apply { books.forEach { put(it.toJson()) } }
 internal fun booksFromJson(array: JSONArray) = (0 until array.length()).mapNotNull { array.optJSONObject(it)?.let(BookCatalogItem::fromJson) }
 
-internal data class AppCatalogItem(val id: String, val title: String, val description: String = "", val imageUrl: String = "", val targetUrl: String = "", val enabled: Boolean = true, val cardType: String = "normal", val rechargeUnitLabel: String = "كونزة", val rechargeUnitQuantity: Double = 1000.0, val rechargeUsdPerUnit: Double? = null) {
-    fun toJson() = JSONObject().put("id", id).put("title", title).put("description", description).put("image_url", imageUrl).put("target_url", targetUrl).put("enabled", enabled).put("card_type", cardType).put("recharge_unit_label", rechargeUnitLabel).put("recharge_unit_quantity", rechargeUnitQuantity).put("recharge_usd_per_unit", rechargeUsdPerUnit)
+internal data class AppCatalogItem(val id: String, val title: String, val description: String = "", val imageUrl: String = "", val targetUrl: String = "", val enabled: Boolean = true, val cardType: String = "normal", val rechargeUnitLabel: String = "كونزة", val rechargeUnitQuantity: Double = 1000.0, val rechargeUsdPerUnit: Double? = null, val catalogType: String = "application") {
+    fun toJson() = JSONObject().put("id", id).put("title", title).put("description", description).put("image_url", imageUrl).put("target_url", targetUrl).put("enabled", enabled).put("card_type", cardType).put("recharge_unit_label", rechargeUnitLabel).put("recharge_unit_quantity", rechargeUnitQuantity).put("recharge_usd_per_unit", rechargeUsdPerUnit).put("catalog_type", catalogType)
     companion object {
-        fun fromJson(json: JSONObject) = AppCatalogItem(json.optString("id").ifBlank { UUID.randomUUID().toString() }, json.optString("title"), json.optString("description"), json.optString("image_url"), json.optString("target_url"), json.optBoolean("enabled", true), json.optString("card_type", "normal").takeIf { it in setOf("normal", "recharge") } ?: "normal", json.optString("recharge_unit_label", "كونزة"), json.optDouble("recharge_unit_quantity", 1000.0).takeIf { it.isFinite() && it > 0 } ?: 1000.0, json.optDouble("recharge_usd_per_unit", Double.NaN).takeIf { it.isFinite() && it > 0 })
+        fun fromJson(json: JSONObject) = AppCatalogItem(json.optString("id").ifBlank { UUID.randomUUID().toString() }, json.optString("title"), json.optString("description"), json.optString("image_url"), json.optString("target_url"), json.optBoolean("enabled", true), json.optString("card_type", "normal").takeIf { it in setOf("normal", "recharge") } ?: "normal", json.optString("recharge_unit_label", "كونزة"), json.optDouble("recharge_unit_quantity", 1000.0).takeIf { it.isFinite() && it > 0 } ?: 1000.0, json.optDouble("recharge_usd_per_unit", Double.NaN).takeIf { it.isFinite() && it > 0 }, json.optString("catalog_type", "application").takeIf { it in setOf("application", "device", "accessory") } ?: "application")
     }
 }
 internal fun appsToJson(apps: List<AppCatalogItem>) = JSONArray().apply { apps.forEach { put(it.toJson()) } }
@@ -316,7 +316,9 @@ internal fun HomePackagesAdminSection(
     var settingsPage by rememberSaveable { mutableStateOf("") }
     var showAppsPicker by remember { mutableStateOf(false) }
     var selectedAppIds by remember { mutableStateOf(setOf<String>()) }
+    var selectedCatalogType by remember { mutableStateOf("application") }
     var showBooksPicker by remember { mutableStateOf(false) }
+    var selectedBookIds by remember { mutableStateOf(setOf<String>()) }
     var packageToDelete by remember { mutableStateOf<HomePackage?>(null) }
 
     val context = LocalContext.current
@@ -532,15 +534,21 @@ internal fun HomePackagesAdminSection(
                         color = Color(0xFF68736C),
                         fontSize = 11.sp
                     )
-                    OutlinedButton(onClick = { selectedAppIds = emptySet(); showAppsPicker = true }, modifier = Modifier.fillMaxWidth()) { Text("إضافة تطبيقات من المكتبة") }
+                    OutlinedButton(onClick = { selectedAppIds = emptySet(); selectedCatalogType = "application"; showAppsPicker = true }, modifier = Modifier.fillMaxWidth()) { Text("إضافة عناصر من الإضافات") }
                     if (showAppsPicker) {
                         AlertDialog(
                             onDismissRequest = { showAppsPicker = false; selectedAppIds = emptySet() },
-                            title = { Text("اختيار عدة تطبيقات") },
+                            title = { Text("اختيار عدة عناصر") },
                             text = {
-                                Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    if (applications.none { it.enabled }) Text("ما في تطبيقات مضافة بقسم إدارة التطبيقات بعد.")
-                                    applications.filter { it.enabled }.forEach { app ->
+                                Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        listOf("application" to "التطبيقات", "device" to "الأجهزة", "accessory" to "الإكسسوارات").forEach { (type, label) ->
+                                            FilterChip(selected = selectedCatalogType == type, onClick = { selectedCatalogType = type; selectedAppIds = emptySet() }, label = { Text(label, fontSize = 11.sp) })
+                                        }
+                                    }
+                                    val catalogItems = applications.filter { it.enabled && it.catalogType == selectedCatalogType }
+                                    if (catalogItems.isEmpty()) Text("لا توجد عناصر مضافة بهذا القسم بعد.")
+                                    catalogItems.forEach { app ->
                                         val alreadyAdded = packages.any { it.parentId == currentParentId && it.catalogAppId == app.id }
                                         val selected = alreadyAdded || app.id in selectedAppIds
                                         Row(Modifier.fillMaxWidth().clickable {
@@ -562,7 +570,7 @@ internal fun HomePackagesAdminSection(
                             },
                             confirmButton = {
                                 TextButton(onClick = {
-                                    val additions = applications.filter { app -> app.enabled && app.id in selectedAppIds && packages.none { p -> p.parentId == currentParentId && p.catalogAppId == app.id } }
+                                    val additions = applications.filter { app -> app.enabled && app.catalogType == selectedCatalogType && app.id in selectedAppIds && packages.none { p -> p.parentId == currentParentId && p.catalogAppId == app.id } }
                                         .map { app -> HomePackage(id = UUID.randomUUID().toString(), parentId = currentParentId, title = app.title, description = app.description, imageUrl = app.imageUrl, targetUrl = app.targetUrl, cardType = app.cardType, rechargeUnitLabel = app.rechargeUnitLabel, rechargeUnitQuantity = app.rechargeUnitQuantity, rechargeUsdPerUnit = app.rechargeUsdPerUnit, catalogAppId = app.id) }
                                     if (additions.isNotEmpty()) onPackages(packages + additions)
                                     showAppsPicker = false
@@ -572,22 +580,22 @@ internal fun HomePackagesAdminSection(
                             dismissButton = { TextButton(onClick = { showAppsPicker = false; selectedAppIds = emptySet() }) { Text("إلغاء") } }
                         )
                     }
-                    OutlinedButton(onClick = { showBooksPicker = true }, modifier = Modifier.fillMaxWidth()) { Text("إضافة كتب من المكتبة") }
+                    OutlinedButton(onClick = { selectedBookIds = emptySet(); showBooksPicker = true }, modifier = Modifier.fillMaxWidth()) { Text("إضافة كتب من المكتبة") }
                     if (showBooksPicker) {
                         AlertDialog(
-                            onDismissRequest = { showBooksPicker = false },
-                            title = { Text("اختيار كتب") },
+                            onDismissRequest = { showBooksPicker = false; selectedBookIds = emptySet() },
+                            title = { Text("اختيار عدة كتب") },
                             text = {
                                 Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    if (books.none { it.enabled }) Text("ما في كتب مضافة بقسم إدارة الكتب بعد.")
+                                    if (books.none { it.enabled }) Text("ما في كتب مضافة بقسم الإضافات بعد.")
                                     books.filter { it.enabled }.forEach { book ->
                                         val alreadyAdded = packages.any { it.parentId == currentParentId && it.catalogBookId == book.id }
+                                        val selected = alreadyAdded || book.id in selectedBookIds
                                         Row(Modifier.fillMaxWidth().clickable {
-                                            if (!alreadyAdded) onPackages(packages + HomePackage(id = UUID.randomUUID().toString(), parentId = currentParentId, title = book.title, description = book.description, imageUrl = book.imageUrl, targetUrl = book.fileUrl, aspect = book.aspect, catalogBookId = book.id))
+                                            if (!alreadyAdded) selectedBookIds = if (selected) selectedBookIds - book.id else selectedBookIds + book.id
                                         }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            Checkbox(checked = alreadyAdded, onCheckedChange = { checked ->
-                                                if (checked && !alreadyAdded) onPackages(packages + HomePackage(id = UUID.randomUUID().toString(), parentId = currentParentId, title = book.title, description = book.description, imageUrl = book.imageUrl, targetUrl = book.fileUrl, catalogBookId = book.id))
-                                                else if (!checked && alreadyAdded) onPackages(packages.filterNot { it.parentId == currentParentId && it.catalogBookId == book.id })
+                                            Checkbox(checked = selected, enabled = !alreadyAdded, onCheckedChange = { checked ->
+                                                selectedBookIds = if (checked) selectedBookIds + book.id else selectedBookIds - book.id
                                             })
                                             if (book.imageUrl.isNotBlank()) AsyncImage(model = book.imageUrl, contentDescription = null, modifier = Modifier.size(42.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
                                             Column(Modifier.weight(1f).padding(start = 8.dp)) {
@@ -600,7 +608,14 @@ internal fun HomePackagesAdminSection(
                                     }
                                 }
                             },
-                            confirmButton = { TextButton(onClick = { showBooksPicker = false }) { Text("تم") } }
+                            confirmButton = { TextButton(onClick = {
+                                val additions = books.filter { book -> book.enabled && book.id in selectedBookIds && packages.none { it.parentId == currentParentId && it.catalogBookId == book.id } }
+                                    .map { book -> HomePackage(id = UUID.randomUUID().toString(), parentId = currentParentId, title = book.title, description = book.description, imageUrl = book.imageUrl, targetUrl = book.fileUrl, aspect = book.aspect, catalogBookId = book.id) }
+                                if (additions.isNotEmpty()) onPackages(packages + additions)
+                                showBooksPicker = false
+                                selectedBookIds = emptySet()
+                            }) { Text("إضافة المحدد (${selectedBookIds.size})") } },
+                            dismissButton = { TextButton(onClick = { showBooksPicker = false; selectedBookIds = emptySet() }) { Text("إلغاء") } }
                         )
                     }
                     OutlinedTextField(title, { title = it }, label = { Text("اسم الباقة") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
