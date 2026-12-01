@@ -1,0 +1,28 @@
+{
+  "project_info": {
+    "project_number": "1096322834515",
+    "project_id": "alaseel-communications",
+    "storage_bucket": "alaseel-communications.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1096322834515:android:133c827fa0e303bb7f26a6",
+        "android_client_info": {
+          "package_name": "com.alaseel.communications"
+        }
+      },
+      "api_key": [
+        {
+          "current_key": "AIzaSyD8sG5LAhivQ7IPKMgd-KTqg-P-vCPPCZY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
