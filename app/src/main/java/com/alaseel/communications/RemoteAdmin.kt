@@ -11,6 +11,8 @@ import java.net.URL
 
 internal data class AdminSignInResult(val accessToken: String? = null, val refreshToken: String? = null, val expiresInSeconds: Int = 3600, val error: String? = null, val invalidSession: Boolean = false)
 internal data class BookUploadResult(val url: String? = null, val error: String? = null)
+internal data class DeviceCatalogSearchResult(val name: String, val slug: String, val brand: String = "", val detailJson: String)
+internal data class DeviceImageSearchResult(val name: String, val imageUrl: String, val deviceId: String = "")
 
 internal object RemoteAdmin {
     private const val PROJECT_URL = "https://dthlgsygegtuisnnfhpa.supabase.co"
@@ -187,6 +189,85 @@ internal object RemoteAdmin {
         }
     }
 
+
+
+    /**
+     * TechAPI is a public static JSON dump. Cache its compact smartphone index locally
+     * for seven days; each selected model is then fetched by its stable slug.
+     */
+    fun searchTechDevices(context: Context, query: String): List<DeviceCatalogSearchResult> {
+        val q = query.trim()
+        require(q.length >= 2) { "اكتب حرفين على الأقل للبحث" }
+        val cache = java.io.File(context.cacheDir, "techapi-smartphones-index.json")
+        val indexText = if (cache.exists() && System.currentTimeMillis() - cache.lastModified() < 7L * 24 * 60 * 60 * 1000) {
+            cache.readText(Charsets.UTF_8)
+        } else {
+            val connection = (URL("https://gettechapi.github.io/TechAPI/v1/smartphones/index.json").openConnection() as HttpURLConnection).apply {
+                connectTimeout = 20000
+                readTimeout = 90000
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("User-Agent", "AlAseel-Communications/1.0")
+            }
+            try {
+                if (connection.responseCode !in 200..299) throw IllegalStateException("تعذر تحميل فهرس الأجهزة من TechAPI (HTTP ${connection.responseCode})")
+                connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }.also { cache.writeText(it, Charsets.UTF_8) }
+            } finally { connection.disconnect() }
+        }
+        val results = JSONObject(indexText).optJSONArray("results") ?: JSONArray()
+        val matches = ArrayList<DeviceCatalogSearchResult>()
+        val normalized = q.lowercase()
+        for (i in 0 until results.length()) {
+            val item = results.optJSONObject(i) ?: continue
+            val name = item.optString("name")
+            val slug = item.optString("slug")
+            if (name.isBlank() || slug.isBlank()) continue
+            if (name.contains(normalized, true) || slug.replace('-', ' ').contains(normalized, true)) {
+                matches.add(DeviceCatalogSearchResult(name, slug, item.optString("brand"), ""))
+                if (matches.size >= 20) break
+            }
+        }
+        return matches.map { item ->
+            val detailUrl = "https://gettechapi.github.io/TechAPI/v1/smartphones/${item.slug}/index.json"
+            val detailConnection = (URL(detailUrl).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 15000
+                readTimeout = 25000
+                setRequestProperty("Accept", "application/json")
+            }
+            val detail = try {
+                if (detailConnection.responseCode !in 200..299) throw IllegalStateException("تعذر جلب مواصفات ${item.name}")
+                detailConnection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            } finally { detailConnection.disconnect() }
+            item.copy(detailJson = detail, brand = runCatching { JSONObject(detail).optJSONObject("brand")?.optString("name").orEmpty() }.getOrDefault(item.brand))
+        }
+    }
+
+    fun searchMobileDeviceImages(query: String, accessToken: String): List<DeviceImageSearchResult> {
+        val encoded = java.net.URLEncoder.encode(query.trim(), "UTF-8")
+        val connection = (URL("$PROJECT_URL/functions/v1/device-catalog?name=$encoded").openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 15000
+            readTimeout = 30000
+            setRequestProperty("apikey", PUBLISHABLE_KEY)
+            setRequestProperty("Authorization", "Bearer $accessToken")
+            setRequestProperty("Accept", "application/json")
+        }
+        return try {
+            val code = connection.responseCode
+            val body = (if (code in 200..299) connection.inputStream else connection.errorStream)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            if (code !in 200..299) {
+                val message = runCatching { JSONObject(body).optString("error") }.getOrDefault("")
+                throw IllegalStateException(message.ifBlank { "تعذر البحث عن الصور (HTTP $code)" })
+            }
+            val root = JSONObject(body)
+            val array = root.optJSONArray("results") ?: root.optJSONArray("devices") ?: root.optJSONArray("data") ?: JSONArray()
+            (0 until array.length()).mapNotNull { i ->
+                val item = array.optJSONObject(i) ?: return@mapNotNull null
+                val image = item.optString("image_url").ifBlank { item.optString("thumbnail_url") }
+                if (!image.startsWith("https://")) return@mapNotNull null
+                DeviceImageSearchResult(item.optString("name").ifBlank { item.optString("model_name", query) }, image, item.optString("id"))
+            }
+        } finally { connection.disconnect() }
+    }
 
     fun uploadBook(context: Context, uri: Uri, accessToken: String, sectionId: String): BookUploadResult {
         return try {
