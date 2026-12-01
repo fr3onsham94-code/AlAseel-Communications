@@ -118,7 +118,7 @@ internal object RemoteAdmin {
         rectangleHeight: Float, rectangleImageSize: Float, rectangleTitleFontSize: Float, rectangleDescriptionFontSize: Float,
         rectangleShowImage: Boolean, rectangleTitleAlign: String, rectangleDescriptionAlign: String, rectangleClickable: Boolean,
         rechargeDollarRate: Double, orderWhatsapp: String, orderMessage: String, showOrderButton: Boolean,
-        supportSettings: SupportUiSettings,
+        supportWhatsappNumber: String,
         bottomBarHeight: Float, bottomBarIconSize: Float, bottomBarLabelSize: Float, bottomBarItemSpacing: Float, bottomBarShowLabels: Boolean,
         promoOffers: List<PromoOffer> = emptyList()
     ): JSONObject = JSONObject()
@@ -147,7 +147,7 @@ internal object RemoteAdmin {
         .put("promotions", JSONArray().apply { promoOffers.forEach { offer -> put(JSONObject().put("id", offer.id).put("title", offer.title.take(100)).put("text", offer.text.take(1000)).put("image_url", offer.imageUrl.take(2048)).put("enabled", offer.enabled).put("show_image", offer.showImage).put("show_order_button", offer.showOrderButton).put("image_shape", offer.imageShape).put("image_width_dp", offer.imageWidthDp.toInt()).put("image_height_dp", offer.imageHeightDp.toInt()).put("window_width_dp", offer.windowWidthDp.toInt()).put("window_height_dp", offer.windowHeightDp.toInt()).put("crop_image", offer.cropImage)) } })
         .put("recharge", JSONObject().put("dollar_rate_syp", rechargeDollarRate))
         .put("order_info", JSONObject().put("whatsapp_number", orderWhatsapp.trim()).put("extra_message", orderMessage.trim().take(300)).put("show_order_button", showOrderButton))
-        .put("support", JSONObject().put("enabled",supportSettings.enabled).put("auto_open",supportSettings.autoOpen).put("position",supportSettings.position).put("size_dp",supportSettings.sizeDp.toInt()).put("width_dp",supportSettings.widthDp.toInt()).put("height_dp",supportSettings.heightDp.toInt()).put("icon_url",supportSettings.iconUrl.trim().take(2048)))
+        .put("support_whatsapp_number", supportWhatsappNumber.filter { it.isDigit() }.take(24))
         .put("bottom_bar", JSONObject().put("height_dp", bottomBarHeight.toInt()).put("icon_size_dp", bottomBarIconSize.toInt()).put("label_size_sp", bottomBarLabelSize.toInt()).put("item_spacing_dp", bottomBarItemSpacing.toInt()).put("show_labels", bottomBarShowLabels))
         .put("applications", appsToJson(applications))
         .put("books", booksToJson(books))
