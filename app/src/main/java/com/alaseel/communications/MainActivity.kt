@@ -1,6 +1,7 @@
 package com.alaseel.communications
 
 import android.os.Bundle
+import android.app.Activity
 import android.text.Html
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -129,6 +130,21 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
     var promoHasShown by remember { mutableStateOf(false) }
     var splashVisible by remember { mutableStateOf(false) }
     var splashHasShown by remember { mutableStateOf(false) }
+    val splashWindow = (context as? Activity)?.window
+    val originalSystemUiVisibility = remember { splashWindow?.decorView?.systemUiVisibility ?: 0 }
+    SideEffect {
+        val decor = splashWindow?.decorView
+        if (decor != null) {
+            decor.systemUiVisibility = if (!initialRemoteConfigLoaded || splashVisible) {
+                android.view.View.SYSTEM_UI_FLAG_FULLSCREEN or
+                    android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                    android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+                    android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                    android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                    android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+            } else originalSystemUiVisibility
+        }
+    }
     var page by rememberSaveable { mutableStateOf("home") }
     var isAdmin by rememberSaveable { mutableStateOf(false) }
     var adminAccessToken by remember { mutableStateOf<String?>(null) }
@@ -377,9 +393,11 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                 containerColor = Color.Transparent,
                 topBar = {},
                 bottomBar = {
-                    NavigationBar(modifier = Modifier.height(bottomBarHeight.dp), containerColor = DeepGreen) {
-                        listOf(Triple("home", "الرئيسية", Icons.Default.Home), Triple("exchange", "البورصة", Icons.Default.ShowChart), Triple("admin", "الإدارة", Icons.Default.Settings)).forEach { item ->
-                            NavigationBarItem(modifier = Modifier.padding(horizontal = bottomBarItemSpacing.dp), selected = page == item.first, onClick = { page = item.first }, icon = { Icon(item.third, null, modifier = Modifier.size(bottomBarIconSize.dp)) }, label = if (bottomBarShowLabels) ({ Text(item.second, fontSize = bottomBarLabelSize.sp) }) else null, alwaysShowLabel = bottomBarShowLabels, colors = NavigationBarItemDefaults.colors(selectedIconColor = DeepGreen, selectedTextColor = Color.White, indicatorColor = Gold, unselectedIconColor = Color(0xFFE8E1D0), unselectedTextColor = Color(0xFFE8E1D0)))
+                    if (initialRemoteConfigLoaded && !splashVisible) {
+                        NavigationBar(modifier = Modifier.height(bottomBarHeight.dp), containerColor = DeepGreen) {
+                            listOf(Triple("home", "الرئيسية", Icons.Default.Home), Triple("exchange", "البورصة", Icons.Default.ShowChart), Triple("admin", "الإدارة", Icons.Default.Settings)).forEach { item ->
+                                NavigationBarItem(modifier = Modifier.padding(horizontal = bottomBarItemSpacing.dp), selected = page == item.first, onClick = { page = item.first }, icon = { Icon(item.third, null, modifier = Modifier.size(bottomBarIconSize.dp)) }, label = if (bottomBarShowLabels) ({ Text(item.second, fontSize = bottomBarLabelSize.sp) }) else null, alwaysShowLabel = bottomBarShowLabels, colors = NavigationBarItemDefaults.colors(selectedIconColor = DeepGreen, selectedTextColor = Color.White, indicatorColor = Gold, unselectedIconColor = Color(0xFFE8E1D0), unselectedTextColor = Color(0xFFE8E1D0)))
+                            }
                         }
                     }
                 }
@@ -588,7 +606,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                                 model = splashImageUrl,
                                 contentDescription = "صورة شاشة بداية الأصيل للاتصالات",
                                 modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Fit
+                                contentScale = ContentScale.Crop
                             )
                         }
                     }
