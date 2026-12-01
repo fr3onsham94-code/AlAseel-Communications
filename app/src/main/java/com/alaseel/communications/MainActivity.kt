@@ -2051,7 +2051,14 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, brandLogoUrl:
                         }
                         OutlinedTextField(appTitle, { appTitle = it }, label = { Text("اسم $catalogTitle") }, modifier = Modifier.fillMaxWidth())
                         OutlinedTextField(appDescription, { appDescription = it }, label = { Text("وصف اختياري") }, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(appImage, { appImage = it }, label = { Text("رابط صورة $catalogTitle HTTPS") }, modifier = Modifier.fillMaxWidth())
+                        if (catalogType == "device" && appImage.startsWith("data:image/")) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text("تم اختيار صورة من MobileAPI", color = Color(0xFF16834A), modifier = Modifier.weight(1f), fontSize = 11.sp)
+                                TextButton(onClick = { appImage = "" }) { Text("تغيير الصورة") }
+                            }
+                        } else {
+                            OutlinedTextField(appImage, { appImage = it }, label = { Text("رابط صورة $catalogTitle HTTPS") }, modifier = Modifier.fillMaxWidth())
+                        }
                         OutlinedTextField(appTarget, { appTarget = it }, label = { Text(if (catalogType == "device" || catalogType == "accessory") "رابط تفاصيل أو صفحة المنتج (اختياري)" else "رابط التطبيق أو التحميل") }, modifier = Modifier.fillMaxWidth())
                         Text("سعر الإضافة بالدولار (اختياري)")
                         OutlinedTextField(itemPriceUsd, { itemPriceUsd = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' } }, label = { Text("السعر بالدولار") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
