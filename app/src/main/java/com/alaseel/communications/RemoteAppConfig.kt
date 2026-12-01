@@ -35,6 +35,7 @@ internal data class RemoteAppConfig(
     val brandLogoUrl: String? = null,
     val splashImageUrl: String? = null,
     val splashDurationSeconds: Int? = null,
+    val promoOffers: List<PromoOffer>? = null,
     val backgroundImageUrl: String? = null,
     val homePackages: List<HomePackage>? = null,
     val applications: List<AppCatalogItem>? = null,
@@ -132,6 +133,7 @@ internal data class RemoteAppConfig(
             val orderSection = config.optJSONObject("order_info") ?: JSONObject()
             val support = config.optJSONObject("support") ?: JSONObject()
             val bottomBar = config.optJSONObject("bottom_bar") ?: JSONObject()
+            val promotionsArray = config.optJSONArray("promotions")
             val packagesArray = packagesSection.optJSONArray("items")
 
             fun number(source: JSONObject, key: String, min: Float, max: Float): Float? {
@@ -178,6 +180,7 @@ internal data class RemoteAppConfig(
                 brandLogoUrl = appearance.optString("brand_logo_url").trim().takeIf { it.startsWith("https://") }?.take(2048),
                 splashImageUrl = appearance.optString("splash_image_url").trim().takeIf { it.startsWith("https://") }?.take(2048),
                 splashDurationSeconds = appearance.optInt("splash_duration_seconds", 5).takeIf { appearance.has("splash_duration_seconds") }?.coerceIn(3, 50),
+                promoOffers = promotionsArray?.let { array -> (0 until array.length()).mapNotNull { index -> array.optJSONObject(index)?.let { item -> PromoOffer(id = item.optString("id").ifBlank { "promo-$index" }, title = item.optString("title").take(100), text = item.optString("text").take(1000), imageUrl = item.optString("image_url").takeIf { it.startsWith("https://") }?.take(2048).orEmpty(), enabled = item.optBoolean("enabled"), showImage = item.optBoolean("show_image", true), showOrderButton = item.optBoolean("show_order_button", true), imageShape = item.optString("image_shape", "مربعة"), imageWidthDp = item.optInt("image_width_dp", 240).toFloat().coerceIn(80f, 340f), imageHeightDp = item.optInt("image_height_dp", 180).toFloat().coerceIn(80f, 360f), windowWidthDp = item.optInt("window_width_dp", 320).toFloat().coerceIn(260f, 380f), windowHeightDp = item.optInt("window_height_dp", 460).toFloat().coerceIn(300f, 650f), cropImage = item.optBoolean("crop_image")) } } },
                 backgroundImageUrl = backgroundUrl,
                 homePackages = packagesArray?.let { packagesFromJson(it) },
                 applications = config.optJSONArray("applications")?.let { appsFromJson(it) },
@@ -211,7 +214,7 @@ internal data class RemoteAppConfig(
         }
 
         private fun RemoteAppConfig.hasUsableValues(): Boolean =
-            tickerDuration != null || tickerHeight != null || tickerFontSize != null ||
+            tickerDuration != null || promoOffers != null || tickerHeight != null || tickerFontSize != null ||
                 tickerDirection != null || tickerLayout != null || tickerTopSpacing != null || tickerSeparator != null || splashImageUrl != null || splashDurationSeconds != null ||
                 backgroundOpacity != null || cardBorderWidth != null ||
                 currencyCardHeight != null || appTitleFontSize != null || appTitleBarHeight != null || appTitle != null || showTopHeader != null || showTicker != null || showHomeIntro != null || homeGreeting != null || homeIntroTitle != null || homeIntroDescription != null || homeIntroTitleSize != null || homeIntroDescriptionSize != null || backgroundImageUrl != null || homePackages != null || applications != null || books != null || homePackageColumns != null || packageTitleFontSize != null || packageDescriptionFontSize != null || rectangleHeight != null || rectangleImageSize != null || rectangleTitleFontSize != null || rectangleDescriptionFontSize != null || rectangleShowImage != null || rectangleTitleAlign != null || rectangleDescriptionAlign != null || rectangleClickable != null || rechargeDollarRate != null || orderWhatsapp != null || orderMessage != null || showOrderButton != null || supportEnabled!=null || supportAutoOpen!=null || supportPosition!=null || supportSize!=null || supportWidth!=null || supportHeight!=null || supportIconUrl!=null || bottomBarHeight!=null || bottomBarIconSize!=null || bottomBarLabelSize!=null || bottomBarItemSpacing!=null || bottomBarShowLabels!=null
