@@ -172,12 +172,12 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
     var currencyCardHeight by remember { mutableFloatStateOf(prefs.getFloat("currency_card_height", 60f).coerceIn(30f, 90f)) }
     var appTitleFontSize by remember { mutableFloatStateOf(22f) }
     var appTitleBarHeight by remember { mutableFloatStateOf(64f) }
-    var appTitle by remember { mutableStateOf("مركز الأصيل للاتصالات") }
+    var appTitle by remember { mutableStateOf("الأصيل للاتصالات") }
     var showTopHeader by remember { mutableStateOf(true) }
     var showTicker by remember { mutableStateOf(true) }
     var showHomeIntro by remember { mutableStateOf(true) }
     var homeGreeting by remember { mutableStateOf("أهلاً بكم في") }
-    var homeIntroTitle by remember { mutableStateOf("مركز الأصيل للاتصالات") }
+    var homeIntroTitle by remember { mutableStateOf("الأصيل للاتصالات") }
     var homeIntroDescription by remember { mutableStateOf("بيع الموبايلات والإكسسوارات وخدمات الصيانة") }
     var homeIntroTitleSize by remember { mutableFloatStateOf(29f) }
     var homeIntroDescriptionSize by remember { mutableFloatStateOf(14f) }
