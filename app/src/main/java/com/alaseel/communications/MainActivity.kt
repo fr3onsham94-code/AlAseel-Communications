@@ -538,8 +538,15 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                     }
                 }
                 if (!initialRemoteConfigLoaded) {
-                    Box(Modifier.fillMaxSize().background(Color.White), contentAlignment = Alignment.Center) {
-                        if (brandLogoUrl.startsWith("https://")) AsyncImage(model = brandLogoUrl, contentDescription = "شعار الأصيل للاتصالات", modifier = Modifier.fillMaxWidth(0.72f).height(220.dp), contentScale = ContentScale.Fit)
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        if (brandLogoUrl.startsWith("https://")) {
+                            AsyncImage(
+                                model = brandLogoUrl,
+                                contentDescription = "شعار الأصيل للاتصالات",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        }
                     }
                 }
                 if (page != "supportAdmin" && initialRemoteConfigLoaded) CustomerSupportOverlay(context, supportSettings, bottomBarHeight)
