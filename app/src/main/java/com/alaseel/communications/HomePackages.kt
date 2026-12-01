@@ -71,6 +71,7 @@ internal data class HomePackage(
     val rectangleShowImage: Boolean? = null,
     val rectangleTitleAlign: String? = null,
     val rectangleDescriptionAlign: String? = null,
+    val rectanglePriceAlign: String? = null,
     val rectangleClickable: Boolean? = null,
     val cardClickable: Boolean = true,
     val rectangleOrderPosition: String = "bottom",
@@ -96,7 +97,7 @@ internal data class HomePackage(
         .put("rectangle_height_dp", rectangleHeight).put("rectangle_image_size_dp", rectangleImageSize)
         .put("rectangle_title_font_size_sp", rectangleTitleFontSize).put("rectangle_description_font_size_sp", rectangleDescriptionFontSize)
         .put("rectangle_show_image", rectangleShowImage).put("rectangle_title_align", rectangleTitleAlign)
-        .put("rectangle_description_align", rectangleDescriptionAlign).put("rectangle_clickable", rectangleClickable)
+        .put("rectangle_description_align", rectangleDescriptionAlign).put("rectangle_price_align", rectanglePriceAlign).put("rectangle_clickable", rectangleClickable)
         .put("card_clickable", cardClickable)
         .put("rectangle_order_position", rectangleOrderPosition)
         .put("show_order_button", showOrderButton).put("catalog_app_id", catalogAppId).put("catalog_book_id", catalogBookId)
@@ -127,6 +128,7 @@ internal data class HomePackage(
             rectangleShowImage = if (json.has("rectangle_show_image") && !json.isNull("rectangle_show_image")) json.optBoolean("rectangle_show_image") else null,
             rectangleTitleAlign = json.optString("rectangle_title_align").takeIf { it in setOf("يمين", "وسط", "يسار") },
             rectangleDescriptionAlign = json.optString("rectangle_description_align").takeIf { it in setOf("يمين", "وسط", "يسار") },
+            rectanglePriceAlign = json.optString("rectangle_price_align").takeIf { it in setOf("يمين", "وسط", "يسار") },
             rectangleClickable = if (json.has("rectangle_clickable") && !json.isNull("rectangle_clickable")) json.optBoolean("rectangle_clickable") else null,
             cardClickable = if (json.has("card_clickable")) json.optBoolean("card_clickable", true) else json.optBoolean("rectangle_clickable", true),
             rectangleOrderPosition = json.optString("rectangle_order_position", "bottom").takeIf { it in setOf("bottom", "right", "left") } ?: "bottom",
@@ -204,7 +206,37 @@ internal fun HomePackagesGrid(
         }
         visible.filter { it.aspect == "rectangle" }.forEach { item ->
             val hasChildren = packages.any { it.enabled && it.parentId == item.id }
-            HomePackageCard(item, onClick = { onOpen(item) }, onOrder = if (item.showOrderButton && item.cardType == "normal" && !hasChildren) ({ onOrder(item) }) else null, rectangleHeight = item.rectangleHeight ?: rectangleHeight, rectangleImageSize = item.rectangleImageSize ?: rectangleImageSize, titleSize = item.rectangleTitleFontSize ?: rectangleTitleFontSize, descriptionSize = item.rectangleDescriptionFontSize ?: rectangleDescriptionFontSize, showRectangleImage = item.rectangleShowImage ?: rectangleShowImage, titleAlign = item.rectangleTitleAlign ?: rectangleTitleAlign, descriptionAlign = item.rectangleDescriptionAlign ?: rectangleDescriptionAlign, clickable = item.cardClickable, orderPosition = item.rectangleOrderPosition, dollarRate = dollarRate)
+            HomePackageCard(item, onClick = { onOpen(item) }, onOrder = if (item.showOrderButton && item.cardType == "normal" && !hasChildren) ({ onOrder(item) }) else null, rectangleHeight = item.rectangleHeight ?: rectangleHeight, rectangleImageSize = item.rectangleImageSize ?: rectangleImageSize, titleSize = item.rectangleTitleFontSize ?: rectangleTitleFontSize, descriptionSize = item.rectangleDescriptionFontSize ?: rectangleDescriptionFontSize, showRectangleImage = item.rectangleShowImage ?: rectangleShowImage, titleAlign = item.rectangleTitleAlign ?: rectangleTitleAlign, descriptionAlign = item.rectangleDescriptionAlign ?: rectangleDescriptionAlign, priceAlign = item.rectanglePriceAlign ?: "وسط", clickable = item.cardClickable, orderPosition = item.rectangleOrderPosition, dollarRate = dollarRate)
+        }
+    }
+}
+
+@Composable
+private fun PackageSettingDropdown(
+    label: String,
+    selected: String,
+    options: List<Pair<String, String>>,
+    onSelected: (String) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val selectedLabel = options.firstOrNull { it.first == selected }?.second ?: selected
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(label, color = Color(0xFF0B3B36), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+        Box {
+            OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(selectedLabel, modifier = Modifier.weight(1f), color = Color(0xFF0B3B36))
+                    Text("⌄", color = Color(0xFF0B3B36), fontSize = 18.sp)
+                }
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                options.forEach { (value, title) ->
+                    DropdownMenuItem(text = { Text(title) }, onClick = {
+                        onSelected(value)
+                        expanded = false
+                    })
+                }
+            }
         }
     }
 }
@@ -230,7 +262,7 @@ private fun PackagePriceDisplay(item: HomePackage, dollarRate: Double, fontSize:
 }
 
 @Composable
-private fun HomePackageCard(item: HomePackage, onClick: () -> Unit, onOrder: (() -> Unit)? = null, titleSize: Float = 15f, descriptionSize: Float = 11f, rectangleHeight: Float = 112f, rectangleImageSize: Float = 88f, showRectangleImage: Boolean = true, titleAlign: String = "وسط", descriptionAlign: String = "وسط", clickable: Boolean = true, orderPosition: String = "bottom", dollarRate: Double = 0.0) {
+private fun HomePackageCard(item: HomePackage, onClick: () -> Unit, onOrder: (() -> Unit)? = null, titleSize: Float = 15f, descriptionSize: Float = 11f, rectangleHeight: Float = 112f, rectangleImageSize: Float = 88f, showRectangleImage: Boolean = true, titleAlign: String = "وسط", descriptionAlign: String = "وسط", priceAlign: String = "وسط", clickable: Boolean = true, orderPosition: String = "bottom", dollarRate: Double = 0.0) {
     val rectangle = item.aspect == "rectangle"
     val ratio = when (item.aspect) { "square" -> 1f; "landscape" -> 1.55f; else -> 0.8f }
     Card(modifier = Modifier.fillMaxWidth().then(if (rectangle) Modifier.height(rectangleHeight.dp) else Modifier).then(if (clickable) Modifier.clickable(onClick = onClick) else Modifier), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(3.dp)) {
@@ -248,7 +280,7 @@ private fun HomePackageCard(item: HomePackage, onClick: () -> Unit, onOrder: (()
                 val titleHorizontal = Alignment.CenterHorizontally
                 Column(Modifier.weight(1f).fillMaxHeight().padding(8.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = titleHorizontal) {
                     Text(item.title, modifier = Modifier.fillMaxWidth(), color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold, fontSize = titleSize.sp, maxLines = 3, textAlign = titleTextAlign)
-                    PackagePriceDisplay(item, dollarRate, descriptionSize, descriptionTextAlign)
+                    PackagePriceDisplay(item, dollarRate, descriptionSize, when (priceAlign) { "يمين" -> androidx.compose.ui.text.style.TextAlign.End; "يسار" -> androidx.compose.ui.text.style.TextAlign.Start; else -> androidx.compose.ui.text.style.TextAlign.Center })
                     if (item.description.isNotBlank()) Text(item.description, modifier = Modifier.fillMaxWidth(), color = Color(0xFF68736C), fontSize = descriptionSize.sp, maxLines = 5, textAlign = descriptionTextAlign)
                     if (onOrder != null && orderPosition == "bottom") TextButton(onClick = onOrder, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) { Text("اطلب الآن", color = Color(0xFF16834A), fontWeight = FontWeight.Bold, fontSize = 12.sp) }
                 }
@@ -313,6 +345,7 @@ internal fun HomePackagesAdminSection(
     var itemRectangleShowImage by remember { mutableStateOf(rectangleShowImage) }
     var itemRectangleTitleAlign by remember { mutableStateOf(rectangleTitleAlign) }
     var itemRectangleDescriptionAlign by remember { mutableStateOf(rectangleDescriptionAlign) }
+    var itemRectanglePriceAlign by remember { mutableStateOf("وسط") }
     var itemCardClickable by remember { mutableStateOf(true) }
     var itemRectangleOrderPosition by remember { mutableStateOf("bottom") }
     var itemColumnsPerRow by remember { mutableIntStateOf(0) }
@@ -376,6 +409,7 @@ internal fun HomePackagesAdminSection(
         itemRectangleShowImage = rectangleShowImage
         itemRectangleTitleAlign = rectangleTitleAlign
         itemRectangleDescriptionAlign = rectangleDescriptionAlign
+        itemRectanglePriceAlign = "وسط"
         itemRectangleClickable = rectangleClickable
         itemCardClickable = true
         itemRectangleOrderPosition = "bottom"
@@ -407,6 +441,7 @@ internal fun HomePackagesAdminSection(
         itemRectangleShowImage = item.rectangleShowImage ?: rectangleShowImage
         itemRectangleTitleAlign = item.rectangleTitleAlign ?: rectangleTitleAlign
         itemRectangleDescriptionAlign = item.rectangleDescriptionAlign ?: rectangleDescriptionAlign
+        itemRectanglePriceAlign = item.rectanglePriceAlign ?: "وسط"
         itemRectangleClickable = item.rectangleClickable ?: rectangleClickable
         itemCardClickable = item.cardClickable
         itemRectangleOrderPosition = item.rectangleOrderPosition
@@ -437,6 +472,7 @@ internal fun HomePackagesAdminSection(
         itemRectangleShowImage = rectangleShowImage
         itemRectangleTitleAlign = rectangleTitleAlign
         itemRectangleDescriptionAlign = rectangleDescriptionAlign
+        itemRectanglePriceAlign = "وسط"
         itemRectangleClickable = rectangleClickable
         itemCardClickable = true
         itemRectangleOrderPosition = "bottom"
@@ -685,12 +721,7 @@ internal fun HomePackagesAdminSection(
                     }
                     if (aspect == "rectangle") {
                         Text("خيارات المستطيل لهذه الباقة فقط", color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
-                        Text("مكان زر اطلب الآن")
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            listOf("bottom" to "أسفل المستطيل", "right" to "داخل المستطيل يمين", "left" to "داخل المستطيل يسار").forEach { (key, label) ->
-                                FilterChip(selected = itemRectangleOrderPosition == key, onClick = { itemRectangleOrderPosition = key }, label = { Text(label) })
-                            }
-                        }
+                        PackageSettingDropdown("مكان زر اطلب الآن", itemRectangleOrderPosition, listOf("bottom" to "أسفل", "right" to "داخل يمين", "left" to "داخل يسار")) { itemRectangleOrderPosition = it }
                         Text("ارتفاع البطاقة: ${itemRectangleHeight.toInt()} dp")
                         Slider(value = itemRectangleHeight, onValueChange = { itemRectangleHeight = it }, valueRange = 5f..500f)
                         Row(verticalAlignment = Alignment.CenterVertically) { Text("إظهار الصورة", modifier = Modifier.weight(1f)); Switch(checked = itemRectangleShowImage, onCheckedChange = { itemRectangleShowImage = it }) }
@@ -700,10 +731,9 @@ internal fun HomePackagesAdminSection(
                         Slider(value = itemRectangleTitleFontSize, onValueChange = { itemRectangleTitleFontSize = it }, valueRange = 10f..28f)
                         Text("حجم الوصف والسعر: ${itemRectangleDescriptionFontSize.toInt()} sp")
                         Slider(value = itemRectangleDescriptionFontSize, onValueChange = { itemRectangleDescriptionFontSize = it }, valueRange = 8f..22f)
-                        Text("محاذاة اسم الباقة")
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("يمين", "وسط", "يسار").forEach { v -> FilterChip(selected = itemRectangleTitleAlign == v, onClick = { itemRectangleTitleAlign = v }, label = { Text(v) }) } }
-                        Text("محاذاة الوصف")
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("يمين", "وسط", "يسار").forEach { v -> FilterChip(selected = itemRectangleDescriptionAlign == v, onClick = { itemRectangleDescriptionAlign = v }, label = { Text(v) }) } }
+                        PackageSettingDropdown("مكان اسم الباقة", itemRectangleTitleAlign, listOf("يمين", "وسط", "يسار").map { it to it }) { itemRectangleTitleAlign = it }
+                        PackageSettingDropdown("مكان الوصف", itemRectangleDescriptionAlign, listOf("يمين", "وسط", "يسار").map { it to it }) { itemRectangleDescriptionAlign = it }
+                        PackageSettingDropdown("مكان السعر", itemRectanglePriceAlign, listOf("يمين", "وسط", "يسار").map { it to it }) { itemRectanglePriceAlign = it }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("فتح البطاقة عند الضغط", modifier = Modifier.weight(1f), color = Color(0xFF0B3B36))
@@ -743,6 +773,7 @@ internal fun HomePackagesAdminSection(
                                     rectangleShowImage = if (aspect == "rectangle") itemRectangleShowImage else null,
                                     rectangleTitleAlign = if (aspect == "rectangle") itemRectangleTitleAlign else null,
                                     rectangleDescriptionAlign = if (aspect == "rectangle") itemRectangleDescriptionAlign else null,
+                                    rectanglePriceAlign = if (aspect == "rectangle") itemRectanglePriceAlign else null,
                                     rectangleClickable = if (aspect == "rectangle") itemRectangleClickable else null,
                                     cardClickable = itemCardClickable,
                                     rectangleOrderPosition = if (aspect == "rectangle") itemRectangleOrderPosition else "bottom",
