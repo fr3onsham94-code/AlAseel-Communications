@@ -534,18 +534,18 @@ internal fun HomePackagesAdminSection(
                         color = Color(0xFF68736C),
                         fontSize = 11.sp
                     )
-                    OutlinedButton(onClick = { selectedAppIds = emptySet(); selectedCatalogType = "application"; showAppsPicker = true }, modifier = Modifier.fillMaxWidth()) { Text("إضافة عناصر من الإضافات") }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedButton(onClick = { selectedAppIds = emptySet(); selectedCatalogType = "device"; showAppsPicker = true }, modifier = Modifier.weight(1f)) { Text("إضافة أجهزة", fontSize = 11.sp) }
+                        OutlinedButton(onClick = { selectedAppIds = emptySet(); selectedCatalogType = "accessory"; showAppsPicker = true }, modifier = Modifier.weight(1f)) { Text("إضافة إكسسوارات", fontSize = 11.sp) }
+                    }
+                    OutlinedButton(onClick = { selectedAppIds = emptySet(); selectedCatalogType = "application"; showAppsPicker = true }, modifier = Modifier.fillMaxWidth()) { Text("إضافة تطبيقات") }
                     if (showAppsPicker) {
                         AlertDialog(
                             onDismissRequest = { showAppsPicker = false; selectedAppIds = emptySet() },
                             title = { Text("اختيار عدة عناصر") },
                             text = {
                                 Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        listOf("application" to "التطبيقات", "device" to "الأجهزة", "accessory" to "الإكسسوارات").forEach { (type, label) ->
-                                            FilterChip(selected = selectedCatalogType == type, onClick = { selectedCatalogType = type; selectedAppIds = emptySet() }, label = { Text(label, fontSize = 11.sp) })
-                                        }
-                                    }
+                                    Text(when (selectedCatalogType) { "device" -> "اختيار عدة أجهزة"; "accessory" -> "اختيار عدة إكسسوارات"; else -> "اختيار عدة تطبيقات" }, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
                                     val catalogItems = applications.filter { it.enabled && it.catalogType == selectedCatalogType }
                                     if (catalogItems.isEmpty()) Text("لا توجد عناصر مضافة بهذا القسم بعد.")
                                     catalogItems.forEach { app ->
