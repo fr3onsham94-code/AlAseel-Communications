@@ -216,13 +216,16 @@ internal object RemoteAdmin {
         val results = JSONObject(indexText).optJSONArray("results") ?: JSONArray()
         val matches = ArrayList<DeviceCatalogSearchResult>()
         val normalized = q.lowercase()
+        val brandWords = setOf("samsung", "apple", "xiaomi", "redmi", "poco", "oppo", "vivo", "huawei", "honor", "realme", "oneplus", "motorola", "nokia", "google", "sony", "tecno", "infinix", "asus", "lenovo", "zte", "nothing", "meizu", "htc", "lg", "tcl", "itel", "iqoo", "nubia")
+        val tokens = normalized.split(Regex("\\s+")).filter { it.isNotBlank() && it !in brandWords }
+        require(tokens.isNotEmpty()) { "اكتب اسم الموديل بعد اسم الشركة، مثل Galaxy A56" }
         for (i in 0 until results.length()) {
             val item = results.optJSONObject(i) ?: continue
             val name = item.optString("name")
             val slug = item.optString("slug")
             if (name.isBlank() || slug.isBlank()) continue
-            val searchable = "${item.optString("brand")} $name ${slug.replace('-', ' ')}"
-            val tokensMatch = normalized.split(Regex("\\s+")).filter { it.isNotBlank() }.all { token -> searchable.contains(token, true) }
+            val searchable = "$name ${slug.replace('-', ' ')}"
+            val tokensMatch = tokens.all { token -> searchable.contains(token, true) }
             if (tokensMatch) {
                 matches.add(DeviceCatalogSearchResult(name, slug, item.optString("brand"), ""))
                 if (matches.size >= 20) break
