@@ -159,7 +159,7 @@ internal object PushNotifications {
                 connection.disconnect()
             }
         } catch (_: Exception) {
-            false
+            null
         }
     }
 
