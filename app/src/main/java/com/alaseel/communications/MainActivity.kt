@@ -252,6 +252,12 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null, notificationScreen:
     var applications by remember { mutableStateOf(emptyList<AppCatalogItem>()) }
     var books by remember { mutableStateOf(emptyList<BookCatalogItem>()) }
     var supportWhatsapp by remember { mutableStateOf(prefs.getString("support_whatsapp", "") ?: "") }
+    var supportButtonEnabled by remember { mutableStateOf(prefs.getBoolean("support_button_enabled", true)) }
+    var supportButtonPosition by remember { mutableStateOf(prefs.getString("support_button_position", "أسفل اليمين") ?: "أسفل اليمين") }
+    var supportButtonSize by remember { mutableFloatStateOf(prefs.getFloat("support_button_size", 58f).coerceIn(40f, 90f)) }
+    var supportButtonGap by remember { mutableFloatStateOf(prefs.getFloat("support_button_gap", 18f).coerceIn(8f, 80f)) }
+    var supportButtonLabel by remember { mutableStateOf(prefs.getString("support_button_label", "واتس") ?: "واتس") }
+    var supportButtonIconUrl by remember { mutableStateOf(prefs.getString("support_button_icon_url", "") ?: "") }
     var bottomBarHeight by remember { mutableFloatStateOf(prefs.getFloat("bottom_bar_height", 78f)) }
     var bottomBarIconSize by remember { mutableFloatStateOf(prefs.getFloat("bottom_bar_icon_size", 24f)) }
     var bottomBarLabelSize by remember { mutableFloatStateOf(prefs.getFloat("bottom_bar_label_size", 11f)) }
@@ -356,6 +362,12 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null, notificationScreen:
         bottomBarItemSpacing = loaded.bottomBarItemSpacing ?: bottomBarItemSpacing
         bottomBarShowLabels = loaded.bottomBarShowLabels ?: bottomBarShowLabels
         loaded.supportWhatsappNumber?.let { supportWhatsapp = it }
+        loaded.supportButtonEnabled?.let { supportButtonEnabled = it }
+        loaded.supportButtonPosition?.let { supportButtonPosition = it }
+        loaded.supportButtonSize?.let { supportButtonSize = it }
+        loaded.supportButtonGap?.let { supportButtonGap = it }
+        loaded.supportButtonLabel?.let { supportButtonLabel = it }
+        loaded.supportButtonIconUrl?.let { supportButtonIconUrl = it }
         initialRemoteConfigLoaded = true
 
         // Recheck published settings periodically while the app remains open.
@@ -405,6 +417,12 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null, notificationScreen:
             bottomBarItemSpacing = refreshed.bottomBarItemSpacing ?: bottomBarItemSpacing
             bottomBarShowLabels = refreshed.bottomBarShowLabels ?: bottomBarShowLabels
             refreshed.supportWhatsappNumber?.let { supportWhatsapp = it }
+            refreshed.supportButtonEnabled?.let { supportButtonEnabled = it }
+            refreshed.supportButtonPosition?.let { supportButtonPosition = it }
+            refreshed.supportButtonSize?.let { supportButtonSize = it }
+            refreshed.supportButtonGap?.let { supportButtonGap = it }
+            refreshed.supportButtonLabel?.let { supportButtonLabel = it }
+            refreshed.supportButtonIconUrl?.let { supportButtonIconUrl = it }
         }
     }
 
@@ -594,6 +612,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null, notificationScreen:
                                             packageTitleFontSize, packageDescriptionFontSize, rectangleHeight, rectangleImageSize, rectangleTitleFontSize, rectangleDescriptionFontSize,
                                             rectangleShowImage, rectangleTitleAlign, rectangleDescriptionAlign, rectangleClickable,
                                             rechargeDollarRate, orderWhatsapp, orderMessage, showOrderButton, supportWhatsapp,
+                                            supportButtonEnabled, supportButtonPosition, supportButtonSize, supportButtonGap, supportButtonLabel, supportButtonIconUrl,
                                             bottomBarHeight, bottomBarIconSize, bottomBarLabelSize, bottomBarItemSpacing, bottomBarShowLabels,
                                             promoOffers
                                         )
@@ -606,6 +625,18 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null, notificationScreen:
                             supportWhatsappNumber = supportWhatsapp,
 
                             onSupportWhatsappNumber = { supportWhatsapp = it; prefs.edit().putString("support_whatsapp", it).apply() },
+                            supportButtonEnabled = supportButtonEnabled,
+                            onSupportButtonEnabled = { supportButtonEnabled = it; prefs.edit().putBoolean("support_button_enabled", it).apply() },
+                            supportButtonPosition = supportButtonPosition,
+                            onSupportButtonPosition = { supportButtonPosition = it; prefs.edit().putString("support_button_position", it).apply() },
+                            supportButtonSize = supportButtonSize,
+                            onSupportButtonSize = { supportButtonSize = it; prefs.edit().putFloat("support_button_size", it).apply() },
+                            supportButtonGap = supportButtonGap,
+                            onSupportButtonGap = { supportButtonGap = it; prefs.edit().putFloat("support_button_gap", it).apply() },
+                            supportButtonLabel = supportButtonLabel,
+                            onSupportButtonLabel = { supportButtonLabel = it.take(12); prefs.edit().putString("support_button_label", it.take(12)).apply() },
+                            supportButtonIconUrl = supportButtonIconUrl,
+                            onSupportButtonIconUrl = { supportButtonIconUrl = it.take(2048); prefs.edit().putString("support_button_icon_url", it.take(2048)).apply() },
                             applications = applications,
                             onApplications = { applications = it },
                             books = books,
@@ -685,7 +716,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null, notificationScreen:
                         )
                     }
                 }
-                if (!splashVisible && initialRemoteConfigLoaded) CustomerWhatsAppSupportButton(context, supportWhatsapp)
+                if (!splashVisible && initialRemoteConfigLoaded && supportButtonEnabled) CustomerWhatsAppSupportButton(context, supportWhatsapp, supportButtonPosition, supportButtonSize, bottomBarHeight, supportButtonGap, supportButtonLabel, supportButtonIconUrl)
                 if (promoVisible && page != "admin") {
                     val activeOffer = promoOffers.firstOrNull { it.enabled }
                     if (activeOffer != null) PromoOfferDialog(activeOffer, orderWhatsapp, orderMessage, onDismiss = { promoVisible = false })
@@ -1870,7 +1901,7 @@ private fun HomePage(showIntro: Boolean, greeting: String, introTitle: String, d
 }
 
 @Composable
-private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, splashDurationSeconds: Int, onSplashDurationSeconds: (Int) -> Unit, showTicker: Boolean, onShowTicker: (Boolean) -> Unit, showHomeIntro: Boolean, onShowHomeIntro: (Boolean) -> Unit, homeGreeting: String, onHomeGreeting: (String) -> Unit, homeIntroTitle: String, onHomeIntroTitle: (String) -> Unit, homeIntroDescription: String, onHomeIntroDescription: (String) -> Unit, homeIntroTitleSize: Float, onHomeIntroTitleSize: (Float) -> Unit, homeIntroDescriptionSize: Float, onHomeIntroDescriptionSize: (Float) -> Unit, homeTopSpacing: Float, onHomeTopSpacing: (Float) -> Unit, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, currencyCardHeight: Float, onCurrencyCardHeight: (Float) -> Unit, onLogin: (String, String) -> Unit, onForgotPassword: (String) -> Unit, rechargeDollarRate: Double, onRechargeDollarRate: (Double) -> Unit, orderWhatsapp: String, onOrderWhatsapp: (String) -> Unit, orderMessage: String, onOrderMessage: (String) -> Unit, showOrderButton: Boolean, onShowOrderButton: (Boolean) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerTopSpacing: Float, onTickerTopSpacing: (Float) -> Unit, tickerSeparator: String, onTickerSeparator: (String) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit, onPublish: () -> Unit, publishMessage: String, supportWhatsappNumber: String, onSupportWhatsappNumber: (String) -> Unit, homePackages: List<HomePackage>, homePackageColumns: Int, onHomePackages: (List<HomePackage>) -> Unit, onHomePackageColumns: (Int) -> Unit, packageTitleFontSize: Float, onPackageTitleFontSize: (Float) -> Unit, packageDescriptionFontSize: Float, onPackageDescriptionFontSize: (Float) -> Unit, rectangleHeight: Float, onRectangleHeight: (Float) -> Unit, rectangleImageSize: Float, onRectangleImageSize: (Float) -> Unit, rectangleTitleFontSize: Float, onRectangleTitleFontSize: (Float) -> Unit, rectangleDescriptionFontSize: Float, onRectangleDescriptionFontSize: (Float) -> Unit, rectangleShowImage: Boolean, onRectangleShowImage: (Boolean) -> Unit, rectangleTitleAlign: String, onRectangleTitleAlign: (String) -> Unit, rectangleDescriptionAlign: String, onRectangleDescriptionAlign: (String) -> Unit, rectangleClickable: Boolean, onRectangleClickable: (Boolean) -> Unit, onAddAdmin: (String, String) -> Unit, bottomBarHeight: Float = 78f, onBottomBarHeight: (Float) -> Unit = {}, bottomBarIconSize: Float = 24f, onBottomBarIconSize: (Float) -> Unit = {}, bottomBarLabelSize: Float = 11f, onBottomBarLabelSize: (Float) -> Unit = {}, bottomBarItemSpacing: Float = 0f, onBottomBarItemSpacing: (Float) -> Unit = {}, bottomBarShowLabels: Boolean = true, onBottomBarShowLabels: (Boolean) -> Unit = {}, bottomBarAutoHideEnabled: Boolean = false, onBottomBarAutoHideEnabled: (Boolean) -> Unit = {}, applications: List<AppCatalogItem> = emptyList(), onApplications: (List<AppCatalogItem>) -> Unit = {}, books: List<BookCatalogItem> = emptyList(), onBooks: (List<BookCatalogItem>) -> Unit = {}, promoOffers: List<PromoOffer> = emptyList(), onPromoOffers: (List<PromoOffer>) -> Unit = {}, onSendNotification: (String, String, String, String, String) -> Unit = { _, _, _, _, _ -> }) {
+private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, splashDurationSeconds: Int, onSplashDurationSeconds: (Int) -> Unit, showTicker: Boolean, onShowTicker: (Boolean) -> Unit, showHomeIntro: Boolean, onShowHomeIntro: (Boolean) -> Unit, homeGreeting: String, onHomeGreeting: (String) -> Unit, homeIntroTitle: String, onHomeIntroTitle: (String) -> Unit, homeIntroDescription: String, onHomeIntroDescription: (String) -> Unit, homeIntroTitleSize: Float, onHomeIntroTitleSize: (Float) -> Unit, homeIntroDescriptionSize: Float, onHomeIntroDescriptionSize: (Float) -> Unit, homeTopSpacing: Float, onHomeTopSpacing: (Float) -> Unit, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, currencyCardHeight: Float, onCurrencyCardHeight: (Float) -> Unit, onLogin: (String, String) -> Unit, onForgotPassword: (String) -> Unit, rechargeDollarRate: Double, onRechargeDollarRate: (Double) -> Unit, orderWhatsapp: String, onOrderWhatsapp: (String) -> Unit, orderMessage: String, onOrderMessage: (String) -> Unit, showOrderButton: Boolean, onShowOrderButton: (Boolean) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerTopSpacing: Float, onTickerTopSpacing: (Float) -> Unit, tickerSeparator: String, onTickerSeparator: (String) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit, onPublish: () -> Unit, publishMessage: String, supportWhatsappNumber: String, onSupportWhatsappNumber: (String) -> Unit, supportButtonEnabled: Boolean, onSupportButtonEnabled: (Boolean) -> Unit, supportButtonPosition: String, onSupportButtonPosition: (String) -> Unit, supportButtonSize: Float, onSupportButtonSize: (Float) -> Unit, supportButtonGap: Float, onSupportButtonGap: (Float) -> Unit, supportButtonLabel: String, onSupportButtonLabel: (String) -> Unit, supportButtonIconUrl: String, onSupportButtonIconUrl: (String) -> Unit, homePackages: List<HomePackage>, homePackageColumns: Int, onHomePackages: (List<HomePackage>) -> Unit, onHomePackageColumns: (Int) -> Unit, packageTitleFontSize: Float, onPackageTitleFontSize: (Float) -> Unit, packageDescriptionFontSize: Float, onPackageDescriptionFontSize: (Float) -> Unit, rectangleHeight: Float, onRectangleHeight: (Float) -> Unit, rectangleImageSize: Float, onRectangleImageSize: (Float) -> Unit, rectangleTitleFontSize: Float, onRectangleTitleFontSize: (Float) -> Unit, rectangleDescriptionFontSize: Float, onRectangleDescriptionFontSize: (Float) -> Unit, rectangleShowImage: Boolean, onRectangleShowImage: (Boolean) -> Unit, rectangleTitleAlign: String, onRectangleTitleAlign: (String) -> Unit, rectangleDescriptionAlign: String, onRectangleDescriptionAlign: (String) -> Unit, rectangleClickable: Boolean, onRectangleClickable: (Boolean) -> Unit, onAddAdmin: (String, String) -> Unit, bottomBarHeight: Float = 78f, onBottomBarHeight: (Float) -> Unit = {}, bottomBarIconSize: Float = 24f, onBottomBarIconSize: (Float) -> Unit = {}, bottomBarLabelSize: Float = 11f, onBottomBarLabelSize: (Float) -> Unit = {}, bottomBarItemSpacing: Float = 0f, onBottomBarItemSpacing: (Float) -> Unit = {}, bottomBarShowLabels: Boolean = true, onBottomBarShowLabels: (Boolean) -> Unit = {}, bottomBarAutoHideEnabled: Boolean = false, onBottomBarAutoHideEnabled: (Boolean) -> Unit = {}, applications: List<AppCatalogItem> = emptyList(), onApplications: (List<AppCatalogItem>) -> Unit = {}, books: List<BookCatalogItem> = emptyList(), onBooks: (List<BookCatalogItem>) -> Unit = {}, promoOffers: List<PromoOffer> = emptyList(), onPromoOffers: (List<PromoOffer>) -> Unit = {}, onSendNotification: (String, String, String, String, String) -> Unit = { _, _, _, _, _ -> }) {
     if (!isAdmin) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             var user by rememberSaveable { mutableStateOf("") }
@@ -1906,7 +1937,7 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, splashDuratio
             AdminNavigationCard("إعدادات شكل التطبيق", "الهوية والخلفية وشريط العملات والشريط السفلي", "palette") { section = "إعدادات شكل التطبيق" }
             AdminNavigationCard("العروض", "إضافة عروض منبثقة بصور ونصوص وأزرار طلب", "campaign") { section = "العروض" }
             AdminNavigationCard("الإشعارات", "إرسال تنبيه للزبائن مع صورة وفتح القسم المرتبط", "campaign") { section = "الإشعارات" }
-            AdminNavigationCard("الدعم الفني", "إضافة رقم واتساب الدعم الفني", "message") { section = "الدعم الفني" }
+            AdminNavigationCard("الدعم الفني", "رقم واتساب الدعم والتحكم بالزر العائم ومكانه", "message") { section = "الدعم الفني" }
             AdminNavigationCard("معلومات الطلب", "سعر دولار الشحن ورقم واتساب ورسالة الطلب", "message") { section = "معلومات الطلب" }
             AdminNavigationCard("إدارة المديرين", "إضافة حساب مدير جديد", "admin") { section = "إدارة المديرين" }
             AdminNavigationCard("النشر", "حفظ الإعدادات ونشرها على جميع الأجهزة", "cloud_upload") { section = "النشر" }
@@ -1929,9 +1960,20 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, splashDuratio
                     AdminNavigationCard("شريط أسعار العملات", "المسافة والارتفاع والحركة والفاصل والعملات", "trending_up") { section = "شريط أسعار العملات" }
                     AdminNavigationCard("الشريط السفلي", "التحكم بارتفاع الشريط والأيقونات والأسماء والمسافات", "settings") { section = "الشريط السفلي" }
                 }
-                "الدعم الفني" -> AdminSection("الدعم الفني", "أدخل رقم واتساب الدعم مع رمز الدولة بدون علامة +", true) {
+                "الدعم الفني" -> AdminSection("الدعم الفني", "رقم واتساب الدعم والتحكم بالزر العائم", true) {
                     OutlinedTextField(supportWhatsappNumber, onSupportWhatsappNumber, label = { Text("رقم واتساب الدعم مع رمز الدولة") }, placeholder = { Text("مثال: 9639XXXXXXXX") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
-                    Text("سيظهر زر الدعم للزبائن ويفتح محادثة واتساب مباشرة. انشر التعديلات ليصل الرقم إلى جميع الأجهزة.", color = MutedText, fontSize = 11.sp)
+                    Divider(color = MutedText.copy(alpha = 0.25f))
+                    Row(verticalAlignment = Alignment.CenterVertically) { Text("إظهار زر الدعم للزبائن", modifier = Modifier.weight(1f), color = Cream); Switch(supportButtonEnabled, onSupportButtonEnabled) }
+                    Text("مكان الزر", color = DeepGreen, fontWeight = FontWeight.Bold)
+                    listOf("أسفل اليمين", "أسفل اليسار", "أعلى اليمين", "أعلى اليسار").forEach { pos -> FilterChip(selected = supportButtonPosition == pos, onClick = { onSupportButtonPosition(pos) }, label = { Text(pos) }) }
+                    Text("حجم الزر: ${supportButtonSize.toInt()} dp", color = Cream)
+                    Slider(value = supportButtonSize, onValueChange = onSupportButtonSize, valueRange = 40f..90f)
+                    Text("المسافة بين الزر والشريط السفلي: ${supportButtonGap.toInt()} dp", color = Cream)
+                    Slider(value = supportButtonGap, onValueChange = onSupportButtonGap, valueRange = 8f..80f)
+                    OutlinedTextField(supportButtonLabel, onSupportButtonLabel, label = { Text("النص داخل الزر") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(supportButtonIconUrl, onSupportButtonIconUrl, label = { Text("رابط صورة الزر HTTPS (اختياري)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    Text("إذا تركت رابط الصورة فارغاً سيظهر النص داخل الزر. المسافة عن الشريط السفلي تُحسب تلقائياً مع ارتفاعه، ويمكنك زيادتها من هنا.", color = MutedText, fontSize = 11.sp)
+                    Text("انشر التعديلات ليتم تطبيقها على أجهزة الزبائن.", color = MutedText, fontSize = 11.sp)
                 }
                 "العروض" -> AdminSection("العروض", "إدارة النوافذ الترويجية التي تظهر بعد شاشة البداية", true) {
                     var editPromoId by rememberSaveable { mutableStateOf("") }
@@ -2533,27 +2575,52 @@ private fun DeviceDetailsPage(device: HomePackage, onBack: () -> Unit) {
 }
 
 @Composable
-private fun CustomerWhatsAppSupportButton(context: android.content.Context, phoneNumber: String) {
-    Box(Modifier.fillMaxSize().padding(end = 16.dp, bottom = 92.dp), contentAlignment = Alignment.BottomEnd) {
+private fun CustomerWhatsAppSupportButton(
+    context: android.content.Context,
+    phoneNumber: String,
+    position: String,
+    sizeDp: Float,
+    bottomBarHeight: Float,
+    gapDp: Float,
+    label: String,
+    iconUrl: String
+) {
+    val alignment = when (position) {
+        "أسفل اليسار" -> Alignment.BottomStart
+        "أعلى اليمين" -> Alignment.TopEnd
+        "أعلى اليسار" -> Alignment.TopStart
+        else -> Alignment.BottomEnd
+    }
+    val isBottom = position.startsWith("أسفل")
+    Box(Modifier.fillMaxSize()) {
         Surface(
-            modifier = Modifier.size(58.dp).clickable {
-                val digits = phoneNumber.filter { it.isDigit() }
-                if (digits.length >= 8) {
-                    runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$digits")))
-                    }.onFailure {
-                        android.widget.Toast.makeText(context, "تعذر فتح واتساب", android.widget.Toast.LENGTH_SHORT).show()
+            modifier = Modifier
+                .align(alignment)
+                .padding(horizontal = 16.dp)
+                .then(if (isBottom) Modifier.padding(bottom = (bottomBarHeight + gapDp).dp) else Modifier.padding(top = 16.dp))
+                .size(sizeDp.dp)
+                .clickable {
+                    val digits = phoneNumber.filter { it.isDigit() }
+                    if (digits.length >= 8) {
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$digits")))
+                        }.onFailure {
+                            android.widget.Toast.makeText(context, "تعذر فتح واتساب", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    } else {
+                        android.widget.Toast.makeText(context, "رقم واتساب الدعم غير مضاف من الإعدادات", android.widget.Toast.LENGTH_SHORT).show()
                     }
-                } else {
-                    android.widget.Toast.makeText(context, "رقم واتساب الدعم غير مضاف من الإعدادات", android.widget.Toast.LENGTH_SHORT).show()
-                }
-            },
+                },
             shape = RoundedCornerShape(50),
             color = Color(0xFF168A55),
             shadowElevation = 8.dp
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Text("واتس", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                if (iconUrl.startsWith("https://")) {
+                    AsyncImage(model = iconUrl, contentDescription = "زر واتساب الدعم", modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(50)), contentScale = ContentScale.Crop)
+                } else {
+                    Text(label.ifBlank { "واتس" }, color = Color.White, fontSize = (sizeDp / 4.4f).sp, fontWeight = FontWeight.Bold)
+                }
             }
         }
     }
