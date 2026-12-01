@@ -129,7 +129,7 @@ internal data class RemoteAppConfig(
             val rechargeSection = config.optJSONObject("recharge") ?: JSONObject()
             val orderSection = config.optJSONObject("order_info") ?: JSONObject()
             val bottomBar = config.optJSONObject("bottom_bar") ?: JSONObject()
-            val supportButton = config.optJSONObject("support_button") ?: JSONObject()
+            val supportButton = config.optJSONObject("support_button") ?: JSONObject()\n            val appUpdate = config.optJSONObject("app_update") ?: JSONObject()
             val promotionsArray = config.optJSONArray("promotions")
             val packagesArray = packagesSection.optJSONArray("items")
 
@@ -204,7 +204,7 @@ internal data class RemoteAppConfig(
                 bottomBarIconSize=number(bottomBar,"icon_size_dp",16f,34f),
                 bottomBarLabelSize=number(bottomBar,"label_size_sp",8f,16f),
                 bottomBarItemSpacing=number(bottomBar,"item_spacing_dp",0f,10f),
-                bottomBarShowLabels=bottomBar.optBoolean("show_labels").takeIf{bottomBar.has("show_labels")}
+                bottomBarShowLabels=bottomBar.optBoolean("show_labels").takeIf{bottomBar.has("show_labels")},\n                updateVersionCode=appUpdate.optInt("version_code", 0).takeIf { appUpdate.has("version_code") && it > 0 },\n                updateVersionName=appUpdate.optString("version_name").takeIf { it.isNotBlank() }?.take(40),\n                forceUpdate=appUpdate.optBoolean("force_update").takeIf { appUpdate.has("force_update") },\n                updateReleaseNotes=appUpdate.optString("release_notes").takeIf { appUpdate.has("release_notes") }?.take(1000),\n                updateApkUrl=appUpdate.optString("apk_url").takeIf { it.startsWith("https://github.com/fr3onsham94-code/AlAseel-Communications/releases/") }?.take(2048)
             )
         }
 
@@ -212,6 +212,6 @@ internal data class RemoteAppConfig(
             tickerDuration != null || promoOffers != null || tickerHeight != null || tickerFontSize != null ||
                 tickerDirection != null || tickerLayout != null || tickerTopSpacing != null || tickerSeparator != null || splashImageUrl != null || splashDurationSeconds != null ||
                 backgroundOpacity != null || cardBorderWidth != null ||
-                currencyCardHeight != null || showTicker != null || showHomeIntro != null || homeGreeting != null || homeIntroTitle != null || homeIntroDescription != null || homeIntroTitleSize != null || homeIntroDescriptionSize != null || homeTopSpacing != null || backgroundImageUrl != null || homePackages != null || applications != null || books != null || homePackageColumns != null || packageTitleFontSize != null || packageDescriptionFontSize != null || rectangleHeight != null || rectangleImageSize != null || rectangleTitleFontSize != null || rectangleDescriptionFontSize != null || rectangleShowImage != null || rectangleTitleAlign != null || rectangleDescriptionAlign != null || rectangleClickable != null || rechargeDollarRate != null || orderWhatsapp != null || orderMessage != null || showOrderButton != null || supportWhatsappNumber!=null || supportButtonEnabled!=null || supportButtonPosition!=null || supportButtonSize!=null || supportButtonGap!=null || supportButtonLabel!=null || supportButtonIconUrl!=null || bottomBarHeight!=null || bottomBarIconSize!=null || bottomBarLabelSize!=null || bottomBarItemSpacing!=null || bottomBarShowLabels!=null
+                currencyCardHeight != null || showTicker != null || showHomeIntro != null || homeGreeting != null || homeIntroTitle != null || homeIntroDescription != null || homeIntroTitleSize != null || homeIntroDescriptionSize != null || homeTopSpacing != null || backgroundImageUrl != null || homePackages != null || applications != null || books != null || homePackageColumns != null || packageTitleFontSize != null || packageDescriptionFontSize != null || rectangleHeight != null || rectangleImageSize != null || rectangleTitleFontSize != null || rectangleDescriptionFontSize != null || rectangleShowImage != null || rectangleTitleAlign != null || rectangleDescriptionAlign != null || rectangleClickable != null || rechargeDollarRate != null || orderWhatsapp != null || orderMessage != null || showOrderButton != null || supportWhatsappNumber!=null || supportButtonEnabled!=null || supportButtonPosition!=null || supportButtonSize!=null || supportButtonGap!=null || supportButtonLabel!=null || supportButtonIconUrl!=null || bottomBarHeight!=null || bottomBarIconSize!=null || bottomBarLabelSize!=null || bottomBarItemSpacing!=null || bottomBarShowLabels!=null || updateVersionCode!=null || updateVersionName!=null || forceUpdate!=null || updateReleaseNotes!=null || updateApkUrl!=null
     }
 }
