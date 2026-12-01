@@ -760,10 +760,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null, notificationScreen:
                                     } else {
                                         updateScope.launch {
                                             updateBusy = true
-                                            updateError = withContext(Dispatchers.IO) {
-                                                // Downloading runs off the UI thread; the installer is launched by AppUpdater.
-                                                null
-                                            }
+                                            updateError = ""
                                             val result = AppUpdater.downloadAndInstall(
                                                 activity,
                                                 remoteConfig.updateApkUrl ?: "https://github.com/fr3onsham94-code/AlAseel-Communications/releases/latest/download/alaseel-release.apk"
