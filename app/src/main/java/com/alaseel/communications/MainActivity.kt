@@ -1,6 +1,8 @@
 package com.alaseel.communications
 
 import android.os.Bundle
+import android.os.Build
+import android.content.pm.PackageManager
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
@@ -87,24 +89,31 @@ private val MutedText = Color(0xFF68736C)
 
 class MainActivity : ComponentActivity() {
     private var recoveryUri by mutableStateOf<android.net.Uri?>(null)
+    private var notificationScreen by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         recoveryUri = intent?.data
-        setContent { AlAseelApp(recoveryUri) }
+        notificationScreen = intent?.getStringExtra("notification_screen")
+        PushNotifications.createNotificationChannel(this)
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 9101)
+        }
+        setContent { AlAseelApp(recoveryUri, notificationScreen) }
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         recoveryUri = intent.data
+        notificationScreen = intent.getStringExtra("notification_screen")
     }
 }
 
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
+private fun AlAseelApp(recoveryUri: android.net.Uri? = null, notificationScreen: String? = null) {
     val recoveryToken = remember(recoveryUri) {
         val fragment = recoveryUri?.fragment.orEmpty()
         Regex("(?:^|&)access_token=([^&]+)").find(fragment)?.groupValues?.getOrNull(1)
@@ -157,7 +166,14 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
             } else originalSystemUiVisibility
         }
     }
-    var page by rememberSaveable { mutableStateOf("home") }
+    var page by rememberSaveable { mutableStateOf(notificationScreen ?: "home") }
+    LaunchedEffect(notificationScreen) {
+        when (notificationScreen) {
+            "packages" -> page = "packages"
+            "exchange" -> page = "exchange"
+            "home" -> page = "home"
+        }
+    }
     var isAdmin by rememberSaveable { mutableStateOf(false) }
     var adminAccessToken by remember { mutableStateOf<String?>(null) }
     var adminMessage by remember { mutableStateOf("") }
@@ -174,6 +190,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                 if (refreshed.accessToken != null && refreshed.refreshToken != null) {
                     adminAccessToken = refreshed.accessToken
                     isAdmin = true
+                    PushNotifications.registerCurrent(context, "admin", refreshed.accessToken)
                     currentRefreshToken = refreshed.refreshToken
                     AdminSessionStore.save(context, currentRefreshToken)
                     waitSeconds = (refreshed.expiresInSeconds - 300).coerceAtLeast(60).toLong()
@@ -268,7 +285,12 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
     var selectedDevicePackage by remember { mutableStateOf<HomePackage?>(null) }
 
     LaunchedEffect(Unit) {
-        AdminSessionStore.load(context)?.let { beginAdminSession(it, refreshImmediately = true) }
+        val savedAdminRefreshToken = AdminSessionStore.load(context)
+        if (savedAdminRefreshToken != null) {
+            beginAdminSession(savedAdminRefreshToken, refreshImmediately = true)
+        } else {
+            PushNotifications.registerCurrent(context, "customer")
+        }
     }
 
     BackHandler(enabled = page != "home") {
@@ -547,6 +569,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                                         AdminSessionStore.save(context, result.refreshToken)
                                         adminAccessToken = result.accessToken
                                         isAdmin = true
+                                        PushNotifications.registerCurrent(context, "admin", result.accessToken)
                                         beginAdminSession(result.refreshToken, refreshImmediately = false, initialWaitSeconds = (result.expiresInSeconds - 300).coerceAtLeast(60).toLong())
                                         adminMessage = "تم تسجيل الدخول بنجاح"
                                     } else {
@@ -614,7 +637,20 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                                 val token = adminAccessToken
                                 if (token != null) adminScope.launch { adminMessage = "جارٍ إنشاء المدير..."; adminMessage = withContext(Dispatchers.IO) { RemoteAdmin.addAdmin(token, email, password) } } else adminMessage = "سجّل الدخول أولاً"
                             },
-                            onLogout = { adminSessionJob?.cancel(); adminSessionJob = null; AdminSessionStore.clear(context); isAdmin = false; adminAccessToken = null; adminMessage = "تم تسجيل الخروج" },
+                            onLogout = {
+                                val token = adminAccessToken
+                                adminScope.launch {
+                                    if (token != null) withContext(Dispatchers.IO) {
+                                        PushNotifications.unregisterCurrent(context, "admin", token)
+                                    }
+                                    adminSessionJob?.cancel()
+                                    adminSessionJob = null
+                                    AdminSessionStore.clear(context)
+                                    isAdmin = false
+                                    adminAccessToken = null
+                                    adminMessage = "تم تسجيل الخروج"
+                                }
+                            },
                             bottomBarHeight = bottomBarHeight, onBottomBarHeight = { bottomBarHeight = it; prefs.edit().putFloat("bottom_bar_height", it).apply() },
                             bottomBarIconSize = bottomBarIconSize, onBottomBarIconSize = { bottomBarIconSize = it; prefs.edit().putFloat("bottom_bar_icon_size", it).apply() },
                             bottomBarLabelSize = bottomBarLabelSize, onBottomBarLabelSize = { bottomBarLabelSize = it; prefs.edit().putFloat("bottom_bar_label_size", it).apply() },
