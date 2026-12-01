@@ -196,6 +196,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null, notificationScreen:
                     waitSeconds = (refreshed.expiresInSeconds - 300).coerceAtLeast(60).toLong()
                 } else if (refreshed.invalidSession) {
                     AdminSessionStore.clear(context)
+                    PushNotifications.registerCurrent(context, "customer")
                     adminAccessToken = null
                     isAdmin = false
                     adminSessionJob = null
