@@ -119,6 +119,7 @@ internal object RemoteAdmin {
         rectangleShowImage: Boolean, rectangleTitleAlign: String, rectangleDescriptionAlign: String, rectangleClickable: Boolean,
         rechargeDollarRate: Double, orderWhatsapp: String, orderMessage: String, showOrderButton: Boolean,
         supportWhatsappNumber: String,
+        supportButtonEnabled: Boolean, supportButtonPosition: String, supportButtonSize: Float, supportButtonGap: Float, supportButtonLabel: String, supportButtonIconUrl: String,
         bottomBarHeight: Float, bottomBarIconSize: Float, bottomBarLabelSize: Float, bottomBarItemSpacing: Float, bottomBarShowLabels: Boolean,
         promoOffers: List<PromoOffer> = emptyList()
     ): JSONObject = JSONObject()
@@ -148,6 +149,13 @@ internal object RemoteAdmin {
         .put("recharge", JSONObject().put("dollar_rate_syp", rechargeDollarRate))
         .put("order_info", JSONObject().put("whatsapp_number", orderWhatsapp.trim()).put("extra_message", orderMessage.trim().take(300)).put("show_order_button", showOrderButton))
         .put("support_whatsapp_number", supportWhatsappNumber.filter { it.isDigit() }.take(24))
+        .put("support_button", JSONObject()
+            .put("enabled", supportButtonEnabled)
+            .put("position", supportButtonPosition)
+            .put("size_dp", supportButtonSize.toInt().coerceIn(40, 90))
+            .put("gap_dp", supportButtonGap.toInt().coerceIn(8, 80))
+            .put("label", supportButtonLabel.trim().take(12))
+            .put("icon_url", supportButtonIconUrl.trim().takeIf { it.startsWith("https://") }?.take(2048).orEmpty()))
         .put("bottom_bar", JSONObject().put("height_dp", bottomBarHeight.toInt()).put("icon_size_dp", bottomBarIconSize.toInt()).put("label_size_sp", bottomBarLabelSize.toInt()).put("item_spacing_dp", bottomBarItemSpacing.toInt()).put("show_labels", bottomBarShowLabels))
         .put("applications", appsToJson(applications))
         .put("books", booksToJson(books))
