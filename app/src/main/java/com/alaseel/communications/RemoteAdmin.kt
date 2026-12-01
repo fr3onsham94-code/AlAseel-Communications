@@ -226,19 +226,23 @@ internal object RemoteAdmin {
                 if (matches.size >= 20) break
             }
         }
-        return matches.map { item ->
-            val detailUrl = "https://gettechapi.github.io/TechAPI/v1/smartphones/${item.slug}/index.json"
-            val detailConnection = (URL(detailUrl).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 15000
-                readTimeout = 25000
-                setRequestProperty("Accept", "application/json")
-            }
-            val detail = try {
-                if (detailConnection.responseCode !in 200..299) throw IllegalStateException("تعذر جلب مواصفات ${item.name}")
-                detailConnection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            } finally { detailConnection.disconnect() }
-            item.copy(detailJson = detail, brand = runCatching { JSONObject(detail).optJSONObject("brand")?.optString("name").orEmpty() }.getOrDefault(item.brand))
+        return matches
+    }
+
+    fun fetchTechDeviceDetail(slug: String): DeviceCatalogSearchResult {
+        require(slug.matches(Regex("[a-z0-9-]{1,160}"))) { "معرّف الجهاز غير صالح" }
+        val detailUrl = "https://gettechapi.github.io/TechAPI/v1/smartphones/$slug/index.json"
+        val connection = (URL(detailUrl).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 15000
+            readTimeout = 25000
+            setRequestProperty("Accept", "application/json")
         }
+        val detail = try {
+            if (connection.responseCode !in 200..299) throw IllegalStateException("تعذر جلب مواصفات الجهاز (HTTP ${connection.responseCode})")
+            connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        } finally { connection.disconnect() }
+        val json = JSONObject(detail)
+        return DeviceCatalogSearchResult(json.optString("name"), slug, json.optJSONObject("brand")?.optString("name").orEmpty(), detail)
     }
 
     fun searchMobileDeviceImages(query: String, accessToken: String): List<DeviceImageSearchResult> {
@@ -262,8 +266,12 @@ internal object RemoteAdmin {
             val array = root.optJSONArray("results") ?: root.optJSONArray("devices") ?: root.optJSONArray("data") ?: JSONArray()
             (0 until array.length()).mapNotNull { i ->
                 val item = array.optJSONObject(i) ?: return@mapNotNull null
-                val image = item.optString("image_url").ifBlank { item.optString("thumbnail_url") }
-                if (!image.startsWith("https://")) return@mapNotNull null
+                var image = item.optString("image_url").ifBlank { item.optString("thumbnail_url") }
+                if (image.isBlank()) {
+                    val encoded = item.optString("image_b64")
+                    if (encoded.isNotBlank()) image = "data:image/jpeg;base64," + encoded
+                }
+                if (!image.startsWith("https://") && !image.startsWith("data:image/")) return@mapNotNull null
                 DeviceImageSearchResult(item.optString("name").ifBlank { item.optString("model_name", query) }, image, item.optString("id"))
             }
         } finally { connection.disconnect() }
