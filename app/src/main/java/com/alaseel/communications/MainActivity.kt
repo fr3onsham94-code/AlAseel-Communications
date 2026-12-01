@@ -427,7 +427,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                     if (showTicker) {
                         // نحجز مساحة ثابتة للشريط؛ تغيير المسافة يحركه داخلها فقط ولا يزيح الباقات.
                         Box(
-                            modifier = Modifier.fillMaxWidth().height((if (page == "home") tickerTopSpacing + tickerHeight + homeTopSpacing else 80f + tickerHeight).dp)
+                            modifier = Modifier.fillMaxWidth().height((if (page == "home") tickerTopSpacing + tickerHeight else 80f + tickerHeight).dp)
                         ) {
                             Box(
                                 modifier = Modifier.fillMaxWidth().padding(top = tickerTopSpacing.dp)
@@ -565,7 +565,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                                             tickerDuration, tickerHeight, tickerFontSize, tickerDirection,
                                             tickerLayout, tickerTopSpacing, tickerSeparator, backgroundOpacity, cardBorderWidth, currencyCardHeight,
                                             showTicker, showHomeIntro,
-                                            homeGreeting, homeIntroTitle, homeIntroDescription, homeIntroTitleSize, homeIntroDescriptionSize, "", splashDurationSeconds,
+                                            homeGreeting, homeIntroTitle, homeIntroDescription, homeIntroTitleSize, homeIntroDescriptionSize, homeTopSpacing, "", splashDurationSeconds,
                                             homePackages, homePackageColumns, applications, books,
                                             packageTitleFontSize, packageDescriptionFontSize, rectangleHeight, rectangleImageSize, rectangleTitleFontSize, rectangleDescriptionFontSize,
                                             rectangleShowImage, rectangleTitleAlign, rectangleDescriptionAlign, rectangleClickable,
