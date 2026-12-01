@@ -163,6 +163,8 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
     var selectedOrderPackage by remember { mutableStateOf<HomePackage?>(null) }
     var tickerDuration by remember { mutableFloatStateOf(prefs.getFloat("ticker_duration", 24f)) }
     var tickerHeight by remember { mutableFloatStateOf(prefs.getFloat("ticker_height", 46f)) }
+    var tickerTopSpacing by remember { mutableFloatStateOf(prefs.getFloat("ticker_top_spacing", 0f).coerceIn(0f, 80f)) }
+    var tickerSeparator by remember { mutableStateOf(prefs.getString("ticker_separator", "🦅") ?: "🦅") }
     var tickerFontSize by remember { mutableFloatStateOf(prefs.getFloat("ticker_font_size", 13f)) }
     var tickerDirection by remember { mutableStateOf(prefs.getString("ticker_direction", "من اليسار لليمين") ?: "من اليسار لليمين") }
     var tickerCurrencies by remember { mutableStateOf((prefs.getStringSet("ticker_currencies", setOf("USD", "EUR", "TRY")) ?: setOf("USD", "EUR", "TRY")).toSet()) }
@@ -182,6 +184,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
     var homeIntroTitleSize by remember { mutableFloatStateOf(29f) }
     var homeIntroDescriptionSize by remember { mutableFloatStateOf(14f) }
     var brandLogoUrl by remember { mutableStateOf("https://up6.cc/2026/12/179611223479821.jpg") }
+    var splashImageUrl by remember { mutableStateOf("") }
     var marketRefreshSignal by remember { mutableIntStateOf(0) }
     var homePackages by remember { mutableStateOf(emptyList<HomePackage>()) }
     var applications by remember { mutableStateOf(emptyList<AppCatalogItem>()) }
@@ -231,6 +234,8 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
         // the user's saved local preferences. Missing remote fields keep local values.
         loaded.tickerDuration?.let { tickerDuration = it }
         loaded.tickerHeight?.let { tickerHeight = it }
+        loaded.tickerTopSpacing?.let { tickerTopSpacing = it }
+        loaded.tickerSeparator?.let { tickerSeparator = it }
         loaded.tickerFontSize?.let { tickerFontSize = it }
         loaded.tickerDirection?.let { tickerDirection = it }
         loaded.tickerLayout?.let { tickerLayout = it }
@@ -249,6 +254,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
         loaded.homeIntroTitleSize?.let { homeIntroTitleSize = it }
         loaded.homeIntroDescriptionSize?.let { homeIntroDescriptionSize = it }
         loaded.brandLogoUrl?.let { brandLogoUrl = it }
+        loaded.splashImageUrl?.let { splashImageUrl = it }
         loaded.rechargeDollarRate?.let { rechargeDollarRate = it }
         loaded.orderWhatsapp?.let { orderWhatsapp = it }
         loaded.orderMessage?.let { orderMessage = it }
@@ -356,7 +362,10 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
             ) { padding ->
                 Box(Modifier.fillMaxSize()) {
                 Column(Modifier.fillMaxSize().padding(padding)) {
-                    if (showTicker) CurrencyTicker(tickerDuration.toInt(), tickerHeight, tickerFontSize, tickerDirection, tickerCurrencies, tickerLayout, marketRefreshSignal, onOpenExchange = { page = "exchange" })
+                    if (showTicker) {
+                        Spacer(Modifier.height(tickerTopSpacing.dp))
+                        CurrencyTicker(tickerDuration.toInt(), tickerHeight, tickerFontSize, tickerDirection, tickerCurrencies, tickerLayout, tickerSeparator, marketRefreshSignal, onOpenExchange = { page = "exchange" })
+                    }
                     Column(Modifier.fillMaxSize().padding(16.dp)) {
                     when (page) {
                         "supportAdmin" -> SupportAdminPage(adminAccessToken)
@@ -419,6 +428,8 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                             onAppTitle = { appTitle = it.take(50) },
                             brandLogoUrl = brandLogoUrl,
                             onBrandLogoUrl = { brandLogoUrl = it.trim().take(2048) },
+                            splashImageUrl = splashImageUrl,
+                            onSplashImageUrl = { splashImageUrl = it.trim().take(2048) },
                             showTopHeader = showTopHeader,
                             onShowTopHeader = { showTopHeader = it },
                             showTicker = showTicker,
@@ -440,6 +451,10 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                             onTickerDuration = { tickerDuration = it; prefs.edit().putFloat("ticker_duration", it).apply() },
                             tickerHeight = tickerHeight,
                             onTickerHeight = { tickerHeight = it; prefs.edit().putFloat("ticker_height", it).apply() },
+                            tickerTopSpacing = tickerTopSpacing,
+                            onTickerTopSpacing = { tickerTopSpacing = it.coerceIn(0f, 80f); prefs.edit().putFloat("ticker_top_spacing", it.coerceIn(0f, 80f)).apply() },
+                            tickerSeparator = tickerSeparator,
+                            onTickerSeparator = { tickerSeparator = it.take(20); prefs.edit().putString("ticker_separator", it.take(20)).apply() },
                             tickerFontSize = tickerFontSize,
                             onTickerFontSize = { tickerFontSize = it; prefs.edit().putFloat("ticker_font_size", it).apply() },
                             tickerDirection = tickerDirection,
@@ -479,9 +494,9 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                                         adminMessage = "جارٍ نشر الإعدادات..."
                                         val config = RemoteAdmin.buildConfig(
                                             tickerDuration, tickerHeight, tickerFontSize, tickerDirection,
-                                            tickerLayout, backgroundOpacity, cardBorderWidth, currencyCardHeight, appTitleFontSize,
+                                            tickerLayout, tickerTopSpacing, tickerSeparator, backgroundOpacity, cardBorderWidth, currencyCardHeight, appTitleFontSize,
                                             appTitleBarHeight, appTitle, showTopHeader, showTicker, showHomeIntro,
-                                            homeGreeting, homeIntroTitle, homeIntroDescription, homeIntroTitleSize, homeIntroDescriptionSize, brandLogoUrl,
+                                            homeGreeting, homeIntroTitle, homeIntroDescription, homeIntroTitleSize, homeIntroDescriptionSize, brandLogoUrl, splashImageUrl,
                                             homePackages, homePackageColumns, applications, books,
                                             packageTitleFontSize, packageDescriptionFontSize, rectangleHeight, rectangleImageSize, rectangleTitleFontSize, rectangleDescriptionFontSize,
                                             rectangleShowImage, rectangleTitleAlign, rectangleDescriptionAlign, rectangleClickable,
@@ -538,13 +553,13 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
                     }
                 }
                 if (!initialRemoteConfigLoaded) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        if (brandLogoUrl.startsWith("https://")) {
+                    Box(Modifier.fillMaxSize().background(Color(0xFF0B3B36)), contentAlignment = Alignment.Center) {
+                        if (splashImageUrl.startsWith("https://")) {
                             AsyncImage(
-                                model = brandLogoUrl,
-                                contentDescription = "شعار الأصيل للاتصالات",
+                                model = splashImageUrl,
+                                contentDescription = "صورة شاشة بداية الأصيل للاتصالات",
                                 modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop
+                                contentScale = ContentScale.Fit
                             )
                         }
                     }
@@ -558,7 +573,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null) {
 }
 
 @Composable
-private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float, direction: String, selectedCurrencies: Set<String>, layout: String, refreshSignal: Int, onOpenExchange: () -> Unit) {
+private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float, direction: String, selectedCurrencies: Set<String>, layout: String, separator: String, refreshSignal: Int, onOpenExchange: () -> Unit) {
     var rates by remember { mutableStateOf(listOf<CurrencyMarketRow>()) }
     var loadingError by remember { mutableStateOf(false) }
 
@@ -627,7 +642,7 @@ private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float
                             ) {
                                 rates.forEachIndexed { index, rate ->
                                     if (index > 0) {
-                                        Text("   🦅   ", color = Gold, fontSize = fontSizeSp.sp, fontWeight = FontWeight.ExtraBold)
+                                        Text("   $separator   ", color = Gold, fontSize = fontSizeSp.sp, fontWeight = FontWeight.ExtraBold)
                                     }
                                     val flag = @Composable { Text(tickerFlagEmoji[rate.code] ?: "💱", fontSize = (fontSizeSp + 3f).sp, maxLines = 1) }
                                     val buyPrice = @Composable { Row(verticalAlignment = Alignment.CenterVertically) { Text("▲", color = Color(0xFF20C56B), fontSize = (fontSizeSp + 1f).sp, fontWeight = FontWeight.Black); Spacer(Modifier.width(3.dp)); Text(rate.buy, color = Color.White, fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold, maxLines = 1) } }
@@ -646,7 +661,7 @@ private fun CurrencyTicker(speedSeconds: Int, heightDp: Float, fontSizeSp: Float
                                 }
                                 // عقاب في نهاية كل دورة للشريط.
                                 Spacer(Modifier.width(12.dp))
-                                Text("🦅", color = Gold, fontSize = (fontSizeSp + 3f).sp, fontWeight = FontWeight.ExtraBold)
+                                Text(separator, color = Gold, fontSize = (fontSizeSp + 2f).sp, fontWeight = FontWeight.ExtraBold)
                             }
                         }
                     }
@@ -1676,7 +1691,7 @@ private fun HomePage(showIntro: Boolean, greeting: String, introTitle: String, d
 }
 
 @Composable
-private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, brandLogoUrl: String = "", onBrandLogoUrl: (String) -> Unit = {}, appTitleFontSize: Float, onAppTitleFontSize: (Float) -> Unit, appTitleBarHeight: Float, onAppTitleBarHeight: (Float) -> Unit, appTitle: String, onAppTitle: (String) -> Unit, showTopHeader: Boolean, onShowTopHeader: (Boolean) -> Unit, showTicker: Boolean, onShowTicker: (Boolean) -> Unit, showHomeIntro: Boolean, onShowHomeIntro: (Boolean) -> Unit, homeGreeting: String, onHomeGreeting: (String) -> Unit, homeIntroTitle: String, onHomeIntroTitle: (String) -> Unit, homeIntroDescription: String, onHomeIntroDescription: (String) -> Unit, homeIntroTitleSize: Float, onHomeIntroTitleSize: (Float) -> Unit, homeIntroDescriptionSize: Float, onHomeIntroDescriptionSize: (Float) -> Unit, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, currencyCardHeight: Float, onCurrencyCardHeight: (Float) -> Unit, onLogin: (String, String) -> Unit, onForgotPassword: (String) -> Unit, rechargeDollarRate: Double, onRechargeDollarRate: (Double) -> Unit, orderWhatsapp: String, onOrderWhatsapp: (String) -> Unit, orderMessage: String, onOrderMessage: (String) -> Unit, showOrderButton: Boolean, onShowOrderButton: (Boolean) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit, onPublish: () -> Unit, publishMessage: String, supportSettings: SupportUiSettings, onSupportSettings: (SupportUiSettings) -> Unit, onSupportAdmin: () -> Unit, homePackages: List<HomePackage>, homePackageColumns: Int, onHomePackages: (List<HomePackage>) -> Unit, onHomePackageColumns: (Int) -> Unit, packageTitleFontSize: Float, onPackageTitleFontSize: (Float) -> Unit, packageDescriptionFontSize: Float, onPackageDescriptionFontSize: (Float) -> Unit, rectangleHeight: Float, onRectangleHeight: (Float) -> Unit, rectangleImageSize: Float, onRectangleImageSize: (Float) -> Unit, rectangleTitleFontSize: Float, onRectangleTitleFontSize: (Float) -> Unit, rectangleDescriptionFontSize: Float, onRectangleDescriptionFontSize: (Float) -> Unit, rectangleShowImage: Boolean, onRectangleShowImage: (Boolean) -> Unit, rectangleTitleAlign: String, onRectangleTitleAlign: (String) -> Unit, rectangleDescriptionAlign: String, onRectangleDescriptionAlign: (String) -> Unit, rectangleClickable: Boolean, onRectangleClickable: (Boolean) -> Unit, onAddAdmin: (String, String) -> Unit, bottomBarHeight: Float = 78f, onBottomBarHeight: (Float) -> Unit = {}, bottomBarIconSize: Float = 24f, onBottomBarIconSize: (Float) -> Unit = {}, bottomBarLabelSize: Float = 11f, onBottomBarLabelSize: (Float) -> Unit = {}, bottomBarItemSpacing: Float = 0f, onBottomBarItemSpacing: (Float) -> Unit = {}, bottomBarShowLabels: Boolean = true, onBottomBarShowLabels: (Boolean) -> Unit = {}, applications: List<AppCatalogItem> = emptyList(), onApplications: (List<AppCatalogItem>) -> Unit = {}, books: List<BookCatalogItem> = emptyList(), onBooks: (List<BookCatalogItem>) -> Unit = {}) {
+private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, brandLogoUrl: String = "", onBrandLogoUrl: (String) -> Unit = {}, splashImageUrl: String = "", onSplashImageUrl: (String) -> Unit = {}, appTitleFontSize: Float, onAppTitleFontSize: (Float) -> Unit, appTitleBarHeight: Float, onAppTitleBarHeight: (Float) -> Unit, appTitle: String, onAppTitle: (String) -> Unit, showTopHeader: Boolean, onShowTopHeader: (Boolean) -> Unit, showTicker: Boolean, onShowTicker: (Boolean) -> Unit, showHomeIntro: Boolean, onShowHomeIntro: (Boolean) -> Unit, homeGreeting: String, onHomeGreeting: (String) -> Unit, homeIntroTitle: String, onHomeIntroTitle: (String) -> Unit, homeIntroDescription: String, onHomeIntroDescription: (String) -> Unit, homeIntroTitleSize: Float, onHomeIntroTitleSize: (Float) -> Unit, homeIntroDescriptionSize: Float, onHomeIntroDescriptionSize: (Float) -> Unit, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, currencyCardHeight: Float, onCurrencyCardHeight: (Float) -> Unit, onLogin: (String, String) -> Unit, onForgotPassword: (String) -> Unit, rechargeDollarRate: Double, onRechargeDollarRate: (Double) -> Unit, orderWhatsapp: String, onOrderWhatsapp: (String) -> Unit, orderMessage: String, onOrderMessage: (String) -> Unit, showOrderButton: Boolean, onShowOrderButton: (Boolean) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerTopSpacing: Float, onTickerTopSpacing: (Float) -> Unit, tickerSeparator: String, onTickerSeparator: (String) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit, onPublish: () -> Unit, publishMessage: String, supportSettings: SupportUiSettings, onSupportSettings: (SupportUiSettings) -> Unit, onSupportAdmin: () -> Unit, homePackages: List<HomePackage>, homePackageColumns: Int, onHomePackages: (List<HomePackage>) -> Unit, onHomePackageColumns: (Int) -> Unit, packageTitleFontSize: Float, onPackageTitleFontSize: (Float) -> Unit, packageDescriptionFontSize: Float, onPackageDescriptionFontSize: (Float) -> Unit, rectangleHeight: Float, onRectangleHeight: (Float) -> Unit, rectangleImageSize: Float, onRectangleImageSize: (Float) -> Unit, rectangleTitleFontSize: Float, onRectangleTitleFontSize: (Float) -> Unit, rectangleDescriptionFontSize: Float, onRectangleDescriptionFontSize: (Float) -> Unit, rectangleShowImage: Boolean, onRectangleShowImage: (Boolean) -> Unit, rectangleTitleAlign: String, onRectangleTitleAlign: (String) -> Unit, rectangleDescriptionAlign: String, onRectangleDescriptionAlign: (String) -> Unit, rectangleClickable: Boolean, onRectangleClickable: (Boolean) -> Unit, onAddAdmin: (String, String) -> Unit, bottomBarHeight: Float = 78f, onBottomBarHeight: (Float) -> Unit = {}, bottomBarIconSize: Float = 24f, onBottomBarIconSize: (Float) -> Unit = {}, bottomBarLabelSize: Float = 11f, onBottomBarLabelSize: (Float) -> Unit = {}, bottomBarItemSpacing: Float = 0f, onBottomBarItemSpacing: (Float) -> Unit = {}, bottomBarShowLabels: Boolean = true, onBottomBarShowLabels: (Boolean) -> Unit = {}, applications: List<AppCatalogItem> = emptyList(), onApplications: (List<AppCatalogItem>) -> Unit = {}, books: List<BookCatalogItem> = emptyList(), onBooks: (List<BookCatalogItem>) -> Unit = {}) {
     if (!isAdmin) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             var user by rememberSaveable { mutableStateOf("") }
@@ -1702,21 +1717,25 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, brandLogoUrl:
         if (section == "الرئيسية") {
             Text("لوحة الإدارة", color = DeepGreen, fontSize = 23.sp, fontWeight = FontWeight.Bold)
             Text("اختر القسم الذي تريد إدارته. كل قسم يفتح بصفحة مستقلة لتسهيل العمل.", color = MutedText, fontSize = 12.sp)
+            AdminNavigationCard("الهوية والمقدمة", "اسم المركز وصورة شاشة البداية ومحتوى الرئيسية", "badge") { section = "الهوية والمقدمة" }
+            AdminNavigationCard("شريط أسعار العملات", "المسافة والارتفاع والحركة والفاصل والعملات", "trending_up") { section = "شريط أسعار العملات" }
+            AdminNavigationCard("الخلفية والمظهر", "الخلفية والإطارات وأحجام البطاقات", "palette") { section = "الخلفية والمظهر" }
+            AdminNavigationCard("إدارة الباقات", "إضافة وتعديل ونسخ وترتيب الباقات والبطاقات", "layers") { section = "إدارة الباقات" }
             AdminNavigationCard("إدارة التطبيقات", "إضافة التطبيقات وتجهيز بطاقاتها العادية والذكية", "apps") { section = "إدارة التطبيقات" }
             AdminNavigationCard("إدارة الكتب", "رفع الكتب PDF و EPUB وإضافتها للمكتبة ثم اختيارها ضمن الباقات", "book") { section = "إدارة الكتب" }
-            AdminNavigationCard("إدارة الباقات", "إضافة وتعديل ونسخ وترتيب الباقات والبطاقات", "layers") { section = "إدارة الباقات" }
+            AdminNavigationCard("معلومات الطلب", "سعر دولار الشحن ورقم واتساب ورسالة الطلب", "message") { section = "معلومات الطلب" }
             AdminNavigationCard("الدعم الفني", "محادثات الزبائن والرد والحظر وإنهاء المحادثة", "message") { onSupportAdmin() }
             AdminNavigationCard("إعدادات الدعم الفني", "مكان الزر وحجمه وصورته وظهوره", "settings") { section = "إعدادات الدعم الفني" }
             AdminNavigationCard("الشريط السفلي", "التحكم بارتفاع الشريط والأيقونات والأسماء والمسافات", "settings") { section = "الشريط السفلي" }
-            AdminNavigationCard("معلومات الطلب", "سعر دولار الشحن ورقم واتساب ورسالة الطلب", "message") { section = "معلومات الطلب" }
-            AdminNavigationCard("الهوية والمقدمة", "اسم المركز ومقدمة الصفحة الرئيسية", "badge") { section = "الهوية والمقدمة" }
-            AdminNavigationCard("الخلفية والمظهر", "الخلفية والإطارات وأحجام البطاقات", "palette") { section = "الخلفية والمظهر" }
-            AdminNavigationCard("شريط أسعار العملات", "إظهار الشريط والتحكم بحركته ومحتواه", "trending_up") { section = "شريط أسعار العملات" }
             AdminNavigationCard("إدارة المديرين", "إضافة حساب مدير جديد", "admin") { section = "إدارة المديرين" }
             AdminNavigationCard("النشر", "حفظ الإعدادات ونشرها على جميع الأجهزة", "cloud_upload") { section = "النشر" }
             GoldButton("تسجيل الخروج", onLogout)
         } else {
-            Text(section, color = DeepGreen, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(section, color = DeepGreen, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                GoldButton("نشر التعديلات", onPublish)
+            }
+            if (publishMessage.isNotBlank()) Text(publishMessage, color = MutedText, fontSize = 11.sp)
 
             when (section) {
                 "إعدادات الدعم الفني" -> AdminSection("إعدادات الدعم الفني", "التحكم بالزر العائم ونافذة المحادثة", true) {
@@ -1844,7 +1863,12 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, brandLogoUrl:
                         Switch(checked = showTopHeader, onCheckedChange = onShowTopHeader)
                     }
                     OutlinedTextField(appTitle, onAppTitle, label = { Text("اسم المركز") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(brandLogoUrl, onBrandLogoUrl, label = { Text("رابط شعار شاشة البداية والهوية الداخلية") }, placeholder = { Text("https://...") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(brandLogoUrl, onBrandLogoUrl, label = { Text("رابط شعار الهوية الداخلية") }, placeholder = { Text("https://...") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(splashImageUrl, onSplashImageUrl, label = { Text("رابط صورة شاشة البداية (مستقلة عن الأيقونة)") }, placeholder = { Text("https://...") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    if (splashImageUrl.startsWith("https://")) {
+                        Text("معاينة صورة شاشة البداية — ستظهر كاملة دون قص", color = Cream, fontWeight = FontWeight.Bold)
+                        AsyncImage(model = splashImageUrl, contentDescription = "معاينة شاشة البداية", modifier = Modifier.fillMaxWidth().height(180.dp), contentScale = ContentScale.Fit)
+                    }
                     if (brandLogoUrl.startsWith("https://")) {
                         Text("معاينة الشعار", color = Cream, fontWeight = FontWeight.Bold)
                         AsyncImage(model = brandLogoUrl, contentDescription = "شعار التطبيق", modifier = Modifier.fillMaxWidth().height(120.dp), contentScale = ContentScale.Fit)
@@ -1881,6 +1905,8 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, brandLogoUrl:
                     }
                     Text("سرعة الشريط: ${tickerDuration.toInt()} ثانية للدورة", color = Cream)
                     Slider(value = tickerDuration, onValueChange = onTickerDuration, valueRange = 8f..40f)
+                    Text("المسافة عن الحافة العلوية: ${tickerTopSpacing.toInt()} dp", color = Cream)
+                    Slider(value = tickerTopSpacing, onValueChange = onTickerTopSpacing, valueRange = 0f..80f)
                     Text("ارتفاع الشريط: ${tickerHeight.toInt()} dp", color = Cream)
                     Slider(value = tickerHeight, onValueChange = onTickerHeight, valueRange = 36f..70f)
                     Text("حجم الكتابة: ${tickerFontSize.toInt()} sp", color = Cream)
@@ -1889,6 +1915,11 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, brandLogoUrl:
                     listOf("العلم ثم السعرين", "السعرين ثم العلم", "سعر ثم العلم ثم سعر").forEach { style ->
                         FilterChip(selected = tickerLayout == style, onClick = { onTickerLayout(style) }, label = { Text(style) })
                     }
+                    Text("الفاصل بين العملات", color = DeepGreen, fontWeight = FontWeight.Bold)
+                    listOf("🦅", "😊", "الأصيل", "•", "★").forEach { item ->
+                        FilterChip(selected = tickerSeparator == item, onClick = { onTickerSeparator(item) }, label = { Text(if (item == "الأصيل") "اسم الأصيل" else item) })
+                    }
+                    OutlinedTextField(tickerSeparator, onTickerSeparator, label = { Text("فاصل مخصص (رمز أو اسم)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     Text("اتجاه حركة الأسعار", color = DeepGreen, fontWeight = FontWeight.Bold)
                     listOf("من اليسار لليمين", "من اليمين لليسار").forEach { dir ->
                         FilterChip(selected = tickerDirection == dir, onClick = { onTickerDirection(dir) }, label = { Text(dir) })
