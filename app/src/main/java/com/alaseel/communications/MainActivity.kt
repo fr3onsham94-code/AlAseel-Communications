@@ -145,6 +145,13 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null, notificationScreen:
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { context.getSharedPreferences("alaseel_local", android.content.Context.MODE_PRIVATE) }
     var remoteConfig by remember { mutableStateOf(RemoteAppConfig()) }
+    var updateVersionCode by rememberSaveable { mutableIntStateOf(prefs.getInt("update_version_code", BuildConfig.VERSION_CODE + 1)) }
+    var updateVersionName by rememberSaveable { mutableStateOf(prefs.getString("update_version_name", "0.3.0") ?: "0.3.0") }
+    var forceUpdate by rememberSaveable { mutableStateOf(prefs.getBoolean("force_update", false)) }
+    var updateReleaseNotes by rememberSaveable { mutableStateOf(prefs.getString("update_release_notes", "") ?: "") }
+    var updateBusy by remember { mutableStateOf(false) }
+    var updateError by remember { mutableStateOf("") }
+    val updateScope = rememberCoroutineScope()
     var initialRemoteConfigLoaded by remember { mutableStateOf(false) }
     var splashDurationSeconds by remember { mutableIntStateOf(prefs.getInt("splash_duration_seconds", 5).coerceIn(3, 50)) }
     var promoOffers by remember { mutableStateOf(emptyList<PromoOffer>()) }
@@ -614,7 +621,8 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null, notificationScreen:
                                             rechargeDollarRate, orderWhatsapp, orderMessage, showOrderButton, supportWhatsapp,
                                             supportButtonEnabled, supportButtonPosition, supportButtonSize, supportButtonGap, supportButtonLabel, supportButtonIconUrl,
                                             bottomBarHeight, bottomBarIconSize, bottomBarLabelSize, bottomBarItemSpacing, bottomBarShowLabels,
-                                            promoOffers
+                                            promoOffers,
+                                            updateVersionCode, updateVersionName, forceUpdate, updateReleaseNotes
                                         )
                                         val result = withContext(Dispatchers.IO) { RemoteAdmin.publish(token, config) }
                                         adminMessage = result
@@ -689,6 +697,14 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null, notificationScreen:
                             bottomBarItemSpacing = bottomBarItemSpacing, onBottomBarItemSpacing = { bottomBarItemSpacing = it; prefs.edit().putFloat("bottom_bar_item_spacing", it).apply() },
                             bottomBarShowLabels = bottomBarShowLabels, onBottomBarShowLabels = { bottomBarShowLabels = it; prefs.edit().putBoolean("bottom_bar_show_labels", it).apply() },
                             bottomBarAutoHideEnabled = bottomBarAutoHideEnabled, onBottomBarAutoHideEnabled = { bottomBarAutoHideEnabled = it; bottomBarVisible = true; prefs.edit().putBoolean("bottom_bar_auto_hide_enabled", it).apply() },
+                            updateVersionCode = updateVersionCode,
+                            onUpdateVersionCode = { updateVersionCode = it.coerceAtLeast(BuildConfig.VERSION_CODE + 1); prefs.edit().putInt("update_version_code", updateVersionCode).apply() },
+                            updateVersionName = updateVersionName,
+                            onUpdateVersionName = { updateVersionName = it.take(40); prefs.edit().putString("update_version_name", it.take(40)).apply() },
+                            forceUpdate = forceUpdate,
+                            onForceUpdate = { forceUpdate = it; prefs.edit().putBoolean("force_update", it).apply() },
+                            updateReleaseNotes = updateReleaseNotes,
+                            onUpdateReleaseNotes = { updateReleaseNotes = it.take(1000); prefs.edit().putString("update_release_notes", it.take(1000)).apply() },
                             onSendNotification = { title, body, imageUrl, category, screen ->
                                 val token = adminAccessToken
                                 if (token == null) {
@@ -717,6 +733,53 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null, notificationScreen:
                     }
                 }
                 if (!splashVisible && initialRemoteConfigLoaded && supportButtonEnabled) CustomerWhatsAppSupportButton(context, supportWhatsapp, supportButtonPosition, supportButtonSize, bottomBarHeight, supportButtonGap, supportButtonLabel, supportButtonIconUrl)
+                val availableUpdate = remoteConfig.updateVersionCode?.takeIf { it > BuildConfig.VERSION_CODE }
+                if (initialRemoteConfigLoaded && availableUpdate != null) {
+                    val mandatory = remoteConfig.forceUpdate == true
+                    AlertDialog(
+                        onDismissRequest = { if (!mandatory && !updateBusy) updateError = "" },
+                        title = { Text("يتوفر تحديث جديد للتطبيق") },
+                        text = {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("الإصدار ${remoteConfig.updateVersionName ?: availableUpdate.toString()} متاح الآن.")
+                                remoteConfig.updateReleaseNotes?.takeIf { it.isNotBlank() }?.let { Text(it) }
+                                if (mandatory) Text("هذا التحديث مطلوب لمتابعة استخدام التطبيق.")
+                                if (updateError.isNotBlank()) Text(updateError, color = Color(0xFFB3261E))
+                            }
+                        },
+                        confirmButton = {
+                            Button(
+                                enabled = !updateBusy,
+                                onClick = {
+                                    val activity = context as? Activity
+                                    if (activity == null) {
+                                        updateError = "تعذر فتح مثبت أندرويد"
+                                    } else if (!AppUpdater.canInstallPackages(context)) {
+                                        AppUpdater.openInstallPermissionSettings(activity)
+                                        updateError = "اسمح للتطبيق بالتثبيت من هذا المصدر، ثم اضغط تحديث الآن مجدداً."
+                                    } else {
+                                        updateScope.launch {
+                                            updateBusy = true
+                                            updateError = withContext(Dispatchers.IO) {
+                                                // Downloading runs off the UI thread; the installer is launched by AppUpdater.
+                                                null
+                                            }
+                                            val result = AppUpdater.downloadAndInstall(
+                                                activity,
+                                                remoteConfig.updateApkUrl ?: "https://github.com/fr3onsham94-code/AlAseel-Communications/releases/latest/download/alaseel-release.apk"
+                                            )
+                                            updateError = result.orEmpty()
+                                            updateBusy = false
+                                        }
+                                    }
+                                }
+                            ) { Text(if (updateBusy) "جارٍ التحديث..." else "تحديث الآن") }
+                        },
+                        dismissButton = if (mandatory) null else ({
+                            TextButton(onClick = { updateError = "" }, enabled = !updateBusy) { Text("لاحقاً") }
+                        })
+                    )
+                }
                 if (promoVisible && page != "admin") {
                     val activeOffer = promoOffers.firstOrNull { it.enabled }
                     if (activeOffer != null) PromoOfferDialog(activeOffer, orderWhatsapp, orderMessage, onDismiss = { promoVisible = false })
@@ -1901,7 +1964,7 @@ private fun HomePage(showIntro: Boolean, greeting: String, introTitle: String, d
 }
 
 @Composable
-private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, splashDurationSeconds: Int, onSplashDurationSeconds: (Int) -> Unit, showTicker: Boolean, onShowTicker: (Boolean) -> Unit, showHomeIntro: Boolean, onShowHomeIntro: (Boolean) -> Unit, homeGreeting: String, onHomeGreeting: (String) -> Unit, homeIntroTitle: String, onHomeIntroTitle: (String) -> Unit, homeIntroDescription: String, onHomeIntroDescription: (String) -> Unit, homeIntroTitleSize: Float, onHomeIntroTitleSize: (Float) -> Unit, homeIntroDescriptionSize: Float, onHomeIntroDescriptionSize: (Float) -> Unit, homeTopSpacing: Float, onHomeTopSpacing: (Float) -> Unit, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, currencyCardHeight: Float, onCurrencyCardHeight: (Float) -> Unit, onLogin: (String, String) -> Unit, onForgotPassword: (String) -> Unit, rechargeDollarRate: Double, onRechargeDollarRate: (Double) -> Unit, orderWhatsapp: String, onOrderWhatsapp: (String) -> Unit, orderMessage: String, onOrderMessage: (String) -> Unit, showOrderButton: Boolean, onShowOrderButton: (Boolean) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerTopSpacing: Float, onTickerTopSpacing: (Float) -> Unit, tickerSeparator: String, onTickerSeparator: (String) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit, onPublish: () -> Unit, publishMessage: String, supportWhatsappNumber: String, onSupportWhatsappNumber: (String) -> Unit, supportButtonEnabled: Boolean, onSupportButtonEnabled: (Boolean) -> Unit, supportButtonPosition: String, onSupportButtonPosition: (String) -> Unit, supportButtonSize: Float, onSupportButtonSize: (Float) -> Unit, supportButtonGap: Float, onSupportButtonGap: (Float) -> Unit, supportButtonLabel: String, onSupportButtonLabel: (String) -> Unit, supportButtonIconUrl: String, onSupportButtonIconUrl: (String) -> Unit, homePackages: List<HomePackage>, homePackageColumns: Int, onHomePackages: (List<HomePackage>) -> Unit, onHomePackageColumns: (Int) -> Unit, packageTitleFontSize: Float, onPackageTitleFontSize: (Float) -> Unit, packageDescriptionFontSize: Float, onPackageDescriptionFontSize: (Float) -> Unit, rectangleHeight: Float, onRectangleHeight: (Float) -> Unit, rectangleImageSize: Float, onRectangleImageSize: (Float) -> Unit, rectangleTitleFontSize: Float, onRectangleTitleFontSize: (Float) -> Unit, rectangleDescriptionFontSize: Float, onRectangleDescriptionFontSize: (Float) -> Unit, rectangleShowImage: Boolean, onRectangleShowImage: (Boolean) -> Unit, rectangleTitleAlign: String, onRectangleTitleAlign: (String) -> Unit, rectangleDescriptionAlign: String, onRectangleDescriptionAlign: (String) -> Unit, rectangleClickable: Boolean, onRectangleClickable: (Boolean) -> Unit, onAddAdmin: (String, String) -> Unit, bottomBarHeight: Float = 78f, onBottomBarHeight: (Float) -> Unit = {}, bottomBarIconSize: Float = 24f, onBottomBarIconSize: (Float) -> Unit = {}, bottomBarLabelSize: Float = 11f, onBottomBarLabelSize: (Float) -> Unit = {}, bottomBarItemSpacing: Float = 0f, onBottomBarItemSpacing: (Float) -> Unit = {}, bottomBarShowLabels: Boolean = true, onBottomBarShowLabels: (Boolean) -> Unit = {}, bottomBarAutoHideEnabled: Boolean = false, onBottomBarAutoHideEnabled: (Boolean) -> Unit = {}, applications: List<AppCatalogItem> = emptyList(), onApplications: (List<AppCatalogItem>) -> Unit = {}, books: List<BookCatalogItem> = emptyList(), onBooks: (List<BookCatalogItem>) -> Unit = {}, promoOffers: List<PromoOffer> = emptyList(), onPromoOffers: (List<PromoOffer>) -> Unit = {}, onSendNotification: (String, String, String, String, String) -> Unit = { _, _, _, _, _ -> }) {
+private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, splashDurationSeconds: Int, onSplashDurationSeconds: (Int) -> Unit, showTicker: Boolean, onShowTicker: (Boolean) -> Unit, showHomeIntro: Boolean, onShowHomeIntro: (Boolean) -> Unit, homeGreeting: String, onHomeGreeting: (String) -> Unit, homeIntroTitle: String, onHomeIntroTitle: (String) -> Unit, homeIntroDescription: String, onHomeIntroDescription: (String) -> Unit, homeIntroTitleSize: Float, onHomeIntroTitleSize: (Float) -> Unit, homeIntroDescriptionSize: Float, onHomeIntroDescriptionSize: (Float) -> Unit, homeTopSpacing: Float, onHomeTopSpacing: (Float) -> Unit, backgroundOpacity: Float, onBackgroundOpacity: (Float) -> Unit, cardBorderWidth: Float, onCardBorderWidth: (Float) -> Unit, currencyCardHeight: Float, onCurrencyCardHeight: (Float) -> Unit, onLogin: (String, String) -> Unit, onForgotPassword: (String) -> Unit, rechargeDollarRate: Double, onRechargeDollarRate: (Double) -> Unit, orderWhatsapp: String, onOrderWhatsapp: (String) -> Unit, orderMessage: String, onOrderMessage: (String) -> Unit, showOrderButton: Boolean, onShowOrderButton: (Boolean) -> Unit, onLogout: () -> Unit, tickerDuration: Float, onTickerDuration: (Float) -> Unit, tickerHeight: Float, onTickerHeight: (Float) -> Unit, tickerTopSpacing: Float, onTickerTopSpacing: (Float) -> Unit, tickerSeparator: String, onTickerSeparator: (String) -> Unit, tickerFontSize: Float, onTickerFontSize: (Float) -> Unit, tickerDirection: String, onTickerDirection: (String) -> Unit, tickerCurrencies: Set<String>, tickerLayout: String, onTickerLayout: (String) -> Unit, onToggleCurrency: (String) -> Unit, onAddCurrency: (String) -> Unit, onPublish: () -> Unit, publishMessage: String, supportWhatsappNumber: String, onSupportWhatsappNumber: (String) -> Unit, supportButtonEnabled: Boolean, onSupportButtonEnabled: (Boolean) -> Unit, supportButtonPosition: String, onSupportButtonPosition: (String) -> Unit, supportButtonSize: Float, onSupportButtonSize: (Float) -> Unit, supportButtonGap: Float, onSupportButtonGap: (Float) -> Unit, supportButtonLabel: String, onSupportButtonLabel: (String) -> Unit, supportButtonIconUrl: String, onSupportButtonIconUrl: (String) -> Unit, homePackages: List<HomePackage>, homePackageColumns: Int, onHomePackages: (List<HomePackage>) -> Unit, onHomePackageColumns: (Int) -> Unit, packageTitleFontSize: Float, onPackageTitleFontSize: (Float) -> Unit, packageDescriptionFontSize: Float, onPackageDescriptionFontSize: (Float) -> Unit, rectangleHeight: Float, onRectangleHeight: (Float) -> Unit, rectangleImageSize: Float, onRectangleImageSize: (Float) -> Unit, rectangleTitleFontSize: Float, onRectangleTitleFontSize: (Float) -> Unit, rectangleDescriptionFontSize: Float, onRectangleDescriptionFontSize: (Float) -> Unit, rectangleShowImage: Boolean, onRectangleShowImage: (Boolean) -> Unit, rectangleTitleAlign: String, onRectangleTitleAlign: (String) -> Unit, rectangleDescriptionAlign: String, onRectangleDescriptionAlign: (String) -> Unit, rectangleClickable: Boolean, onRectangleClickable: (Boolean) -> Unit, onAddAdmin: (String, String) -> Unit, bottomBarHeight: Float = 78f, onBottomBarHeight: (Float) -> Unit = {}, bottomBarIconSize: Float = 24f, onBottomBarIconSize: (Float) -> Unit = {}, bottomBarLabelSize: Float = 11f, onBottomBarLabelSize: (Float) -> Unit = {}, bottomBarItemSpacing: Float = 0f, onBottomBarItemSpacing: (Float) -> Unit = {}, bottomBarShowLabels: Boolean = true, onBottomBarShowLabels: (Boolean) -> Unit = {}, bottomBarAutoHideEnabled: Boolean = false, onBottomBarAutoHideEnabled: (Boolean) -> Unit = {}, applications: List<AppCatalogItem> = emptyList(), onApplications: (List<AppCatalogItem>) -> Unit = {}, books: List<BookCatalogItem> = emptyList(), onBooks: (List<BookCatalogItem>) -> Unit = {}, promoOffers: List<PromoOffer> = emptyList(), onPromoOffers: (List<PromoOffer>) -> Unit = {}, onSendNotification: (String, String, String, String, String) -> Unit = { _, _, _, _, _ -> }, updateVersionCode: Int = BuildConfig.VERSION_CODE + 1, onUpdateVersionCode: (Int) -> Unit = {}, updateVersionName: String = "0.3.0", onUpdateVersionName: (String) -> Unit = {}, forceUpdate: Boolean = false, onForceUpdate: (Boolean) -> Unit = {}, updateReleaseNotes: String = "", onUpdateReleaseNotes: (String) -> Unit = {}) {
     if (!isAdmin) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             var user by rememberSaveable { mutableStateOf("") }
@@ -1937,6 +2000,7 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, splashDuratio
             AdminNavigationCard("إعدادات شكل التطبيق", "الهوية والخلفية وشريط العملات والشريط السفلي", "palette") { section = "إعدادات شكل التطبيق" }
             AdminNavigationCard("العروض", "إضافة عروض منبثقة بصور ونصوص وأزرار طلب", "campaign") { section = "العروض" }
             AdminNavigationCard("الإشعارات", "إرسال تنبيه للزبائن مع صورة وفتح القسم المرتبط", "campaign") { section = "الإشعارات" }
+            AdminNavigationCard("تحديث التطبيق", "تحديد الإصدار الجديد وفرض التحديث عند الحاجة", "system_update") { section = "تحديث التطبيق" }
             AdminNavigationCard("الدعم الفني", "رقم واتساب الدعم والتحكم بالزر العائم ومكانه", "message") { section = "الدعم الفني" }
             AdminNavigationCard("معلومات الطلب", "سعر دولار الشحن ورقم واتساب ورسالة الطلب", "message") { section = "معلومات الطلب" }
             AdminNavigationCard("إدارة المديرين", "إضافة حساب مدير جديد", "admin") { section = "إدارة المديرين" }
@@ -1959,6 +2023,17 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, splashDuratio
                     AdminNavigationCard("الخلفية والمظهر", "الخلفية والإطارات وأحجام البطاقات", "palette") { section = "الخلفية والمظهر" }
                     AdminNavigationCard("شريط أسعار العملات", "المسافة والارتفاع والحركة والفاصل والعملات", "trending_up") { section = "شريط أسعار العملات" }
                     AdminNavigationCard("الشريط السفلي", "التحكم بارتفاع الشريط والأيقونات والأسماء والمسافات", "settings") { section = "الشريط السفلي" }
+                }
+                "تحديث التطبيق" -> AdminSection("تحديث التطبيق", "إدارة تحديثات التطبيق الاختيارية والإجبارية", true) {
+                    OutlinedTextField(updateVersionCode.toString(), { it.toIntOrNull()?.let(onUpdateVersionCode) }, label = { Text("رقم الإصدار (Version Code)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                    OutlinedTextField(updateVersionName, onUpdateVersionName, label = { Text("اسم الإصدار") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(updateReleaseNotes, onUpdateReleaseNotes, label = { Text("ملاحظات التحديث للزبائن") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("فرض التحديث (لن يستطيع الزبون المتابعة قبل التحديث)", modifier = Modifier.weight(1f), color = Cream)
+                        Switch(forceUpdate, onForceUpdate)
+                    }
+                    Text("رابط ملف APK يُؤخذ من GitHub Releases تلقائياً. انشر إعدادات التحديث بعد نشر النسخة الجديدة والتأكد من وجود ملفها.", color = MutedText, fontSize = 11.sp)
+                    Text("الإصدار المثبت حالياً: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", color = MutedText, fontSize = 11.sp)
                 }
                 "الدعم الفني" -> AdminSection("الدعم الفني", "رقم واتساب الدعم والتحكم بالزر العائم", true) {
                     OutlinedTextField(supportWhatsappNumber, onSupportWhatsappNumber, label = { Text("رقم واتساب الدعم مع رمز الدولة") }, placeholder = { Text("مثال: 9639XXXXXXXX") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
