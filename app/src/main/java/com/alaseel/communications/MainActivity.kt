@@ -610,7 +610,7 @@ private fun AlAseelApp(recoveryUri: android.net.Uri? = null, notificationScreen:
                                     adminMessage = "سجّل الدخول أولاً"
                                 } else {
                                     adminScope.launch {
-                                        adminMessage = "جارٍ نشر الإعدادات..."
+                                        adminMessage = "جارٍ حفظ ونشر الإعدادات..."
                                         val config = RemoteAdmin.buildConfig(
                                             tickerDuration, tickerHeight, tickerFontSize, tickerDirection,
                                             tickerLayout, tickerTopSpacing, tickerSeparator, backgroundOpacity, cardBorderWidth, currencyCardHeight,
@@ -2348,7 +2348,7 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, splashDuratio
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            GoldButton(if (editId.isBlank()) "حفظ $catalogTitle" else "حفظ التعديل") {
+                            GoldButton(if (editId.isBlank()) "حفظ ونشر $catalogTitle" else "حفظ ونشر التعديل") {
                                 val qty = unitQuantity.toDoubleOrNull()
                                 val rate = usdRate.toDoubleOrNull()
                                 if (appTitle.isNotBlank() && (catalogType != "application" || appType != "recharge" || (qty != null && qty > 0 && rate != null && rate > 0))) {
@@ -2426,6 +2426,7 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, splashDuratio
                                         } while (changed)
                                         if (linkedIds.isNotEmpty()) onHomePackages(homePackages.filterNot { it.id in linkedIds })
                                         onApplications(applications.filterNot { it.id == app.id })
+                                        onPublish()
                                         appToDelete = null
                                     }) { Text("حذف نهائياً", color = Color(0xFFB3261E)) }
                                 },
