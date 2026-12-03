@@ -903,7 +903,35 @@ internal fun HomePackagesAdminSection(
 }
 
 @Composable
-internal fun BookCatalogAdminSection(books: List<BookCatalogItem>, onBooks: (List<BookCatalogItem>) -> Unit, adminAccessToken: String?) {
+internal fun CatalogCopyToCardDialog(packages: List<HomePackage>, selectedCount: Int, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+    var targetId by rememberSaveable { mutableStateOf("") }
+    val destinations = packages.filter { it.enabled && it.catalogAppId.isBlank() && it.catalogBookId.isBlank() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("نسخ $selectedCount إضافات إلى بطاقة") },
+        text = {
+            Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("اختر البطاقة التي ستُضاف العناصر بداخلها. ستبقى الإضافات الأصلية في مكانها.")
+                destinations.forEach { destination ->
+                    Row(Modifier.fillMaxWidth().clickable { targetId = destination.id }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = targetId == destination.id, onClick = { targetId = destination.id })
+                        Column(Modifier.weight(1f)) {
+                            Text(destination.title, fontWeight = FontWeight.Bold)
+                            val parentTitle = packages.firstOrNull { it.id == destination.parentId }?.title
+                            if (!parentTitle.isNullOrBlank()) Text("ضمن: $parentTitle", color = Color.Gray, fontSize = 11.sp)
+                        }
+                    }
+                }
+                if (destinations.isEmpty()) Text("لا توجد بطاقات متاحة. أضف بطاقة أولاً ثم أعد المحاولة.")
+            }
+        },
+        confirmButton = { TextButton(onClick = { if (targetId.isNotBlank()) onConfirm(targetId) }, enabled = targetId.isNotBlank()) { Text("نسخ إلى البطاقة") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("إلغاء") } }
+    )
+}
+
+@Composable
+internal fun BookCatalogAdminSection(books: List<BookCatalogItem>, onBooks: (List<BookCatalogItem>) -> Unit, adminAccessToken: String?, packages: List<HomePackage> = emptyList(), onPackages: (List<HomePackage>) -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var editId by rememberSaveable { mutableStateOf("") }
@@ -914,6 +942,8 @@ internal fun BookCatalogAdminSection(books: List<BookCatalogItem>, onBooks: (Lis
     var bookAspect by rememberSaveable { mutableStateOf("portrait") }
     var uploadBusy by remember { mutableStateOf(false) }
     var uploadMessage by remember { mutableStateOf("") }
+    var selectedCopyIds by rememberSaveable { mutableStateOf(setOf<String>()) }
+    var showCopyToCard by remember { mutableStateOf(false) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -1009,22 +1039,36 @@ internal fun BookCatalogAdminSection(books: List<BookCatalogItem>, onBooks: (Lis
             }, modifier = Modifier.weight(1f), enabled = !uploadBusy) { Text(if (editId.isBlank()) "حفظ الكتاب" else "حفظ التعديل") }
             OutlinedButton(onClick = { resetBookForm() }, enabled = !uploadBusy) { Text("كتاب جديد") }
         }
+        if (books.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("حدد كتباً لنسخها إلى بطاقة", color = Color(0xFF0B3B36), modifier = Modifier.weight(1f), fontSize = 12.sp)
+                OutlinedButton(onClick = { if (selectedCopyIds.isNotEmpty()) showCopyToCard = true }, enabled = selectedCopyIds.isNotEmpty()) { Text("نسخ المحدد (${selectedCopyIds.size})") }
+            }
+        }
         if (books.isEmpty()) Text("لم تتم إضافة كتب بعد.", color = Color(0xFF68736C))
         books.forEach { book ->
             Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFF8F7F2))) {
                 Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = book.id in selectedCopyIds, onCheckedChange = { checked -> selectedCopyIds = if (checked) selectedCopyIds + book.id else selectedCopyIds - book.id })
                         if (book.imageUrl.isNotBlank()) AsyncImage(model = book.imageUrl, contentDescription = book.title, modifier = Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)))
                         Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
                             Text(book.title, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
                             Text("${if (book.fileUrl.endsWith(".epub", true)) "EPUB" else "PDF"} • ${when (book.aspect) { "square" -> "مربع"; "landscape" -> "عرضي"; "rectangle" -> "مستطيل"; else -> "طولي" }}", color = Color(0xFF9A742B), fontSize = 11.sp)
                         }
+                        TextButton(onClick = { val duplicate = book.copy(id = UUID.randomUUID().toString(), title = book.title + " (نسخة)"); onBooks(books + duplicate); editId = duplicate.id; bookTitle = duplicate.title; bookDescription = duplicate.description; bookImage = duplicate.imageUrl; bookFileUrl = duplicate.fileUrl; bookAspect = duplicate.aspect }) { Text("نسخ") }
                         TextButton(onClick = { editId = book.id; bookTitle = book.title; bookDescription = book.description; bookImage = book.imageUrl; bookFileUrl = book.fileUrl; bookAspect = book.aspect }) { Text("تعديل") }
                         TextButton(onClick = { onBooks(books.filterNot { it.id == book.id }) }) { Text("حذف") }
                     }
                 }
             }
         }
+        if (showCopyToCard) CatalogCopyToCardDialog(packages, selectedCopyIds.size, onDismiss = { showCopyToCard = false }, onConfirm = { targetId ->
+            val additions = books.filter { it.id in selectedCopyIds }.map { book -> HomePackage(id = UUID.randomUUID().toString(), parentId = targetId, title = book.title, description = book.description, imageUrl = book.imageUrl, targetUrl = book.fileUrl, aspect = book.aspect, catalogBookId = book.id) }
+            onPackages(packages + additions)
+            selectedCopyIds = emptySet()
+            showCopyToCard = false
+        })
     }
 }
 
