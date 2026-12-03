@@ -2014,7 +2014,7 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, splashDuratio
         } else {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(section, color = DeepGreen, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Button(onClick = onPublish, modifier = Modifier.wrapContentWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Black)) { Text("نشر التعديلات", fontWeight = FontWeight.Bold) }
+                Button(onClick = onPublish, modifier = Modifier.wrapContentWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Black)) { Text("حفظ ونشر التعديلات", fontWeight = FontWeight.Bold) }
             }
             if (publishMessage.isNotBlank()) Text(publishMessage, color = MutedText, fontSize = 11.sp)
 
@@ -2214,6 +2214,8 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, splashDuratio
                     var itemShowOrderButton by rememberSaveable { mutableStateOf(true) }
                     var itemCardClickable by rememberSaveable { mutableStateOf(true) }
                     var appToDelete by remember { mutableStateOf<AppCatalogItem?>(null) }
+                    var selectedCopyIds by rememberSaveable { mutableStateOf(setOf<String>()) }
+                    var showCopyToCard by remember { mutableStateOf(false) }
                     var deviceSearchQuery by rememberSaveable { mutableStateOf("") }
                     var deviceSearchBusy by remember { mutableStateOf(false) }
                     var deviceSearchMessage by remember { mutableStateOf("") }
@@ -2226,11 +2228,11 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, splashDuratio
                     val catalogTitle = when (catalogType) { "device" -> "الجهاز"; "accessory" -> "الإكسسوار"; else -> "التطبيق" }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         listOf("device" to "الأجهزة", "accessory" to "الإكسسوارات", "application" to "التطبيقات", "books" to "الكتب").forEach { (type, label) ->
-                            FilterChip(selected = catalogType == type, onClick = { catalogType = type; deviceSpecsJson = ""; deviceTechSlug = ""; deviceSearchQuery = ""; deviceTechResults = emptyList(); deviceImageResults = emptyList(); deviceSearchMessage = ""; editId = ""; appTitle = ""; appDescription = ""; appImage = ""; appTarget = ""; appType = "normal"; unitLabel = "كونزة"; unitQuantity = "1000"; usdRate = ""; itemPriceUsd = ""; itemShowPriceByDollarRate = true; itemAspect = "portrait"; itemRectHeight = 112f; itemImageSize = 88f; itemTitleSize = 17f; itemDescriptionSize = 12f; itemShowImage = true; itemTitleAlign = "وسط"; itemDescriptionAlign = "وسط"; itemPriceAlign = "وسط"; itemOrderPosition = "bottom"; itemShowOrderButton = true; itemCardClickable = true }, label = { Text(label, fontSize = 11.sp) })
+                            FilterChip(selected = catalogType == type, onClick = { catalogType = type; selectedCopyIds = emptySet(); showCopyToCard = false; deviceSpecsJson = ""; deviceTechSlug = ""; deviceSearchQuery = ""; deviceTechResults = emptyList(); deviceImageResults = emptyList(); deviceSearchMessage = ""; editId = ""; appTitle = ""; appDescription = ""; appImage = ""; appTarget = ""; appType = "normal"; unitLabel = "كونزة"; unitQuantity = "1000"; usdRate = ""; itemPriceUsd = ""; itemShowPriceByDollarRate = true; itemAspect = "portrait"; itemRectHeight = 112f; itemImageSize = 88f; itemTitleSize = 17f; itemDescriptionSize = 12f; itemShowImage = true; itemTitleAlign = "وسط"; itemDescriptionAlign = "وسط"; itemPriceAlign = "وسط"; itemOrderPosition = "bottom"; itemShowOrderButton = true; itemCardClickable = true }, label = { Text(label, fontSize = 11.sp) })
                         }
                     }
                     if (catalogType == "books") {
-                        BookCatalogAdminSection(books, onBooks, adminAccessToken)
+                        BookCatalogAdminSection(books, onBooks, adminAccessToken, homePackages, onHomePackages)
                     } else {
                         if (catalogType == "device") {
                             Text("ابحث عن الهاتف لجلب مواصفاته وصورته تلقائياً", color = DeepGreen, fontWeight = FontWeight.Bold)
@@ -2376,21 +2378,37 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, splashDuratio
                             OutlinedButton(onClick = { editId = ""; appTitle = ""; appDescription = ""; appImage = ""; appTarget = ""; appType = "normal"; unitLabel = "كونزة"; unitQuantity = "1000"; usdRate = ""; itemPriceUsd = ""; itemAspect = "portrait"; itemRectHeight = 112f; itemImageSize = 88f; itemTitleSize = 17f; itemDescriptionSize = 12f; itemShowImage = true; itemTitleAlign = "وسط"; itemDescriptionAlign = "وسط"; itemPriceAlign = "وسط"; itemOrderPosition = "bottom"; itemShowOrderButton = true; itemCardClickable = true }) { Text("عنصر جديد") }
                         }
                         val catalogItems = applications.filter { it.catalogType == catalogType }
+                        if (catalogItems.isNotEmpty()) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text("حدد إضافات لنسخها إلى بطاقة", color = DeepGreen, modifier = Modifier.weight(1f), fontSize = 12.sp)
+                                OutlinedButton(onClick = { if (selectedCopyIds.isNotEmpty()) showCopyToCard = true }, enabled = selectedCopyIds.isNotEmpty()) { Text("نسخ المحدد (${selectedCopyIds.size})") }
+                            }
+                        }
                         if (catalogItems.isEmpty()) Text("لم تتم إضافة عناصر بعد.", color = MutedText)
                         catalogItems.forEach { app ->
                             Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFF8F7F2))) {
                                 Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Checkbox(checked = app.id in selectedCopyIds, onCheckedChange = { checked -> selectedCopyIds = if (checked) selectedCopyIds + app.id else selectedCopyIds - app.id })
                                     if (app.imageUrl.isNotBlank()) coil.compose.AsyncImage(model = app.imageUrl, contentDescription = app.title, modifier = Modifier.size(48.dp))
                                     Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
                                         Text(app.title, color = DeepGreen, fontWeight = FontWeight.Bold)
                                         if (catalogType == "application") Text(if (app.cardType == "recharge") "بطاقة شحن ذكية" else "بطاقة عادية", color = Gold, fontSize = 11.sp)
                                         if (app.description.isNotBlank()) Text(app.description, color = MutedText, fontSize = 11.sp)
                                     }
+                                    TextButton(onClick = { val duplicate = app.copy(id = UUID.randomUUID().toString(), title = app.title + " (نسخة)"); onApplications(applications + duplicate); editId = duplicate.id; appTitle = duplicate.title; appDescription = duplicate.description; appImage = duplicate.imageUrl; appTarget = duplicate.targetUrl; appType = duplicate.cardType; unitLabel = duplicate.rechargeUnitLabel; unitQuantity = duplicate.rechargeUnitQuantity.toString(); usdRate = duplicate.rechargeUsdPerUnit?.toString().orEmpty(); itemPriceUsd = duplicate.priceUsd; itemShowPriceByDollarRate = duplicate.showPriceByDollarRate; itemAspect = duplicate.aspect; itemRectHeight = duplicate.rectangleHeight; itemImageSize = duplicate.rectangleImageSize; itemTitleSize = duplicate.rectangleTitleFontSize; itemDescriptionSize = duplicate.rectangleDescriptionFontSize; itemShowImage = duplicate.rectangleShowImage; itemTitleAlign = duplicate.rectangleTitleAlign; itemDescriptionAlign = duplicate.rectangleDescriptionAlign; itemPriceAlign = duplicate.rectanglePriceAlign; itemOrderPosition = duplicate.rectangleOrderPosition; itemShowOrderButton = duplicate.showOrderButton; itemCardClickable = duplicate.cardClickable; deviceSpecsJson = duplicate.specificationsJson; deviceTechSlug = duplicate.techApiSlug }) { Text("نسخ") }
                                     TextButton(onClick = { editId = app.id; appTitle = app.title; appDescription = app.description; appImage = app.imageUrl; appTarget = app.targetUrl; appType = app.cardType; unitLabel = app.rechargeUnitLabel; unitQuantity = app.rechargeUnitQuantity.toString(); usdRate = app.rechargeUsdPerUnit?.toString().orEmpty(); itemPriceUsd = app.priceUsd; itemShowPriceByDollarRate = app.showPriceByDollarRate; itemAspect = app.aspect; itemRectHeight = app.rectangleHeight; itemImageSize = app.rectangleImageSize; itemTitleSize = app.rectangleTitleFontSize; itemDescriptionSize = app.rectangleDescriptionFontSize; itemShowImage = app.rectangleShowImage; itemTitleAlign = app.rectangleTitleAlign; itemDescriptionAlign = app.rectangleDescriptionAlign; itemPriceAlign = app.rectanglePriceAlign; itemOrderPosition = app.rectangleOrderPosition; itemShowOrderButton = app.showOrderButton; itemCardClickable = app.cardClickable; deviceSpecsJson = app.specificationsJson; deviceTechSlug = app.techApiSlug; deviceSearchQuery = app.title }) { Text("تعديل") }
                                     TextButton(onClick = { appToDelete = app }) { Text("حذف", color = Color(0xFFB3261E)) }
                                 }
                             }
                         }
+                        if (showCopyToCard) CatalogCopyToCardDialog(homePackages, selectedCopyIds.size, onDismiss = { showCopyToCard = false }, onConfirm = { targetId ->
+                            val additions = catalogItems.filter { it.id in selectedCopyIds }.map { app ->
+                                HomePackage(id = UUID.randomUUID().toString(), parentId = targetId, title = app.title, description = app.description, imageUrl = app.imageUrl, targetUrl = app.targetUrl, aspect = app.aspect, cardType = app.cardType, rechargeUnitLabel = app.rechargeUnitLabel, rechargeUnitQuantity = app.rechargeUnitQuantity, rechargeUsdPerUnit = app.rechargeUsdPerUnit, rectangleHeight = app.rectangleHeight, rectangleImageSize = app.rectangleImageSize, rectangleTitleFontSize = app.rectangleTitleFontSize, rectangleDescriptionFontSize = app.rectangleDescriptionFontSize, rectangleShowImage = app.rectangleShowImage, rectangleTitleAlign = app.rectangleTitleAlign, rectangleDescriptionAlign = app.rectangleDescriptionAlign, rectanglePriceAlign = app.rectanglePriceAlign, rectangleOrderPosition = app.rectangleOrderPosition, autoPriceFromDollar = app.showPriceByDollarRate && (app.priceUsd.replace(',', '.').toBigDecimalOrNull()?.let { it > java.math.BigDecimal.ZERO } ?: false), priceUsd = app.priceUsd.replace(',', '.'), showOrderButton = app.showOrderButton, cardClickable = app.cardClickable, catalogAppId = app.id, catalogType = app.catalogType, specificationsJson = app.specificationsJson, techApiSlug = app.techApiSlug)
+                            }
+                            onHomePackages(homePackages + additions)
+                            selectedCopyIds = emptySet()
+                            showCopyToCard = false
+                        })
                         appToDelete?.let { app ->
                             AlertDialog(
                                 onDismissRequest = { appToDelete = null },
@@ -2416,7 +2434,7 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, splashDuratio
                 }
                 "إدارة الباقات" -> {
                     Text("إدارة الباقات", color = MutedText, fontSize = 12.sp)
-                    GoldButton("نشر التعديلات", onPublish)
+                    GoldButton("حفظ ونشر التعديلات", onPublish)
                     if (publishMessage.isNotBlank()) {
                         Text(publishMessage, color = if (publishMessage.contains("نجاح")) Color(0xFF16834A) else MutedText, fontSize = 12.sp)
                     }
