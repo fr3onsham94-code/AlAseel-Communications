@@ -636,7 +636,7 @@ internal fun HomePackagesAdminSection(
                                 TextButton(onClick = {
                                     val additions = applications.filter { app -> app.enabled && app.catalogType == selectedCatalogType && app.id in selectedAppIds && packages.none { p -> p.parentId == currentParentId && p.catalogAppId == app.id } }
                                         .map { app -> HomePackage(id = UUID.randomUUID().toString(), parentId = currentParentId, title = app.title, description = app.description, imageUrl = app.imageUrl, targetUrl = app.targetUrl, aspect = app.aspect, cardType = app.cardType, rechargeUnitLabel = app.rechargeUnitLabel, rechargeUnitQuantity = app.rechargeUnitQuantity, rechargeUsdPerUnit = app.rechargeUsdPerUnit, rectangleHeight = app.rectangleHeight, rectangleImageSize = app.rectangleImageSize, rectangleTitleFontSize = app.rectangleTitleFontSize, rectangleDescriptionFontSize = app.rectangleDescriptionFontSize, rectangleShowImage = app.rectangleShowImage, rectangleTitleAlign = app.rectangleTitleAlign, rectangleDescriptionAlign = app.rectangleDescriptionAlign, rectanglePriceAlign = app.rectanglePriceAlign, rectangleOrderPosition = app.rectangleOrderPosition, autoPriceFromDollar = app.showPriceByDollarRate && (app.priceUsd.replace(',', '.').toBigDecimalOrNull()?.let { it > java.math.BigDecimal.ZERO } ?: false), priceUsd = app.priceUsd.replace(',', '.'), showOrderButton = app.showOrderButton, cardClickable = app.cardClickable, catalogAppId = app.id, catalogType = app.catalogType, specificationsJson = app.specificationsJson, techApiSlug = app.techApiSlug) }
-                                    if (additions.isNotEmpty()) onPackages(packages + additions)
+                                    if (additions.isNotEmpty()) { onPackages(packages + additions); onSaveAndPublish() }
                                     showAppsPicker = false
                                     selectedAppIds = emptySet()
                                 }) { Text("إضافة المحدد (${selectedAppIds.size})") }
@@ -675,7 +675,7 @@ internal fun HomePackagesAdminSection(
                             confirmButton = { TextButton(onClick = {
                                 val additions = books.filter { book -> book.enabled && book.id in selectedBookIds && packages.none { it.parentId == currentParentId && it.catalogBookId == book.id } }
                                     .map { book -> HomePackage(id = UUID.randomUUID().toString(), parentId = currentParentId, title = book.title, description = book.description, imageUrl = book.imageUrl, targetUrl = book.fileUrl, aspect = book.aspect, catalogBookId = book.id) }
-                                if (additions.isNotEmpty()) onPackages(packages + additions)
+                                if (additions.isNotEmpty()) { onPackages(packages + additions); onSaveAndPublish() }
                                 showBooksPicker = false
                                 selectedBookIds = emptySet()
                             }) { Text("إضافة المحدد (${selectedBookIds.size})") } },
