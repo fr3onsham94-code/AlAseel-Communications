@@ -2437,10 +2437,6 @@ private fun AdminPage(isAdmin: Boolean, adminAccessToken: String?, splashDuratio
                 }
                 "إدارة الباقات" -> {
                     Text("إدارة الباقات", color = MutedText, fontSize = 12.sp)
-                    GoldButton("حفظ ونشر التعديلات", onPublish)
-                    if (publishMessage.isNotBlank()) {
-                        Text(publishMessage, color = if (publishMessage.contains("نجاح")) Color(0xFF16834A) else MutedText, fontSize = 12.sp)
-                    }
                     HomePackagesAdminSection(homePackages, homePackageColumns, onHomePackageColumns, onHomePackages, packageTitleFontSize, onPackageTitleFontSize, packageDescriptionFontSize, onPackageDescriptionFontSize, rectangleHeight, onRectangleHeight, rectangleImageSize, onRectangleImageSize, rectangleTitleFontSize, onRectangleTitleFontSize, rectangleDescriptionFontSize, onRectangleDescriptionFontSize, rectangleShowImage, onRectangleShowImage, rectangleTitleAlign, onRectangleTitleAlign, rectangleDescriptionAlign, onRectangleDescriptionAlign, rectangleClickable, onRectangleClickable, adminAccessToken, applications, books, onPublish)
                 }
                 "الهوية والمقدمة" -> AdminSection("الهوية والمقدمة", "اسم المركز ومحتوى الصفحة الرئيسية", true) {
