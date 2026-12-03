@@ -326,7 +326,8 @@ internal fun HomePackagesAdminSection(
     rectangleShowImage: Boolean = true, onRectangleShowImage: (Boolean) -> Unit = {}, rectangleTitleAlign: String = "وسط", onRectangleTitleAlign: (String) -> Unit = {}, rectangleDescriptionAlign: String = "وسط", onRectangleDescriptionAlign: (String) -> Unit = {}, rectangleClickable: Boolean = true, onRectangleClickable: (Boolean) -> Unit = {},
     adminAccessToken: String? = null,
     applications: List<AppCatalogItem> = emptyList(),
-    books: List<BookCatalogItem> = emptyList()
+    books: List<BookCatalogItem> = emptyList(),
+    onSaveAndPublish: () -> Unit = {}
 ) {
     var selectedId by remember { mutableStateOf("") }
     var title by remember { mutableStateOf("") }
@@ -787,9 +788,10 @@ internal fun HomePackagesAdminSection(
                                     columnsPerRow = itemColumnsPerRow
                                 )
                                 onPackages(if (selectedId.isBlank()) packages + item else packages.map { if (it.id == selectedId) item else it })
+                                onSaveAndPublish()
                                 clearEditor()
                             }
-                        }) { Text(if (selectedId.isBlank()) "إضافة الباقة" else "حفظ التعديلات") }
+                        }) { Text(if (selectedId.isBlank()) "حفظ ونشر البطاقة" else "حفظ ونشر التعديلات") }
                         OutlinedButton(onClick = { clearEditor() }) { Text("إلغاء") }
                     }
                 }
@@ -805,6 +807,7 @@ internal fun HomePackagesAdminSection(
                 confirmButton = {
                     TextButton(onClick = {
                         onPackages(packages.filterNot { it.id in deletingIds })
+                        onSaveAndPublish()
                         if (selectedId in deletingIds) clearEditor()
                         if (currentParentId in deletingIds) currentParentId = item.parentId
                         packageToDelete = null
@@ -853,6 +856,7 @@ internal fun HomePackagesAdminSection(
                                         title = if (original.id == item.id) original.title + " - نسخة" else original.title
                                     ) }
                                     onPackages(packages + copies)
+                                    onSaveAndPublish()
                                     optionsExpanded = false
                                 })
                                 DropdownMenuItem(text = { Text("تحريك للأعلى ↑") }, onClick = {
@@ -931,7 +935,7 @@ internal fun CatalogCopyToCardDialog(packages: List<HomePackage>, selectedCount:
 }
 
 @Composable
-internal fun BookCatalogAdminSection(books: List<BookCatalogItem>, onBooks: (List<BookCatalogItem>) -> Unit, adminAccessToken: String?, packages: List<HomePackage> = emptyList(), onPackages: (List<HomePackage>) -> Unit = {}) {
+internal fun BookCatalogAdminSection(books: List<BookCatalogItem>, onBooks: (List<BookCatalogItem>) -> Unit, adminAccessToken: String?, packages: List<HomePackage> = emptyList(), onPackages: (List<HomePackage>) -> Unit = {}, onSaveAndPublish: () -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var editId by rememberSaveable { mutableStateOf("") }
@@ -988,7 +992,7 @@ internal fun BookCatalogAdminSection(books: List<BookCatalogItem>, onBooks: (Lis
                             added += BookCatalogItem(UUID.randomUUID().toString(), name, fileUrl = result.url, aspect = bookAspect)
                         } else failed++
                     }
-                    if (added.isNotEmpty()) onBooks(books + added)
+                    if (added.isNotEmpty()) { onBooks(books + added); onSaveAndPublish() }
                     uploadMessage = if (failed == 0) "تمت إضافة ${added.size} كتب بنجاح"
                         else "تمت إضافة ${added.size} كتب، وتعذر رفع $failed"
                     uploadBusy = false
@@ -1034,9 +1038,10 @@ internal fun BookCatalogAdminSection(books: List<BookCatalogItem>, onBooks: (Lis
                 if (bookTitle.isNotBlank() && bookFileUrl.startsWith("https://")) {
                     val item = BookCatalogItem(editId.ifBlank { UUID.randomUUID().toString() }, bookTitle.trim(), bookDescription.trim(), bookImage.trim(), bookFileUrl.trim(), true, bookAspect)
                     onBooks(if (editId.isBlank()) books + item else books.map { if (it.id == editId) item else it })
+                    onSaveAndPublish()
                     resetBookForm()
                 } else uploadMessage = "أدخل اسم الكتاب وارفع الملف أو الصق رابط Google Drive"
-            }, modifier = Modifier.weight(1f), enabled = !uploadBusy) { Text(if (editId.isBlank()) "حفظ الكتاب" else "حفظ التعديل") }
+            }, modifier = Modifier.weight(1f), enabled = !uploadBusy) { Text(if (editId.isBlank()) "حفظ ونشر الكتاب" else "حفظ ونشر التعديلات") }
             OutlinedButton(onClick = { resetBookForm() }, enabled = !uploadBusy) { Text("كتاب جديد") }
         }
         if (books.isNotEmpty()) {
@@ -1056,9 +1061,9 @@ internal fun BookCatalogAdminSection(books: List<BookCatalogItem>, onBooks: (Lis
                             Text(book.title, color = Color(0xFF0B3B36), fontWeight = FontWeight.Bold)
                             Text("${if (book.fileUrl.endsWith(".epub", true)) "EPUB" else "PDF"} • ${when (book.aspect) { "square" -> "مربع"; "landscape" -> "عرضي"; "rectangle" -> "مستطيل"; else -> "طولي" }}", color = Color(0xFF9A742B), fontSize = 11.sp)
                         }
-                        TextButton(onClick = { val duplicate = book.copy(id = UUID.randomUUID().toString(), title = book.title + " (نسخة)"); onBooks(books + duplicate); editId = duplicate.id; bookTitle = duplicate.title; bookDescription = duplicate.description; bookImage = duplicate.imageUrl; bookFileUrl = duplicate.fileUrl; bookAspect = duplicate.aspect }) { Text("نسخ") }
+                        TextButton(onClick = { val duplicate = book.copy(id = UUID.randomUUID().toString(), title = book.title + " (نسخة)"); onBooks(books + duplicate); onSaveAndPublish(); editId = duplicate.id; bookTitle = duplicate.title; bookDescription = duplicate.description; bookImage = duplicate.imageUrl; bookFileUrl = duplicate.fileUrl; bookAspect = duplicate.aspect }) { Text("نسخ") }
                         TextButton(onClick = { editId = book.id; bookTitle = book.title; bookDescription = book.description; bookImage = book.imageUrl; bookFileUrl = book.fileUrl; bookAspect = book.aspect }) { Text("تعديل") }
-                        TextButton(onClick = { onBooks(books.filterNot { it.id == book.id }) }) { Text("حذف") }
+                        TextButton(onClick = { onBooks(books.filterNot { it.id == book.id }); onSaveAndPublish() }) { Text("حذف") }
                     }
                 }
             }
@@ -1066,6 +1071,7 @@ internal fun BookCatalogAdminSection(books: List<BookCatalogItem>, onBooks: (Lis
         if (showCopyToCard) CatalogCopyToCardDialog(packages, selectedCopyIds.size, onDismiss = { showCopyToCard = false }, onConfirm = { targetId ->
             val additions = books.filter { it.id in selectedCopyIds }.map { book -> HomePackage(id = UUID.randomUUID().toString(), parentId = targetId, title = book.title, description = book.description, imageUrl = book.imageUrl, targetUrl = book.fileUrl, aspect = book.aspect, catalogBookId = book.id) }
             onPackages(packages + additions)
+            onSaveAndPublish()
             selectedCopyIds = emptySet()
             showCopyToCard = false
         })
